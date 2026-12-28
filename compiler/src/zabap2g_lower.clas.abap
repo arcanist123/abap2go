@@ -262,6 +262,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES object TYPE i.
       "! the class whose static attributes of an interface are named, where it is not the class of the method
       TYPES static_class TYPE string.
+      "! in RAISE EVENT: only a data object as such is passed by reference, so that each handler gets its value anew
+      TYPES raising TYPE abap_bool.
       TYPES structures TYPE ty_structures.
       TYPES tables TYPE ty_known_tables.
       TYPES methods TYPE ty_names.
@@ -4649,6 +4651,121 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! RAISE EVENT: a call of the method of the event (event_method).
+    CLASS-METHODS raise_event
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! SET HANDLER: the class constructors, then a statement set_handler for each handler.
+    CLASS-METHODS set_handler
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The handler that a MethodSource names: number its row of the handlers, 0 for one that is not compiled, and object the
+    "! source with its object, 0 for a static method.
+    CLASS-METHODS handler_of
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      EXPORTING number    TYPE i
+                object    TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context.
+
+    "! The condition that the value of ACTIVATION registers the handlers: X, also in lower case.
+    CLASS-METHODS activation
+      IMPORTING value     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! The event of a method FOR EVENT, definition its MethodDef: its row of the events, 0 where it is none; of the key of the class
+    "! or interface behind OF. The file of the context is that of the definition.
+    CLASS-METHODS handled_event
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                definition TYPE i
+      EXPORTING event      TYPE i
+                of         TYPE string
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context.
+
+    "! The event name, upper case, of the class or interface key: its row of the events; an event of a superclass or of an interface
+    "! is that of the class or interface that declares it.
+    CLASS-METHODS event_of
+      IMPORTING dump          TYPE zabap2g_dump=>ty_dump
+                key           TYPE string
+                name          TYPE string
+      CHANGING  ir            TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(number) TYPE i.
+
+    "! The statement Events that declares the event name, upper case, below the node; 0 for none.
+    CLASS-METHODS find_event
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+                name      TYPE string
+      RETURNING VALUE(id) TYPE i.
+
+    "! The parameter name, upper case, in the statement Events: default the node of its DEFAULT, 0 for none.
+    CLASS-METHODS event_parameter
+      IMPORTING dump         TYPE zabap2g_dump=>ty_dump
+                definition   TYPE i
+                name         TYPE string
+      EXPORTING optional     TYPE abap_bool
+                default_node TYPE i.
+
+    "! The method that stands for RAISE EVENT of the event in the class key, a row of the methods; 0 for one not compiled.
+    CLASS-METHODS event_method
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                event     TYPE i
+                key       TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The parameters of a handler, node its EventHandler: those of the event that it names behind IMPORTING, and SENDER.
+    CLASS-METHODS handler_parameters
+      IMPORTING dump           TYPE zabap2g_dump=>ty_dump
+                definition     TYPE i
+                node           TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+                context        TYPE ty_context
+                method         TYPE zabap2g_ir=>ty_method
+      RETURNING VALUE(success) TYPE abap_bool.
+
+    "! The calls of the handlers in the methods of the events, for the handlers that they do not know yet.
+    CLASS-METHODS event_bodies
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The list that calls the handler, a row of the handlers, in the method of its event.
+    CLASS-METHODS handler_call
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                method      TYPE zabap2g_ir=>ty_method
+                handler     TYPE i
+      CHANGING  ir          TYPE zabap2g_ir=>ty_ir
+                context     TYPE ty_context
+      RETURNING VALUE(list) TYPE i.
+
+    "! The lists of handlers for all objects, and which of them each class calls.
+    CLASS-METHODS event_levels
+      IMPORTING dump TYPE zabap2g_dump=>ty_dump
+      CHANGING  ir   TYPE zabap2g_ir=>ty_ir.
+
+    "! Whether the class declares the event itself or has the interface that does, or is an interface: the handlers of all these
+    "! are in one list.
+    CLASS-METHODS declares_event
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                event      TYPE zabap2g_ir=>ty_event
+                class      TYPE zabap2g_ir=>ty_object_class
+      RETURNING VALUE(yes) TYPE abap_bool.
+
     "! Whether the Call statement is super->constructor( ) where no superclass has a constructor: it compiles to nothing.
     CLASS-METHODS super_constructor
       IMPORTING dump            TYPE zabap2g_dump=>ty_dump
@@ -5242,6 +5359,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         " FREE of an elementary field works as CLEAR
         clear_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
         line_target_slots( EXPORTING from = from CHANGING ir = ir ).
+      WHEN `RaiseEvent`.
+        raise_event( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `SetHandler`.
+        set_handler( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `CreateObject`.
         create_object( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
         line_target_slots( EXPORTING from = from CHANGING ir = ir ).
@@ -23735,8 +23856,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       node = interface-node.
       READ TABLE dump-nodes INTO row INDEX node.
       WHILE sy-subrc = 0 AND row-first <= last.
-        IF row-level = `statement` AND row-kind = `MethodDef`.
-          name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+        IF row-level = `statement` AND ( row-kind = `MethodDef` OR row-kind = `Events` ).
+          IF row-kind = `Events`.
+            name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `EventName` ).
+          ELSE.
+            name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+          ENDIF.
           READ TABLE dump-nodes INTO row INDEX name_node.
           READ TABLE dump-tokens INTO token INDEX row-first.
           token-text = |{ name }~{ to_lower( token-text ) }|.
@@ -24515,6 +24640,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD redefined_parameters.
+    DATA source TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE zabap2g_ir=>ty_method.
     DATA other TYPE zabap2g_ir=>ty_method.
     DATA formal TYPE zabap2g_ir=>ty_argument.
@@ -24543,6 +24669,29 @@ CLASS zabap2g_lower IMPLEMENTATION.
           next_other = other_formal-next.
         ENDWHILE.
       ENDLOOP.
+    ENDLOOP.
+    IF ir-events IS INITIAL.
+      RETURN.
+    ENDIF.
+    " a handler asks for a parameter of its event
+    LOOP AT ir-sources INTO source WHERE kind = `call`.
+      IF source-method = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-methods INTO entry INDEX source-method.
+      next = entry-parameters.
+      next_other = source-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO formal INDEX next.
+        READ TABLE ir-arguments INTO other_formal INDEX next_other.
+        next = formal-next.
+        next_other = other_formal-next.
+        IF formal-asked = abap_true AND other_formal-given <> 0.
+          READ TABLE ir-arguments INTO formal INDEX other_formal-given.
+          formal-asked = abap_true.
+          MODIFY ir-arguments FROM formal INDEX other_formal-given.
+        ENDIF.
+      ENDWHILE.
     ENDLOOP.
   ENDMETHOD.
 
@@ -27382,6 +27531,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF text = abap_true AND calls = abap_false AND formal_source-type = `string`.
       data_object = abap_true.
     ENDIF.
+    IF context-raising = abap_true AND inner <> node.
+      data_object = abap_false.
+    ELSEIF context-raising = abap_true
+        AND zabap2g_cst=>first_expression( dump = dump node = inner kind = `TableExpression` ) <> 0.
+      " a value of fixed length is taken from the row once, everything else stays in the row
+      CASE formal_source-type.
+        WHEN `string` OR `xstring` OR `structure` OR `table` OR `dref`.
+        WHEN OTHERS.
+          data_object = abap_false.
+      ENDCASE.
+    ENDIF.
     IF data_object = abap_true.
       IF calls = abap_true AND chain <> 0
           AND zabap2g_cst=>first_expression( dump = dump node = chain kind = `TableExpression` ) <> 0.
@@ -27723,10 +27883,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA saved_start TYPE i.
     DATA place TYPE i.
     DATA constructor TYPE i.
+    DATA declared TYPE string.
 
     READ TABLE ir-arguments INTO formal INDEX parameter.
     READ TABLE ir-sources INTO formal_source INDEX formal-source.
-    IF formal-default_node = 0.
+    " that of an event is evaluated for each handler (handler_call)
+    IF formal-default_node = 0 OR method-event <> 0.
       result-kind = `initial`.
       result-type = formal_source-type.
       result-length = formal_source-length.
@@ -27741,10 +27903,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     saved_file = context-file.
     saved_class = context-class.
     saved_methods = context-methods.
-    IF method-class IS NOT INITIAL.
-      class_place( EXPORTING dump = dump key = method-declared kind = `ClassDefinition` IMPORTING file = context-file ).
+    declared = method-declared.
+    IF formal-default_class IS NOT INITIAL.
+      declared = formal-default_class.
     ENDIF.
-    context-class = method-declared.
+    IF method-class IS NOT INITIAL.
+      class_place( EXPORTING dump = dump key = declared kind = `ClassDefinition` IMPORTING file = context-file ).
+    ENDIF.
+    context-class = declared.
     CLEAR context-methods.
     " a static attribute runs the class constructor here, not at the start of the block
     saved_start = context-start.
@@ -29594,6 +29760,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
         WHEN `Abstract`.
           " read by method_of
+        WHEN `EventHandler`.
+          IF handler_parameters( EXPORTING dump = dump definition = definition node = child
+                                 CHANGING ir = ir context = context method = method ) = abap_false.
+            success = abap_false.
+          ENDIF.
         WHEN `MethodDefRaising`.
           raising( EXPORTING dump = dump context = context node = child CHANGING method = method ).
         WHEN `MethodDefExceptions`.
@@ -29661,6 +29832,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         CONTINUE.
       ENDIF.
+      IF row-kind = `EventName`.
+        CONTINUE.
+      ENDIF.
       CLEAR parameter.
       parameter-kind = kind.
       IF kind = `exporting`.
@@ -29687,7 +29861,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       name_node = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `MethodParamName` ).
       READ TABLE dump-nodes INTO row INDEX param.
       READ TABLE dump-nodes INTO name_row INDEX name_node.
-      IF row-first <> name_row-first.
+      " those of an event are copied by each handler
+      IF row-first <> name_row-first AND method-event = 0.
         parameter-by_value = abap_true.
       ENDIF.
       source = variable_of( EXPORTING dump = dump statement = definition token = name_row-first whole = abap_true
@@ -29875,11 +30050,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     index = 1.
     WHILE index <= lines( ir-methods ).
       READ TABLE ir-methods INTO entry INDEX index.
-      IF entry-abstract = abap_true.
+      IF entry-abstract = abap_true OR entry-event <> 0.
         entry-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
         MODIFY ir-methods FROM entry INDEX index.
         IF index = lines( ir-methods ).
           dispatch_targets( EXPORTING dump = dump CHANGING ir = ir context = context ).
+          event_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
         ENDIF.
         index = index + 1.
         CONTINUE.
@@ -29981,12 +30157,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       context-loop_pointers = inner-loop_pointers.
       context-call_notes = inner-call_notes.
       IF index = lines( ir-methods ).
-        " the redefinitions that these calls reach
+        " the redefinitions that these calls reach, and the handlers of the events
         dispatch_targets( EXPORTING dump = dump CHANGING ir = ir context = context ).
+        event_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
       ENDIF.
       index = index + 1.
     ENDWHILE.
     instances( EXPORTING dump = dump CHANGING ir = ir ).
+    event_levels( EXPORTING dump = dump CHANGING ir = ir ).
     dispatch_numbers( CHANGING ir = ir ).
     attribute_places( CHANGING ir = ir ).
     static_places( EXPORTING dump = dump CHANGING ir = ir ).
@@ -30001,7 +30179,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     node = zabap2g_cst=>token_node( dump = dump token = definition-token ).
     WHILE node <> 0 AND yes = abap_false.
       READ TABLE dump-nodes INTO row INDEX node.
-      IF row-level = `statement` AND row-kind = `MethodDef`.
+      IF row-level = `statement` AND ( row-kind = `MethodDef` OR row-kind = `Events` ).
         yes = abap_true.
       ENDIF.
       node = row-parent.
@@ -30016,8 +30194,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     node = zabap2g_cst=>token_node( dump = dump token = definition-token ).
     WHILE node <> 0.
       READ TABLE dump-nodes INTO row INDEX node.
-      " the parameters of a method are declared in its definition
-      IF row-level = `statement` AND row-kind = `MethodDef`.
+      " the parameters of a method or an event are declared in its definition
+      IF row-level = `statement` AND ( row-kind = `MethodDef` OR row-kind = `Events` ).
         RETURN.
       ENDIF.
       IF row-level = `structure` AND ( row-kind = `ClassDefinition` OR row-kind = `Interface` ).
@@ -30113,6 +30291,901 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     raise_object( EXPORTING dump = dump statement = node node = node list = list CHANGING ir = ir context = context ).
+  ENDMETHOD.
+
+  METHOD raise_event.
+    DATA name_node TYPE i.
+    DATA list_node TYPE i.
+    DATA name TYPE string.
+    DATA key TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA number TYPE i.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA actuals TYPE ty_actuals.
+    DATA created TYPE zabap2g_ir=>ty_statements.
+    DATA call TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA bound TYPE abap_bool.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `EventName` ).
+    name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+    number = event_of( EXPORTING dump = dump key = context-class name = name CHANGING ir = ir ).
+    IF number = 0.
+      message = |{ text }: only an event of the class, a superclass or an interface is compiled yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    READ TABLE ir-events INTO event INDEX number.
+    key = event-key.
+    IF event-static = abap_true.
+      " the class of the method decides who handles it
+      key = context-class.
+    ENDIF.
+    call-kind = `call`.
+    call-method = event_method( EXPORTING dump = dump statement = node event = number key = key
+                                CHANGING ir = ir context = context ).
+    IF call-method = 0.
+      RETURN.
+    ENDIF.
+    IF event-static = abap_false.
+      call-receiver = own_object( EXPORTING context = context CHANGING ir = ir ).
+    ENDIF.
+    list_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `ParameterListS` ).
+    IF list_node <> 0.
+      parameter_list( EXPORTING dump = dump list = list_node kind = `importing` CHANGING actuals = actuals ).
+    ENDIF.
+    context-raising = abap_true.
+    bound = bind_arguments( EXPORTING dump = dump statement = node method = call-method actuals = actuals
+                                      created = created text = text
+                            CHANGING ir = ir context = context call = call ).
+    context-raising = abap_false.
+    IF bound = abap_false.
+      RETURN.
+    ENDIF.
+    statement-kind = `call`.
+    statement-value = zabap2g_ir=>add_source( EXPORTING source = call CHANGING ir = ir ).
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD set_handler.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA names TYPE zabap2g_ir=>ty_ids.
+    DATA numbers TYPE zabap2g_ir=>ty_ids.
+    DATA objects TYPE zabap2g_ir=>ty_ids.
+    DATA number TYPE i.
+    DATA object TYPE i.
+    DATA word TYPE string.
+    DATA for_node TYPE i.
+    DATA active_node TYPE i.
+    DATA value TYPE i.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA handler TYPE zabap2g_ir=>ty_handler.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA saved_start TYPE i.
+    DATA constructor TYPE i.
+    DATA position TYPE i.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = upper_text( dump = dump node = child ).
+      ELSEIF row-kind = `MethodSource`.
+        APPEND child TO names.
+      ELSEIF word = `ACTIVATION`.
+        active_node = child.
+      ELSE.
+        for_node = child.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT names INTO child.
+      handler_of( EXPORTING dump = dump statement = node node = child IMPORTING number = number object = object
+                  CHANGING ir = ir context = context ).
+      IF number = 0.
+        RETURN.
+      ENDIF.
+      APPEND number TO numbers.
+      APPEND object TO objects.
+    ENDLOOP.
+    " the class constructors run here, not at the start of the block
+    saved_start = context-start.
+    open_place( EXPORTING list = list CHANGING ir = ir context = context ).
+    IF context-start <> 0.
+      LOOP AT numbers INTO number.
+        READ TABLE ir-handlers INTO handler INDEX number.
+        IF handler-class = 0.
+          position = position + 1.
+          constructor = class_constructor_of( EXPORTING dump = dump statement = node key = handler-key
+                                              CHANGING ir = ir context = context ).
+          IF constructor <> 0.
+            start_class( EXPORTING constructor = constructor token = position CHANGING ir = ir context = context ).
+          ENDIF.
+        ENDIF.
+        position = position + 1.
+        READ TABLE ir-object_classes INTO class INDEX handler-of.
+        IF class-interface = abap_false.
+          constructor = class_constructor_of( EXPORTING dump = dump statement = node key = class-key
+                                              CHANGING ir = ir context = context ).
+          IF constructor <> 0.
+            start_class( EXPORTING constructor = constructor token = position CHANGING ir = ir context = context ).
+          ENDIF.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+    context-start = saved_start.
+    statement-kind = `set_handler`.
+    IF for_node <> 0.
+      value = whole_comparand( EXPORTING dump = dump statement = node node = for_node CHANGING ir = ir context = context ).
+      IF value = 0.
+        RETURN.
+      ENDIF.
+      IF value > 0.
+        READ TABLE ir-sources INTO source INDEX value.
+      ENDIF.
+      IF value < 0 OR source-type <> `dref` OR is_object_reference( ir = ir reference = source-table ) = abap_false.
+        message = |{ text }: only a reference to a class or an interface is compiled behind FOR yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      IF source-kind <> `variable` AND source-kind <> `component`.
+        " once for all handlers
+        value = result_variable( EXPORTING value = value list = list CHANGING ir = ir context = context ).
+      ENDIF.
+      statement-target = value.
+    ENDIF.
+    IF active_node <> 0.
+      value = whole_comparand( EXPORTING dump = dump statement = node node = active_node
+                               CHANGING ir = ir context = context ).
+      IF value = 0.
+        RETURN.
+      ENDIF.
+      IF value > 0.
+        READ TABLE ir-sources INTO source INDEX value.
+      ENDIF.
+      IF value < 0 OR ( source-kind <> `variable` AND source-kind <> `component` AND source-kind <> `literal` ).
+        " once for all handlers and both comparisons
+        CLEAR source.
+        source-type = `string`.
+        value = argument_variable( EXPORTING type = source CHANGING ir = ir context = context ).
+        assign( EXPORTING dump = dump node = node target_node = 0 target_id = value source_node = active_node inline_node = 0
+                          operator = `=` exact = abap_false calculation = abap_false list = list
+                CHANGING ir = ir context = context ).
+      ENDIF.
+      statement-condition = activation( EXPORTING value = value CHANGING ir = ir ).
+    ENDIF.
+    statement-options = ` first`.
+    LOOP AT numbers INTO number.
+      READ TABLE objects INTO object INDEX sy-tabix.
+      READ TABLE ir-handlers INTO handler INDEX number.
+      IF for_node = 0.
+        handler-all = abap_true.
+        MODIFY ir-handlers FROM handler INDEX number.
+      ELSE.
+        READ TABLE ir-events INTO event INDEX handler-event.
+        event-single = abap_true.
+        MODIFY ir-events FROM event INDEX handler-event.
+        READ TABLE ir-object_classes INTO class INDEX event-class.
+        position = class-root.
+        READ TABLE ir-object_classes INTO class INDEX position.
+        class-handled = abap_true.
+        MODIFY ir-object_classes FROM class INDEX position.
+      ENDIF.
+      statement-index = number.
+      statement-value = object.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      CLEAR statement-options.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD handler_of.
+    DATA place TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA count TYPE i.
+    DATA last TYPE i.
+    DATA first TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA name TYPE string.
+    DATA class TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA reference TYPE zabap2g_ir=>ty_reference.
+    DATA object_class TYPE zabap2g_ir=>ty_object_class.
+    DATA declared TYPE string.
+    DATA definition TYPE i.
+    DATA file TYPE i.
+    DATA saved_file TYPE i.
+    DATA of TYPE string.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA handler TYPE zabap2g_ir=>ty_handler.
+    DATA other TYPE zabap2g_ir=>ty_handler.
+    DATA static TYPE abap_bool.
+
+    number = 0.
+    object = 0.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    count = lines( children ).
+    READ TABLE children INTO last INDEX count.
+    name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = last ) ).
+    IF count = 1.
+      class = context-class.
+    ELSE.
+      DELETE children INDEX count.
+      count = count - 1.
+      READ TABLE children INTO last INDEX count.
+      DELETE children INDEX count.
+      READ TABLE children INTO first INDEX 1.
+      READ TABLE dump-nodes INTO row INDEX first.
+      IF zabap2g_cst=>concat_tokens( dump = dump node = last ) = `=>`.
+        class = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = first ) ).
+        class = class_key( dump = dump context = context name = class ).
+      ELSE.
+        object = designator( EXPORTING dump = dump statement = statement children = children field_kind = row-kind
+                                       whole = abap_true
+                             CHANGING ir = ir context = context ).
+        IF object = 0.
+          RETURN.
+        ENDIF.
+        IF object > 0.
+          READ TABLE ir-sources INTO source INDEX object.
+        ENDIF.
+        IF object < 0 OR source-type <> `dref` OR is_object_reference( ir = ir reference = source-table ) = abap_false.
+          message = |{ text }: a handler is compiled only with a reference to a class or an interface yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        READ TABLE ir-references INTO reference INDEX source-table.
+        READ TABLE ir-object_classes INTO object_class INDEX reference-class.
+        class = object_class-key.
+      ENDIF.
+    ENDIF.
+    name = component_name( dump = dump key = class name = name ).
+    inherited_definition( EXPORTING dump = dump key = class name = name redefined = abap_false
+                          IMPORTING declared = declared definition = definition file = file ).
+    IF definition <> 0.
+      saved_file = context-file.
+      context-file = file.
+      handled_event( EXPORTING dump = dump definition = definition IMPORTING event = handler-event of = of
+                     CHANGING ir = ir context = context ).
+      context-file = saved_file.
+      IF to_upper( zabap2g_cst=>first_text( dump = dump node = definition ) ) <> `METHODS`.
+        static = abap_true.
+      ENDIF.
+    ENDIF.
+    IF handler-event = 0 OR ( static = abap_true AND object_class-interface = abap_true ).
+      message = |{ text }: this handler is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " an instance method is the same one through every reference to its object, a static one is that of the class named
+    handler-key = declared.
+    IF static = abap_true.
+      handler-key = class.
+      object = 0.
+    ELSEIF object = 0.
+      IF context-object <> 0.
+        object = own_object( EXPORTING context = context CHANGING ir = ir ).
+      ENDIF.
+      IF object = 0.
+        message = |{ text }: an instance method is not compiled here yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
+    handler-name = name.
+    LOOP AT ir-handlers INTO other WHERE key = handler-key AND name = name.
+      number = sy-tabix.
+      RETURN.
+    ENDLOOP.
+    handler-method = method_of( EXPORTING dump = dump statement = statement class = handler-key name = name
+                                CHANGING ir = ir context = context ).
+    IF handler-method = 0.
+      RETURN.
+    ENDIF.
+    place = object_reference( EXPORTING dump = dump key = of CHANGING ir = ir ).
+    READ TABLE ir-references INTO reference INDEX place.
+    handler-of = reference-class.
+    IF static = abap_false.
+      place = object_reference( EXPORTING dump = dump key = declared CHANGING ir = ir ).
+      READ TABLE ir-references INTO reference INDEX place.
+      handler-class = reference-class.
+      READ TABLE ir-methods INTO entry INDEX handler-method.
+      IF entry-private = abap_false.
+        handler-dispatch = dispatch_of( EXPORTING class = handler-class name = name method = handler-method
+                                                  statement = statement
+                                        CHANGING ir = ir ).
+      ENDIF.
+    ENDIF.
+    APPEND handler TO ir-handlers.
+    number = lines( ir-handlers ).
+  ENDMETHOD.
+
+  METHOD activation.
+    DATA flag TYPE zabap2g_ir=>ty_source.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA either TYPE zabap2g_ir=>ty_condition.
+
+    flag-kind = `literal`.
+    flag-type = `c`.
+    flag-length = 1.
+    flag-value = `X`.
+    condition-kind = `compare`.
+    condition-op = `=`.
+    condition-left = value.
+    condition-right = zabap2g_ir=>add_source( EXPORTING source = flag CHANGING ir = ir ).
+    either-kind = `or`.
+    either-left = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+    flag-value = `x`.
+    condition-right = zabap2g_ir=>add_source( EXPORTING source = flag CHANGING ir = ir ).
+    either-right = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+    id = zabap2g_ir=>add_condition( EXPORTING condition = either CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD handled_event.
+    DATA node TYPE i.
+    DATA name_node TYPE i.
+    DATA name TYPE string.
+
+    event = 0.
+    of = ``.
+    node = zabap2g_cst=>direct_child( dump = dump node = definition level = `expression` kind = `EventHandler` ).
+    IF node = 0.
+      RETURN.
+    ENDIF.
+    name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `ClassName` ).
+    of = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+    of = class_key( dump = dump context = context name = of ).
+    name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `EventName` ).
+    name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+    event = event_of( EXPORTING dump = dump key = of name = name CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD event_of.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA other TYPE zabap2g_ir=>ty_event.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA reference TYPE zabap2g_ir=>ty_reference.
+    DATA owner TYPE string.
+    DATA prefix TYPE string.
+    DATA place TYPE i.
+    DATA steps TYPE i.
+
+    number = 0.
+    event-name = component_name( dump = dump key = key name = name ).
+    IF find( val = event-name sub = `~` ) > 0.
+      prefix = substring_before( val = event-name sub = `~` ).
+    ENDIF.
+    owner = key.
+    WHILE owner IS NOT INITIAL AND event-definition = 0 AND steps < 1000.
+      steps = steps + 1.
+      event-key = owner.
+      class_place( EXPORTING dump = dump key = owner kind = `ClassDefinition` IMPORTING node = place file = event-file ).
+      event-definition = find_event( dump = dump node = place name = event-name ).
+      IF event-definition = 0 AND prefix IS NOT INITIAL.
+        LOOP AT dump-implementations INTO implementation WHERE owner = owner.
+          IF key_name( implementation-interface ) = prefix AND event-definition = 0.
+            event-key = implementation-interface.
+            class_place( EXPORTING dump = dump key = event-key kind = `ClassDefinition`
+                         IMPORTING node = place file = event-file ).
+            event-definition = find_event( dump = dump node = place name = event-name ).
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+      owner = superclass_key( dump = dump key = owner ).
+    ENDWHILE.
+    IF event-definition = 0.
+      RETURN.
+    ENDIF.
+    LOOP AT ir-events INTO other WHERE definition = event-definition.
+      number = sy-tabix.
+      RETURN.
+    ENDLOOP.
+    IF to_upper( zabap2g_cst=>first_text( dump = dump node = event-definition ) ) <> `EVENTS`.
+      event-static = abap_true.
+    ENDIF.
+    place = object_reference( EXPORTING dump = dump key = event-key CHANGING ir = ir ).
+    READ TABLE ir-references INTO reference INDEX place.
+    event-class = reference-class.
+    APPEND event TO ir-events.
+    number = lines( ir-events ).
+  ENDMETHOD.
+
+  METHOD find_event.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA name_node TYPE i.
+
+    id = 0.
+    IF node = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-level = `statement` AND row-kind = `Events`.
+      name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `EventName` ).
+      IF to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) = name.
+        id = node.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    " the definition part only, not the implementation
+    IF row-level <> `structure` OR row-kind = `ClassImplementation`.
+      RETURN.
+    ENDIF.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      id = find_event( dump = dump node = child name = name ).
+      IF id <> 0.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD event_parameter.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA part TYPE i.
+    DATA name_node TYPE i.
+    DATA text TYPE string.
+
+    optional = abap_false.
+    default_node = 0.
+    children = zabap2g_cst=>children( dump = dump node = definition ).
+    LOOP AT children INTO child.
+      name_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `MethodParamName` ).
+      IF name_node = 0.
+        CONTINUE.
+      ENDIF.
+      text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+      IF replace( val = text sub = `!` with = `` ) <> name.
+        CONTINUE.
+      ENDIF.
+      default_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `Default` ).
+      IF default_node <> 0.
+        optional = abap_true.
+      ENDIF.
+      parts = zabap2g_cst=>children( dump = dump node = child ).
+      LOOP AT parts INTO part.
+        IF upper_text( dump = dump node = part ) = `OPTIONAL`.
+          optional = abap_true.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD event_method.
+    DATA place TYPE i.
+    DATA event_row TYPE zabap2g_ir=>ty_event.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA reference TYPE zabap2g_ir=>ty_reference.
+    DATA helpers TYPE ty_helpers.
+    DATA saved_file TYPE i.
+    DATA saved_class TYPE string.
+    DATA success TYPE abap_bool.
+
+    id = 0.
+    LOOP AT ir-methods INTO entry WHERE event = event AND class = key.
+      id = sy-tabix.
+      RETURN.
+    ENDLOOP.
+    READ TABLE ir-events INTO event_row INDEX event.
+    CLEAR entry.
+    entry-class = key.
+    entry-name = |RAISE { event_row-name }|.
+    entry-declared = event_row-key.
+    entry-event = event.
+    IF event_row-static = abap_true.
+      place = object_reference( EXPORTING dump = dump key = key CHANGING ir = ir ).
+      READ TABLE ir-references INTO reference INDEX place.
+      entry-raiser = reference-class.
+    ELSE.
+      entry-object = object_reference( EXPORTING dump = dump key = key CHANGING ir = ir ).
+    ENDIF.
+    " the parameters are data objects of the source of the event
+    saved_file = context-file.
+    saved_class = context-class.
+    helpers = context-helpers.
+    context-file = event_row-file.
+    context-class = event_row-key.
+    CLEAR context-helpers.
+    success = parameters( EXPORTING dump = dump definition = event_row-definition node = event_row-definition
+                                    kind = `importing`
+                          CHANGING ir = ir context = context method = entry ).
+    context-helpers = helpers.
+    context-file = saved_file.
+    context-class = saved_class.
+    IF success = abap_false.
+      RETURN.
+    ENDIF.
+    APPEND entry TO ir-methods.
+    id = lines( ir-methods ).
+  ENDMETHOD.
+
+  METHOD handler_parameters.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA number TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA name TYPE string.
+    DATA parameter TYPE zabap2g_ir=>ty_argument.
+    DATA source TYPE i.
+    DATA message TYPE string.
+
+    success = abap_true.
+    handled_event( EXPORTING dump = dump definition = definition IMPORTING event = number
+                   CHANGING ir = ir context = context ).
+    IF number = 0.
+      message = |{ zabap2g_cst=>concat_tokens( dump = dump node = definition ) }: this handler is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
+      success = abap_false.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-events INTO event INDEX number.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-kind <> `MethodParamName`.
+        CONTINUE.
+      ENDIF.
+      CLEAR parameter.
+      parameter-kind = `importing`.
+      parameter-by_value = abap_true.
+      name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+      name = replace( val = name sub = `!` with = `` ).
+      event_parameter( EXPORTING dump = dump definition = event-definition name = name
+                       IMPORTING optional = parameter-optional default_node = parameter-default_node ).
+      parameter-default_class = event-key.
+      source = variable_of( EXPORTING dump = dump statement = definition token = row-first whole = abap_true
+                            CHANGING ir = ir context = context ).
+      IF source = 0.
+        success = abap_false.
+        CONTINUE.
+      ENDIF.
+      add_parameter( EXPORTING source = source parameter = parameter CHANGING ir = ir method = method ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD event_bodies.
+    DATA index TYPE i.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA handler TYPE zabap2g_ir=>ty_handler.
+    DATA list TYPE zabap2g_ir=>ty_list.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA branch TYPE zabap2g_ir=>ty_branch.
+    DATA number TYPE i.
+    DATA link TYPE i.
+    DATA procedure TYPE i.
+    DATA object TYPE i.
+    DATA class TYPE string.
+    DATA file TYPE i.
+    DATA start TYPE i.
+    DATA declare TYPE i.
+
+    IF ir-handlers IS INITIAL.
+      RETURN.
+    ENDIF.
+    WHILE index < lines( ir-methods ).
+      index = index + 1.
+      READ TABLE ir-methods INTO entry INDEX index.
+      IF entry-event = 0 OR entry-body = 0 OR entry-handlers = lines( ir-handlers ).
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-events INTO event INDEX entry-event.
+      READ TABLE ir-lists INTO list INDEX entry-body.
+      IF list-first = 0.
+        CLEAR statement.
+        statement-kind = `event`.
+        statement-index = entry-event.
+        zabap2g_ir=>append_statement( EXPORTING list = entry-body statement = statement CHANGING ir = ir ).
+      ENDIF.
+      " a procedure of its own (pointer_slots)
+      flow_close( EXPORTING ir = ir CHANGING context = context ).
+      procedure = context-procedure.
+      object = context-object.
+      class = context-class.
+      file = context-file.
+      start = context-start.
+      declare = context-declare.
+      context-procedure = index.
+      context-object = entry-object.
+      context-class = event-key.
+      context-file = event-file.
+      context-declare = entry-body.
+      number = entry-handlers.
+      entry-handlers = lines( ir-handlers ).
+      MODIFY ir-methods FROM entry INDEX index.
+      WHILE number < entry-handlers.
+        number = number + 1.
+        READ TABLE ir-handlers INTO handler INDEX number.
+        IF handler-event <> entry-event.
+          CONTINUE.
+        ENDIF.
+        CLEAR branch.
+        branch-handler = number.
+        branch-body = handler_call( EXPORTING dump = dump method = entry handler = number
+                                    CHANGING ir = ir context = context ).
+        READ TABLE ir-lists INTO list INDEX entry-body.
+        READ TABLE ir-statements INTO statement INDEX list-first.
+        link = statement-branches.
+        zabap2g_ir=>append_branch( EXPORTING branch = branch CHANGING ir = ir first = link ).
+        statement-branches = link.
+        MODIFY ir-statements FROM statement INDEX list-first.
+      ENDWHILE.
+      flow_close( EXPORTING ir = ir CHANGING context = context ).
+      context-procedure = procedure.
+      context-object = object.
+      context-class = class.
+      context-file = file.
+      context-start = start.
+      context-declare = declare.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD handler_call.
+    DATA handler_row TYPE zabap2g_ir=>ty_handler.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA called TYPE zabap2g_ir=>ty_method.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA call TYPE zabap2g_ir=>ty_source.
+    DATA type TYPE zabap2g_ir=>ty_source.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA formal_source TYPE zabap2g_ir=>ty_source.
+    DATA given TYPE zabap2g_ir=>ty_argument.
+    DATA given_source TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA branch TYPE zabap2g_ir=>ty_branch.
+    DATA move TYPE zabap2g_ir=>ty_statement.
+    DATA choice TYPE zabap2g_ir=>ty_statement.
+    DATA name TYPE string.
+    DATA next TYPE i.
+    DATA id TYPE i.
+    DATA other TYPE i.
+    DATA link TYPE i.
+    DATA last TYPE i.
+    DATA variable TYPE i.
+    DATA own TYPE i.
+
+    list = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    READ TABLE ir-handlers INTO handler_row INDEX handler.
+    READ TABLE ir-events INTO event INDEX handler_row-event.
+    READ TABLE ir-methods INTO called INDEX handler_row-method.
+    call-kind = `call`.
+    call-method = handler_row-method.
+    call-dispatch = handler_row-dispatch.
+    IF handler_row-class <> 0.
+      READ TABLE ir-object_classes INTO class INDEX handler_row-class.
+      type-type = `dref`.
+      type-table = class-reference.
+      call-receiver = argument_variable( EXPORTING type = type CHANGING ir = ir context = context ).
+      READ TABLE ir-object_classes INTO class INDEX class-root.
+      statement-kind = `handler_object`.
+      statement-variable = call-receiver.
+      statement-index = class-structure.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+    ENDIF.
+    next = called-parameters.
+    WHILE next <> 0.
+      own = next.
+      READ TABLE ir-arguments INTO formal INDEX next.
+      next = formal-next.
+      READ TABLE ir-sources INTO formal_source INDEX formal-source.
+      name = parameter_name( formal_source ).
+      CLEAR argument.
+      IF name = `SENDER` AND event-static = abap_false.
+        argument-source = own_object( EXPORTING context = context CHANGING ir = ir ).
+        argument-supplied = abap_true.
+      ELSE.
+        " the parameter of the event of that name
+        id = 0.
+        other = method-parameters.
+        WHILE other <> 0 AND id = 0.
+          READ TABLE ir-arguments INTO given INDEX other.
+          READ TABLE ir-sources INTO given_source INDEX given-source.
+          IF parameter_name( given_source ) = name.
+            id = other.
+          ENDIF.
+          other = given-next.
+        ENDWHILE.
+        argument-source = zabap2g_ir=>add_source( EXPORTING source = given_source CHANGING ir = ir ).
+        argument-given = id.
+        IF given-default_node <> 0.
+          given-asked = abap_true.
+          MODIFY ir-arguments FROM given INDEX id.
+          variable = argument_variable( EXPORTING type = given_source CHANGING ir = ir context = context ).
+          CLEAR move.
+          move-kind = `move`.
+          move-variable = variable.
+          move-value = argument-source.
+          CLEAR branch.
+          branch-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
+          zabap2g_ir=>append_statement( EXPORTING list = branch-body statement = move CHANGING ir = ir ).
+          CLEAR condition.
+          condition-kind = `supplied`.
+          condition-left = id.
+          branch-condition = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+          CLEAR link.
+          zabap2g_ir=>append_branch( EXPORTING branch = branch CHANGING ir = ir first = link ).
+          CLEAR choice.
+          choice-kind = `if`.
+          choice-branches = link.
+          choice-otherwise = zabap2g_ir=>new_list( CHANGING ir = ir ).
+          move-value = default_value( EXPORTING dump = dump statement = event-definition method = called
+                                                parameter = own
+                                                list = choice-otherwise
+                                      CHANGING ir = ir context = context ).
+          IF move-value <> 0.
+            zabap2g_ir=>append_statement( EXPORTING list = choice-otherwise statement = move CHANGING ir = ir ).
+          ENDIF.
+          zabap2g_ir=>append_statement( EXPORTING list = list statement = choice CHANGING ir = ir ).
+          argument-source = variable.
+        ENDIF.
+        IF given-optional = abap_false.
+          argument-supplied = abap_true.
+        ENDIF.
+      ENDIF.
+      link = call-arguments.
+      zabap2g_ir=>append_argument( EXPORTING source = argument-source CHANGING ir = ir first = link ).
+      call-arguments = link.
+      last = lines( ir-arguments ).
+      MODIFY ir-arguments FROM argument INDEX last.
+    ENDWHILE.
+    CLEAR statement.
+    statement-kind = `call`.
+    statement-value = zabap2g_ir=>add_source( EXPORTING source = call CHANGING ir = ir ).
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD declares_event.
+    yes = abap_false.
+    IF class-interface = abap_true OR class-key = event-key
+        OR implements( dump = dump key = class-key interface = event-key ) = abap_true.
+      yes = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD event_levels.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA handler TYPE zabap2g_ir=>ty_handler.
+    DATA other TYPE zabap2g_ir=>ty_handler.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+    DATA above TYPE zabap2g_ir=>ty_object_class.
+    DATA member TYPE zabap2g_ir=>ty_source.
+    DATA tested TYPE zabap2g_ir=>ty_source.
+    DATA level TYPE zabap2g_ir=>ty_event_level.
+    DATA levels TYPE zabap2g_ir=>ty_event_levels.
+    DATA base TYPE zabap2g_ir=>ty_event_levels.
+    DATA seen TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+    DATA number TYPE i.
+    DATA index TYPE i.
+    DATA next TYPE i.
+    DATA found TYPE abap_bool.
+    DATA all TYPE abap_bool.
+
+    member-type = `dref`.
+    tested-type = `dref`.
+    LOOP AT ir-events INTO event.
+      number = number + 1.
+      " list 0 is that of the class that declares the event, each class below it has one of its own
+      index = 0.
+      WHILE index < lines( ir-handlers ).
+        index = index + 1.
+        READ TABLE ir-handlers INTO handler INDEX index.
+        IF handler-event <> number OR handler-all = abap_false.
+          CONTINUE.
+        ENDIF.
+        IF event-lists = 0.
+          event-lists = 1.
+        ENDIF.
+        READ TABLE ir-object_classes INTO class INDEX handler-of.
+        IF declares_event( dump = dump event = event class = class ) = abap_true.
+          CONTINUE.
+        ENDIF.
+        LOOP AT ir-handlers INTO other WHERE event = number AND of = handler-of.
+          IF other-list > 0.
+            handler-list = other-list.
+          ENDIF.
+        ENDLOOP.
+        IF handler-list = 0.
+          handler-list = event-lists.
+          event-lists = event-lists + 1.
+        ENDIF.
+        MODIFY ir-handlers FROM handler INDEX index.
+      ENDWHILE.
+      IF event-lists = 0.
+        CONTINUE.
+      ENDIF.
+      MODIFY ir-events FROM event INDEX number.
+      IF event-static = abap_false.
+        READ TABLE ir-object_classes INTO class INDEX event-class.
+        READ TABLE ir-object_classes INTO above INDEX class-root.
+        above-numbered = abap_true.
+        MODIFY ir-object_classes FROM above INDEX class-root.
+      ENDIF.
+      CLEAR level.
+      level-event = number.
+      LOOP AT ir-object_classes INTO class.
+        level-class = level-class + 1.
+        IF class-interface = abap_true OR class-node = 0.
+          CONTINUE.
+        ENDIF.
+        " from the class up to the one that declares the event
+        CLEAR levels.
+        found = abap_false.
+        next = level-class.
+        WHILE next <> 0 AND found = abap_false.
+          READ TABLE ir-object_classes INTO above INDEX next.
+          found = declares_event( dump = dump event = event class = above ).
+          IF found = abap_false.
+            LOOP AT ir-handlers INTO handler WHERE event = number AND of = next.
+              IF handler-list > 0.
+                level-list = handler-list.
+                level-of = 0.
+                APPEND level TO levels.
+                EXIT.
+              ENDIF.
+            ENDLOOP.
+          ENDIF.
+          next = above-super.
+        ENDWHILE.
+        IF found = abap_false.
+          CONTINUE.
+        ENDIF.
+        CLEAR base.
+        CLEAR seen.
+        all = abap_true.
+        level-list = 0.
+        member-table = class-reference.
+        LOOP AT ir-handlers INTO handler WHERE event = number AND all = abap_true.
+          IF handler-list > 0.
+            CONTINUE.
+          ENDIF.
+          READ TABLE seen WITH TABLE KEY table_line = handler-of TRANSPORTING NO FIELDS.
+          IF sy-subrc = 0.
+            CONTINUE.
+          ENDIF.
+          INSERT handler-of INTO TABLE seen.
+          READ TABLE ir-object_classes INTO above INDEX handler-of.
+          tested-table = above-reference.
+          IF is_subclass( dump = dump ir = ir a = member b = tested ) = abap_true.
+            level-of = handler-of.
+            APPEND level TO base.
+          ELSE.
+            all = abap_false.
+          ENDIF.
+        ENDLOOP.
+        IF all = abap_true AND base IS NOT INITIAL.
+          CLEAR base.
+          level-of = 0.
+          APPEND level TO base.
+        ENDIF.
+        LOOP AT base INTO level.
+          APPEND level TO levels.
+        ENDLOOP.
+        IF levels IS INITIAL.
+          level-list = -1.
+          level-of = 0.
+          APPEND level TO levels.
+        ENDIF.
+        LOOP AT levels INTO level.
+          APPEND level TO ir-event_levels.
+        ENDLOOP.
+      ENDLOOP.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD raise_object.

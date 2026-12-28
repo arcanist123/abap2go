@@ -313,6 +313,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - raise_check: raises the exception of the class at row class of the object_classes without an object, unless a CATCH
     "!   or CLEANUP takes it into a reference: then the statements behind it create the object. With the option resumable it
     "!   makes variable, which would hold the object, initial, and leaves the list behind RESUME.
+    "! - set_handler: SET HANDLER of the handler at row index of the handlers with the object value, 0 for a static method, FOR the
+    "!   object target, 0 for all objects and a static event. condition: ACTIVATION registers it, 0 for a registration. The first
+    "!   one of its statement has the option first; sets sy-subrc.
+    "! - event: calls the handlers of the event at row index of the events, in the method of the event. Each has a branch, whose
+    "!   body calls it. handler_object: variable is the object of the handler that the branch around it calls.
     "! - raise_classic: RAISE of the exception number index of the EXCEPTIONS of the method, options its name.
     "! - handled: sy-subrc behind a call with EXCEPTIONS, variable the handled of the call. options: for each exception of the
     "!   method its number, a colon and the row of the sources with its value, or ! and its name where it has none.
@@ -377,7 +382,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A branch of an if, a case or a try, with its list body. next: the next branch, 0 for the last. condition: that
     "! of an IF or ELSEIF; of a WHEN, the first of the comparisons operand = value of its values, chained by their
     "! next. classes: the exception classes a CATCH clause catches, by their keys, sorted and separated by commas.
-    "! into: CATCH ... INTO, which the body begins with; before: BEFORE UNWIND.
+    "! into: CATCH ... INTO, which the body begins with; before: BEFORE UNWIND. handler: of the statement event, the row of
+    "! the handlers that body calls.
     TYPES BEGIN OF ty_branch.
       TYPES next TYPE i.
       TYPES condition TYPE i.
@@ -385,6 +391,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES classes TYPE string.
       TYPES into TYPE abap_bool.
       TYPES before TYPE abap_bool.
+      TYPES handler TYPE i.
     TYPES END OF ty_branch.
     TYPES ty_branches TYPE STANDARD TABLE OF ty_branch WITH EMPTY KEY.
 
@@ -452,7 +459,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! write the actual parameter; asked, IS SUPPLIED asks for it, so that the call tells it.
     "! checked, a call passes a row of a table, or a part of one, and the procedure can remove rows: the parameter is a field
     "! symbol in the Go source, so that every access to a deleted row ends the program.
-    "! Of an actual parameter: supplied, whether the call gives it.
+    "! default_class: the class or interface in which the DEFAULT is evaluated, where it is not that of the method.
+    "! Of an actual parameter: supplied, whether the call gives it. given: the parameter of the event, a row of the arguments, that
+    "! is passed on to a handler: the RAISE EVENT then tells whether it is supplied.
     TYPES BEGIN OF ty_argument.
       TYPES source TYPE i.
       TYPES next TYPE i.
@@ -465,6 +474,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES asked TYPE abap_bool.
       TYPES checked TYPE abap_bool.
       TYPES supplied TYPE abap_bool.
+      TYPES default_class TYPE string.
+      TYPES given TYPE i.
     TYPES END OF ty_argument.
     TYPES ty_arguments TYPE STANDARD TABLE OF ty_argument WITH EMPTY KEY.
 
@@ -607,7 +618,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! none; root the row of the class of that chain that has none. numbered: of a root, each object of it holds the row of its
     "! class, which a dispatch and a cast read. tested: a cast or IS INSTANCE OF asks for the class; cast: a cast. The class OBJECT, without a node, is the root of all interfaces and of every class of
     "! a tree in which one has an interface, so that all references to them have one type. interface: the row is that of an
-    "! interface, whose attributes lie in the objects of the classes that have it.
+    "! interface, whose attributes lie in the objects of the classes that have it. handled: of a root, each object of it holds the
+    "! handlers that SET HANDLER registers for it alone.
     TYPES BEGIN OF ty_object_class.
       TYPES key TYPE string.
       TYPES node TYPE i.
@@ -624,6 +636,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES interface TYPE abap_bool.
       TYPES tested TYPE abap_bool.
       TYPES cast TYPE abap_bool.
+      TYPES handled TYPE abap_bool.
     TYPES END OF ty_object_class.
     TYPES ty_object_classes TYPE STANDARD TABLE OF ty_object_class WITH EMPTY KEY.
 
@@ -727,7 +740,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! abstract: it has no body. private: no subclass knows it. missing: a method of an interface that the class does not
     "! implement, ignore or fail as DEFAULT says. A method of an interface is named with it, LIF~M. raising: the keys of the
     "! classes behind RAISING, separated by commas, resumable those with RESUMABLE; exceptions: the names behind EXCEPTIONS,
-    "! upper case, separated by commas.
+    "! upper case, separated by commas. event: the method stands for RAISE EVENT of the event at that row of the events, with the
+    "! parameters of the event, and calls its handlers; its name is RAISE and that of the event. raiser: of a static event the row
+    "! of the object_classes whose methods raise it, for each such class there is a method. handlers: the number of rows of the
+    "! handlers that its body knows already.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
@@ -745,8 +761,55 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES raising TYPE string.
       TYPES resumable TYPE string.
       TYPES exceptions TYPE string.
+      TYPES event TYPE i.
+      TYPES raiser TYPE i.
+      TYPES handlers TYPE i.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
+
+    "! An event that the program raises or has handlers for. key: the class or the interface that declares it, name upper case, of
+    "! an interface with it, LIF~E; definition: its node in the dump, file the row of its source; class the row of the
+    "! object_classes. static: CLASS-EVENTS. single: a SET HANDLER registers handlers for one object. lists: the number of lists
+    "! of the session with the handlers for all objects and those of a static event.
+    TYPES BEGIN OF ty_event.
+      TYPES key TYPE string.
+      TYPES name TYPE string.
+      TYPES definition TYPE i.
+      TYPES file TYPE i.
+      TYPES class TYPE i.
+      TYPES static TYPE abap_bool.
+      TYPES single TYPE abap_bool.
+      TYPES lists TYPE i.
+    TYPES END OF ty_event.
+    TYPES ty_events TYPE STANDARD TABLE OF ty_event WITH EMPTY KEY.
+
+    "! A method that a SET HANDLER names: event a row of the events; key and name its class and its name, the class that declares
+    "! an instance method and the one named with a static one; method its row, dispatch that of the dispatches or 0. class: of an
+    "! instance method the row of the object_classes of key, 0 of a static one. of: the row of the class or interface behind OF.
+    "! all: registered for all objects or of a static event, in the list with the number list, from 0.
+    TYPES BEGIN OF ty_handler.
+      TYPES event TYPE i.
+      TYPES key TYPE string.
+      TYPES name TYPE string.
+      TYPES method TYPE i.
+      TYPES dispatch TYPE i.
+      TYPES class TYPE i.
+      TYPES of TYPE i.
+      TYPES all TYPE abap_bool.
+      TYPES list TYPE i.
+    TYPES END OF ty_handler.
+    TYPES ty_handlers TYPE STANDARD TABLE OF ty_handler WITH EMPTY KEY.
+
+    "! The lists of an event that an object of the class, or a method of it for a static event, calls, in the order of the rows:
+    "! the handlers in list whose class behind OF is of, all of them with 0. Rows of one list follow each other. list is -1
+    "! in the only row of a class that calls none.
+    TYPES BEGIN OF ty_event_level.
+      TYPES event TYPE i.
+      TYPES class TYPE i.
+      TYPES list TYPE i.
+      TYPES of TYPE i.
+    TYPES END OF ty_event_level.
+    TYPES ty_event_levels TYPE STANDARD TABLE OF ty_event_level WITH EMPTY KEY.
 
     "! A class with static attributes that the program uses: name upper case; key as the methods name it; node its
     "! ClassDefinition in the dump, file the row of its source. constructor: the row of the class_constructors that using
@@ -854,6 +917,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES slotted TYPE ty_ids.
       "! the exception classes by their keys, each with its superclass
       TYPES exception_classes TYPE ty_exception_classes.
+      TYPES events TYPE ty_events.
+      TYPES handlers TYPE ty_handlers.
+      TYPES event_levels TYPE ty_event_levels.
     TYPES END OF ty_ir.
 
     "! A new empty list.

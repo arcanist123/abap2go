@@ -1,0 +1,284 @@
+* The ABAP snippets of test/statements/raise_event.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic handler
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    EVENTS foo.
+    METHODS method1.
+    METHODS handler FOR EVENT foo OF lcl.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    SET HANDLER handler FOR me.
+    RAISE EVENT foo.
+  ENDMETHOD.
+  METHOD handler.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->method1( ).
+ASSERT zout = |\nhandled|.
+
+*** basic handler, ALL INSTANCES
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    EVENTS foo.
+    METHODS method1.
+    METHODS handler FOR EVENT foo OF lcl.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    SET HANDLER handler FOR ALL INSTANCES.
+    RAISE EVENT foo.
+  ENDMETHOD.
+  METHOD handler.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->method1( ).
+ASSERT zout = |\nhandled|.
+
+*** basic handler, static event
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-EVENTS foo.
+    METHODS method1.
+    METHODS handler FOR EVENT foo OF lcl.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    SET HANDLER handler.
+    RAISE EVENT foo.
+  ENDMETHOD.
+  METHOD handler.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->method1( ).
+ASSERT zout = |\nhandled|.
+
+*** basic handler, with parameter
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    EVENTS foo EXPORTING VALUE(val) TYPE i.
+    METHODS method1.
+    METHODS handler FOR EVENT foo OF lcl IMPORTING val.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    SET HANDLER handler FOR ALL INSTANCES.
+    RAISE EVENT foo EXPORTING val = 2.
+  ENDMETHOD.
+  METHOD handler.
+    zout = |{ zout }\n{ val }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->method1( ).
+ASSERT zout = |\n2|.
+
+*** event defined in super class
+DATA zout TYPE string.
+CLASS dup DEFINITION.
+  PUBLIC SECTION.
+    EVENTS foo.
+ENDCLASS.
+CLASS dup IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl DEFINITION INHERITING FROM dup.
+  PUBLIC SECTION.
+    METHODS method1.
+    METHODS handler FOR EVENT foo OF lcl.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    SET HANDLER handler FOR ALL INSTANCES.
+    RAISE EVENT foo.
+  ENDMETHOD.
+  METHOD handler.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->method1( ).
+ASSERT zout = |\nhandled|.
+
+*** event defined in interface
+DATA zout TYPE string.
+INTERFACE lif.
+  EVENTS foo.
+ENDINTERFACE.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS method1.
+    INTERFACES lif.
+    METHODS handler FOR EVENT foo OF lif.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    SET HANDLER handler FOR ALL INSTANCES.
+    RAISE EVENT lif~foo.
+  ENDMETHOD.
+  METHOD handler.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->method1( ).
+ASSERT zout = |\nhandled|.
+
+*** decoupled raiser and handler
+DATA zout TYPE string.
+INTERFACE lif.
+  EVENTS bar.
+ENDINTERFACE.
+CLASS handler DEFINITION.
+  PUBLIC SECTION.
+    METHODS register.
+    METHODS handler FOR EVENT bar OF lif.
+ENDCLASS.
+CLASS handler IMPLEMENTATION.
+  METHOD handler.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+  METHOD register.
+    SET HANDLER handler FOR ALL INSTANCES.
+  ENDMETHOD.
+ENDCLASS.
+CLASS raiser DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+    METHODS raise.
+ENDCLASS.
+CLASS raiser IMPLEMENTATION.
+  METHOD raise.
+    RAISE EVENT lif~bar.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA foo TYPE REF TO handler.
+  CREATE OBJECT foo.
+  foo->register( ).
+  DATA ref TYPE REF TO raiser.
+  CREATE OBJECT ref.
+  ref->raise( ).
+ASSERT zout = |\nhandled|.
+
+*** all static
+DATA zout TYPE string.
+CLASS stat DEFINITION.
+  PUBLIC SECTION.
+    CLASS-EVENTS foobar.
+    CLASS-METHODS raise.
+    CLASS-METHODS handler FOR EVENT foobar OF stat.
+ENDCLASS.
+CLASS stat IMPLEMENTATION.
+  METHOD raise.
+    SET HANDLER handler.
+    RAISE EVENT foobar.
+  ENDMETHOD.
+  METHOD handler.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  stat=>raise( ).
+ASSERT zout = |\nhandled|.
+
+*** check sender is set
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    EVENTS foo.
+    METHODS method1.
+    METHODS handler FOR EVENT foo OF lcl
+      IMPORTING sender.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    SET HANDLER handler FOR me.
+    RAISE EVENT foo.
+  ENDMETHOD.
+  METHOD handler.
+    ASSERT sender IS NOT INITIAL.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->method1( ).
+
+*** output private variable in handler (this)
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    EVENTS foo.
+    METHODS method1.
+    METHODS handler FOR EVENT foo OF lcl.
+  PRIVATE SECTION.
+    DATA priv TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    priv = 2.
+    SET HANDLER handler FOR me.
+    RAISE EVENT foo.
+  ENDMETHOD.
+  METHOD handler.
+    zout = |{ zout }{ priv }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->method1( ).
+ASSERT zout = `2`.
+
+*** all static, via interface
+DATA zout TYPE string.
+INTERFACE lif.
+  CLASS-EVENTS foobar.
+ENDINTERFACE.
+
+CLASS stat DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+    CLASS-METHODS raise.
+    CLASS-METHODS handler FOR EVENT foobar OF lif.
+ENDCLASS.
+
+CLASS stat IMPLEMENTATION.
+  METHOD raise.
+    SET HANDLER handler.
+    RAISE EVENT lif~foobar.
+  ENDMETHOD.
+
+  METHOD handler.
+    zout = |{ zout }handled|.
+  ENDMETHOD.
+ENDCLASS.
+
+START-OF-SELECTION.
+  stat=>raise( ).
+ASSERT zout = `handled`.

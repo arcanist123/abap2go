@@ -359,6 +359,15 @@ class Writer {
             }
           }
         }
+        // and those of an event, which a method for it takes as its own
+        for (const event of owner.getEvents()) {
+          for (const parameter of event.getParameters()) {
+            const token = this.tokenAt.get(key(parameter));
+            if (token !== undefined && !this.referenced.has(token)) {
+              this.reference(token, this.definition(parameter, "importing,read_only"));
+            }
+          }
+        }
       }
       scope.getChildren().forEach(parameters);
     };

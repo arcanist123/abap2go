@@ -227,6 +227,31 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
       CHANGING  lines TYPE ty_strings.
 
+    "! The statement event: the loop over the handlers to call, with a case for each.
+    CLASS-METHODS event
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! The statement set_handler.
+    CLASS-METHODS set_handler
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! The lists of handlers that the classes call, for each event that has such lists.
+    CLASS-METHODS event_levels
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+      CHANGING  lines TYPE ty_strings.
+
+    "! Whether the structure is that of a class whose objects hold the handlers registered for them.
+    CLASS-METHODS is_handled
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                structure  TYPE i
+      RETURNING VALUE(yes) TYPE abap_bool.
+
     "! The statement class_start: runs the class constructors of its place that have not run yet.
     CLASS-METHODS class_start
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
@@ -2007,6 +2032,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     instance_tests( EXPORTING ir = ir CHANGING lines = body ).
     methods( EXPORTING ir = ir CHANGING state = state lines = body ).
     dispatches( EXPORTING ir = ir CHANGING lines = body ).
+    event_levels( EXPORTING ir = ir CHANGING lines = body ).
     interface_attributes( EXPORTING ir = ir CHANGING lines = body ).
     interface_statics( EXPORTING ir = ir CHANGING lines = body ).
     exceptions( EXPORTING ir = ir CHANGING lines = body ).
@@ -2449,6 +2475,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD session_type.
+    DATA event TYPE zabap2g_ir=>ty_event.
     DATA entry TYPE zabap2g_ir=>ty_method.
     DATA list TYPE i.
     DATA number TYPE i.
@@ -2488,6 +2515,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |\tconstructed{ number } bool|.
       APPEND line TO fields.
     ENDWHILE.
+    number = 0.
+    LOOP AT ir-events INTO event.
+      number = number + 1.
+      IF event-lists > 0.
+        line = |\tevent{ number } [{ event-lists }]abap.Handlers|.
+        APPEND line TO fields.
+      ENDIF.
+    ENDLOOP.
     line = ``.
     APPEND line TO lines.
     line = |// program is the state of a session of { ir-name }.|.
@@ -3801,6 +3836,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `call`.
         line = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `event`.
+        event( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `set_handler`.
+        set_handler( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `handler_object`.
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        line = |{ go_name( source ) } = abap.HandlerAs[s{ statement-index }](&raise)|.
         APPEND line TO lines.
       WHEN `class_start`.
         class_start( EXPORTING ir = ir place = statement-index CHANGING lines = lines ).
@@ -9195,8 +9238,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
     LOOP AT ir-methods INTO entry.
       index = index + 1.
-      IF entry-abstract = abap_true OR entry-missing IS NOT INITIAL.
-        " DEFAULT FAIL raises its exception at the call
+      IF entry-abstract = abap_true OR entry-missing IS NOT INITIAL OR entry-event <> 0.
+        " DEFAULT FAIL raises its exception at the call, and RAISE EVENT only passes on what its handlers let out
         CONTINUE.
       ENDIF.
       line = |\t\t"{ method_name( method = index entry = entry ) }": \{|.
@@ -11670,6 +11713,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD call.
+    DATA given TYPE zabap2g_ir=>ty_argument.
     DATA object TYPE zabap2g_ir=>ty_source.
     DATA dispatch TYPE zabap2g_ir=>ty_dispatch.
     DATA entry TYPE zabap2g_ir=>ty_method.
@@ -11748,6 +11792,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
         value = `false`.
         IF argument-supplied = abap_true.
           value = `true`.
+        ELSEIF argument-given <> 0.
+          " as RAISE EVENT tells it
+          READ TABLE ir-arguments INTO given INDEX argument-given.
+          READ TABLE ir-sources INTO object INDEX given-source.
+          value = supplied_name( object ).
         ENDIF.
         go = |{ go }, { value }|.
       ENDIF.
@@ -11880,6 +11929,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     name = to_lower( |{ entry-class }_{ entry-name }| ).
+    " RAISE and the name of an event
+    name = replace( val = name sub = ` ` with = `_` ).
     name = replace( val = name sub = `/` with = `_` occ = 0 ).
     name = replace( val = name sub = `=` with = `_` occ = 0 ).
     name = replace( val = name sub = `~` with = `I` ).
@@ -12049,6 +12100,159 @@ CLASS zabap2g_emit IMPLEMENTATION.
       IF class-structure = structure.
         READ TABLE ir-object_classes INTO class INDEX class-root.
         yes = class-numbered.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD event.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA method TYPE zabap2g_ir=>ty_method.
+    DATA branch TYPE zabap2g_ir=>ty_branch.
+    DATA next TYPE i.
+    DATA own TYPE string.
+    DATA all TYPE string.
+    DATA body TYPE ty_strings.
+    DATA line TYPE string.
+
+    IF statement-branches = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-events INTO event INDEX statement-index.
+    READ TABLE ir-methods INTO method INDEX state-procedure.
+    own = `nil`.
+    IF event-single = abap_true.
+      own = |v__me.P.handlers.Of({ statement-index })|.
+    ENDIF.
+    all = `nil, nil`.
+    IF event-lists > 0.
+      all = |session.event{ statement-index }[:], levels{ statement-index }[v__me.P.class]|.
+      IF event-static = abap_true.
+        all = |session.event{ statement-index }[:], levels{ statement-index }[{ method-raiser }]|.
+      ENDIF.
+    ENDIF.
+    line = |raise := abap.RaiseEvent({ own }, { all })|.
+    APPEND line TO lines.
+    line = `for raise.Next() {`.
+    APPEND line TO lines.
+    line = |\tswitch raise.Handler \{|.
+    APPEND line TO lines.
+    next = statement-branches.
+    WHILE next <> 0.
+      READ TABLE ir-branches INTO branch INDEX next.
+      next = branch-next.
+      line = |\tcase { branch-handler }:|.
+      APPEND line TO lines.
+      CLEAR body.
+      block( EXPORTING ir = ir list = branch-body CHANGING state = state lines = body ).
+      add_lines( EXPORTING more = body prefix = |\t\t| CHANGING lines = lines ).
+    ENDWHILE.
+    line = |\t\}|.
+    APPEND line TO lines.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD set_handler.
+    DATA handler TYPE zabap2g_ir=>ty_handler.
+    DATA object TYPE string.
+    DATA list TYPE string.
+    DATA on TYPE string.
+    DATA go TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-handlers INTO handler INDEX statement-index.
+    object = `nil`.
+    IF statement-value <> 0.
+      object = |{ operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ) }.Handler()|.
+    ENDIF.
+    list = |&session.event{ handler-event }[{ handler-list }]|.
+    IF statement-target <> 0.
+      list = operand_at( EXPORTING ir = ir id = statement-target CHANGING state = state ).
+      list = |abap.HandlersOf(&{ list }.Sender().handlers, { handler-event })|.
+    ENDIF.
+    on = `true`.
+    IF statement-condition <> 0.
+      on = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
+    ENDIF.
+    go = |abap.SetHandler({ object }, { list }, { statement-index }, { handler-of }, { on })|.
+    line = |session.Sy.Subrc = max(session.Sy.Subrc, { go })|.
+    IF statement-options = ` first`.
+      line = |session.Sy.Subrc = { go }|.
+    ENDIF.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD event_levels.
+    DATA event TYPE zabap2g_ir=>ty_event.
+    DATA level TYPE zabap2g_ir=>ty_event_level.
+    DATA last TYPE zabap2g_ir=>ty_event_level.
+    DATA number TYPE i.
+    DATA classes TYPE string.
+    DATA line TYPE string.
+
+    LOOP AT ir-events INTO event.
+      number = number + 1.
+      IF event-lists = 0.
+        CONTINUE.
+      ENDIF.
+      line = ``.
+      APPEND line TO lines.
+      line = |// levels{ number } are the lists of the handlers of { event-name } that a class calls, by its number.|.
+      APPEND line TO lines.
+      line = |var levels{ number } = [...][]abap.Level\{|.
+      APPEND line TO lines.
+      CLEAR last.
+      line = ``.
+      classes = ``.
+      LOOP AT ir-event_levels INTO level WHERE event = number.
+        IF level-class = last-class AND level-list = last-list.
+          classes = |{ classes }, { level-of }|.
+          CONTINUE.
+        ENDIF.
+        IF classes IS NOT INITIAL.
+          line = |{ line }, Of: []int32\{{ classes }\}|.
+        ENDIF.
+        IF level-class <> last-class.
+          IF line IS NOT INITIAL.
+            line = |{ line }\}\},|.
+            APPEND line TO lines.
+          ENDIF.
+          line = |\t{ level-class }: \{\{List: { level-list }|.
+        ELSE.
+          line = |{ line }\}, \{List: { level-list }|.
+        ENDIF.
+        classes = ``.
+        IF level-of <> 0.
+          classes = |{ level-of }|.
+        ENDIF.
+        last = level.
+        IF level-list = -1.
+          line = |\t{ level-class }: nil,|.
+          APPEND line TO lines.
+          line = ``.
+        ENDIF.
+      ENDLOOP.
+      IF classes IS NOT INITIAL.
+        line = |{ line }, Of: []int32\{{ classes }\}|.
+      ENDIF.
+      IF line IS NOT INITIAL.
+        line = |{ line }\}\},|.
+        APPEND line TO lines.
+      ENDIF.
+      line = `}`.
+      APPEND line TO lines.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD is_handled.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+
+    yes = abap_false.
+    LOOP AT ir-object_classes INTO class.
+      IF class-structure = structure.
+        READ TABLE ir-object_classes INTO class INDEX class-root.
+        yes = class-handled.
         RETURN.
       ENDIF.
     ENDLOOP.
@@ -12342,7 +12546,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       IF entry-finish <> 0.
         block( EXPORTING ir = ir list = entry-finish CHANGING state = state lines = end ).
       ENDIF.
-      IF entry-class IS NOT INITIAL AND entry-missing IS INITIAL.
+      " the handlers of an event set it themselves
+      IF entry-class IS NOT INITIAL AND entry-missing IS INITIAL AND entry-event = 0.
         line = `session.Sy.Subrc = 0`.
         APPEND line TO end.
       ENDIF.
@@ -14071,6 +14276,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO types.
       IF is_numbered( ir = ir structure = number ) = abap_true.
         line = |\tclass int32|.
+        APPEND line TO types.
+      ENDIF.
+      IF is_handled( ir = ir structure = number ) = abap_true.
+        line = |\thandlers *abap.ObjectHandlers|.
         APPEND line TO types.
       ENDIF.
       slotted = abap_false.

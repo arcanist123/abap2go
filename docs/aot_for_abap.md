@@ -1046,6 +1046,22 @@ from the program.
     copied when it is reached.
   - *`table_line->attr`* in `SORT`, `WHERE` and a free key reads the attribute in the comparison itself.
   - Go's garbage collector frees objects; the order in which ABAP would is not visible to a program without weak references.
+- **Events (2026-12-28):** per the [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapraise_event.htm),
+  `RAISE EVENT` calls the registered handlers one after the other, and the caller goes on behind the last one.
+  - *One function per event.* The compiler knows every method declared `FOR EVENT`, so each event becomes a Go function with a loop over the
+    registered handlers and a `switch` that calls each one directly, by its number. Nothing is looked up by name, and no parameter is boxed.
+    An event without a handler method in the program only evaluates its actual parameters.
+  - *Registrations.* The handlers `FOR` one object are a list in that object, so the garbage collector takes them away with it, and an
+    object of a class whose events nobody handles has no field for them. Handlers `FOR ALL INSTANCES` and of static events are lists in
+    the session. An entry is the number of the handler and its object, and `SET HANDLER` compares nothing else.
+  - *Order.* Handlers `FOR` the sender run in front of those `FOR ALL INSTANCES`. ABAP leaves the order within them undefined; abap2go keeps
+    a fixed one, mostly that of the registration. A program should not depend on it.
+  - *Changes while an event runs.* A handler may register and deregister others, also for the event that is running. The loop finds its place
+    by a number that only grows, so nothing is copied when an event is raised (`abap.EventCall`).
+  - *Parameters.* The function of the event takes data objects by reference, and each handler gets its own copy, as they are passed by value.
+    Calculated operands are evaluated once. A default value is read for each handler.
+  - *Exceptions* that leave a handler end the event and reach the one who raised it, by the rules of every other call.
+  - *An initial reference* as the handler or behind `FOR` ends the program with `SET_HANDLER_HOBJ_NULL` or `SET_HANDLER_FOR_NULL`.
 - **Enumerated types: values of their base types (2026-12-23).** An enumerated type is stored as its base type, an `int32`
   without `BASE TYPE`, so moves, comparisons, keys and `SORT` cost the same as for the base type and need no code of their own.
   - The compiler keeps every enumerated type apart from its base type and from every other one, as only values of the same

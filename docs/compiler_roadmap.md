@@ -139,7 +139,9 @@ Steps, each with the runtime before the compiler:
     supported yet: `MESSAGE … RAISING`, `RAISE EXCEPTION … MESSAGE` and `THROW` with a message.
     Waiting for abaplint: data objects as actual parameters of `THROW`
     ([arcanist123/abaplint#544](https://github.com/arcanist123/abaplint/issues/544))
-- [ ] 7. events
+- [x] 7. events (2026-12-28): `EVENTS` and `CLASS-EVENTS` of classes and interfaces, `RAISE EVENT`, `SET HANDLER` with `FOR`,
+  `FOR ALL INSTANCES` and `ACTIVATION`, `sender`, `DEFAULT` and `OPTIONAL` parameters. Each event is a Go function that walks the
+  lists of its handlers and calls them directly ([aot_for_abap.md](aot_for_abap.md), "Events")
 - [ ] 8. close: an inventory of the refusals, and every criterion below checked
 
 Reached when:
