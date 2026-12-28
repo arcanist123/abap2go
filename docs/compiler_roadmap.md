@@ -50,9 +50,11 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 
 ## Where things stand (2026-12-28)
 
-- **Milestone 3 has begun**: subroutines and static methods compile with every kind of completely typed parameter,
+- **Milestone 3 is being closed** (step 8): subroutines and static methods compile with every kind of completely typed parameter,
   `STATICS` and `WRITE` in procedures (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3),
-  objects with their attributes, methods and constructors, and chained calls (step 4), inheritance, interfaces, casts and type checks (step 5).
+  objects with their attributes, methods and constructors, and chained calls (step 4), inheritance, interfaces, casts and type checks (step 5),
+  exceptions (step 6) and events (step 7). What is left is step 2c, `PERFORM` into other programs, and
+  what step 8 lists.
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -69,7 +71,7 @@ typed parameters and calls by static names.** Everything milestones 1 and 2 comp
 operands (attributes, parameters, method calls) wherever ABAP does. What does not affect the milestone is out of scope.
 
 In scope:
-- **procedures**: `FORM` and `PERFORM` within the program, and methods, with every kind of parameter, passed by
+- **procedures**: `FORM` and `PERFORM`, within the program and into other programs named statically (added 2026-12-28), and methods, with every kind of parameter, passed by
   reference and by value, optional ones and defaults included; functional calls and chains of calls as operands
 - **classes and interfaces**, local and global: instance and static components, constructors, visibility, friends,
   inheritance, abstract and final classes and methods, interfaces with aliases
@@ -81,22 +83,30 @@ In scope:
 - **state**: static attributes, `STATICS` and class constructors belong to the session, never to a Go global
   ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences")
 
-Out of scope: generic types, `CREATE DATA` and `NEW` of data objects, dynamic names and calls, `CASTING`, RTTI (these
-are planned as milestone 4); function modules, `PERFORM` into other programs, macros, regular expressions, Open SQL,
+Out of scope: generic types, `CREATE DATA` and `NEW` of data objects, dynamic names and calls (`PERFORM … IF FOUND` with them), `CASTING`, RTTI, references to
+reference variables (these are planned as milestone 4); function modules, `LOAD-OF-PROGRAM`, macros, regular expressions, Open SQL,
 ABAP Unit, weak references, shared objects and execution safety.
 
 Steps, each with the runtime before the compiler:
 - [x] 1. the inventory and the plan (2026-12-23)
-- [x] 2. `FORM` and parameter passing (2026-12-23)
+- [ ] 2. `FORM` and parameter passing
   - [x] a. `FORM` without parameters, and the state of the session (the list, `STATICS`) (2026-12-23). Every generated
     procedure takes the program's own session type ([aot_for_abap.md](aot_for_abap.md),
     "Data-dependent differences", item 9), so that signatures change once. The statics of a procedure are behind one
     pointer, allocated on first access
   - [x] b. parameters of `FORM` and of static methods (2026-12-23), [aot_for_abap.md](aot_for_abap.md), "Parameters". A
     structure passed by value is copied only where the procedure could change it or see it change; one returned is copied
-    once, into its target, as an exception must leave the target unchanged. Subfields after `CHANGING` wait for
-    abaplint ([arcanist123/abaplint#320](https://github.com/arcanist123/abaplint/issues/320),
-    [arcanist123/abaplint#321](https://github.com/arcanist123/abaplint/issues/321))
+    once, into its target, as an exception must leave the target unchanged. Subfields after
+    `CHANGING` compile with a constant offset and length
+  - [ ] c. `PERFORM … IN PROGRAM` with the program itself or another one (added 2026-12-28). Subroutine and program are written
+    directly or as text literals, nothing else, so the call is as static as one within the program. A program or subroutine that is not in
+    the packages is a build error ([aot_for_abap.md](aot_for_abap.md), "The closed world"). To do:
+    - reachability from the root into other executable programs and subroutine pools; what no call reaches is not compiled.
+      Function pools come with function modules
+    - the global data of each program in the session, like static attributes, and its local classes, types and subroutines
+      kept apart from those of the same name in another program
+    - a called program with a `LOAD-OF-PROGRAM` block is refused, as a root with one is: the block would run at the first call,
+      though no statement names it. Without the block, loading a program does nothing a program can see
 - [x] 3. static components (2026-12-23)
   - [x] a. local classes, static methods, a method call in every operand position (2026-12-23),
     [aot_for_abap.md](aot_for_abap.md), "Calls as operands"
@@ -142,7 +152,25 @@ Steps, each with the runtime before the compiler:
 - [x] 7. events (2026-12-28): `EVENTS` and `CLASS-EVENTS` of classes and interfaces, `RAISE EVENT`, `SET HANDLER` with `FOR`,
   `FOR ALL INSTANCES` and `ACTIVATION`, `sender`, `DEFAULT` and `OPTIONAL` parameters. Each event is a Go function that walks the
   lists of its handlers and calls them directly ([aot_for_abap.md](aot_for_abap.md), "Events")
-- [ ] 8. close: an inventory of the refusals, and every criterion below checked
+- [ ] 8. close
+  - [x] a. an inventory of the refusals (2026-12-28), from the compiler's messages, small programs for each feature and for
+    features together, and the upstream tests that are not imported
+  - [ ] b. what the inventory found missing:
+    - [ ] `PERFORM` with a literal for a parameter the subroutine only reads: refused in some cases, as some statements
+      count every operand as written
+    - [ ] `IS SUPPLIED` of a `RETURNING` parameter and of a table parameter written `t[]`
+    - [ ] `RETURN` with an expression
+    - [ ] `RAISE SHORTDUMP`. `THROW SHORTDUMP` waits for abaplint
+      ([arcanist123/abaplint#577](https://github.com/arcanist123/abaplint/issues/577))
+    - [ ] `CLASSNAME` and `METHODNAME` of the exceptions the runtime raises, as far as their classes have them
+    - [ ] a component of a structured constant behind `VALUE`, and a `sy` field that is not compiled yet behind `DEFAULT`
+    - [ ] `!name` as an actual parameter
+    - [ ] an attribute of a new object as a target, `NEW cls( )->attr = …`, and an attribute behind a reference in a structured
+      result, `m( )-oref->attr`
+    - [ ] a move between tables whose structured rows hold references to a superclass and to a subclass
+    - [ ] an attribute behind `COMPARING`, `TRANSPORTING` and `SORTED BY`, and a reference together with an attribute of its
+      object in one key
+  - [ ] c. every criterion below checked
 
 Reached when:
 - [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one
@@ -179,6 +207,9 @@ Reached when:
 - [ ] two valid forms of the lookup form of `CORRESPONDING` wait for abaplint
   ([arcanist123/abaplint#256](https://github.com/arcanist123/abaplint/issues/256),
   [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))
+- [ ] `WRITE` of a template that is one string variable alone, `WRITE |{ s }|`, and of `CONV string( … )` is refused, though both
+  are strings (found 2026-12-28)
+- [ ] a bit expression with `CONV` as an operand ends in an internal error of the compiler (found 2026-12-28)
 - [ ] a bit expression as the operand of `CASE`, in a string template and in `CONV` or `EXACT` is refused
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
   `field: value, field: value` line, a table as a header row and tab-separated rows)
