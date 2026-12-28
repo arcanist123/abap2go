@@ -52,7 +52,7 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 
 - **Milestone 3 has begun**: subroutines and static methods compile with every kind of completely typed parameter,
   `STATICS` and `WRITE` in procedures (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3),
-  objects with their attributes, methods and constructors, and chained calls (step 4).
+  objects with their attributes, methods and constructors, and chained calls (step 4), inheritance and interfaces (step 5).
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -105,7 +105,7 @@ Steps, each with the runtime before the compiler:
   - [x] c. class constructors (2026-12-23), which run where the keyword documentation puts them (aot_for_abap.md, the same
     item). Creating an instance of an exception class that has one is refused until step 6
   - [x] d. enumerated types (2026-12-23), values of their base types at run time ([aot_for_abap.md](aot_for_abap.md),
-    "Enumerated types"). Those declared in a local interface wait for step 5
+    "Enumerated types")
 - [x] 4. instances and object references (2026-12-28)
   - [x] a. creating objects, attributes, methods, references as operands (2026-12-23), of classes without a superclass and
     without an instance constructor. A reference is a pointer to a struct per class, chosen by measurement with inheritance and
@@ -117,7 +117,10 @@ Steps, each with the runtime before the compiler:
     several redefinitions switches on the class number of the object, one that can reach only one is direct
     ([aot_for_abap.md](aot_for_abap.md), "Objects"). Casts and `IS INSTANCE OF` are step c, an exception class cannot be used
     as an ordinary class yet
-  - [ ] b. interfaces and aliases
+  - [x] b. interfaces and aliases (2026-12-28): local and global interfaces, component interfaces, their methods, attributes and
+    constants through an interface reference, a class or an alias, `DATA VALUES`, `DEFAULT IGNORE` and `FAIL`, abstract and final interface
+    methods, references to a class as references to its interfaces, also in whole tables. A class number in the object decides where a
+    call or an attribute leads ([aot_for_abap.md](aot_for_abap.md), "Objects")
   - [ ] c. casts and type checks
 - [ ] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones")
   - [ ] a. exception classes, raising, catching and propagation. In the runtime: the classes a `TRY` catches as a list

@@ -425,3 +425,9 @@ FORM foo.
 ENDFORM.
 START-OF-SELECTION.
   PERFORM foo.
+
+*** ASSERT obj ref is initial
+INTERFACE lif_bar.
+ENDINTERFACE.
+DATA ref TYPE REF TO lif_bar.
+ASSERT ref IS INITIAL.

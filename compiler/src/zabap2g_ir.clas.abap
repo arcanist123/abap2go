@@ -588,7 +588,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! then is the list that gives the attributes of the new object %me their start values, constructor the row of the class
     "! constructor to run before that, 0 for none. super: the row of the superclass, always in front of this one, 0 for
     "! none; root the row of the class of that chain that has none. numbered: of a root, each object of it holds the row of its
-    "! class, which a dispatch reads.
+    "! class, which a dispatch reads. The class OBJECT, without a node, is the root of all interfaces and of every class of
+    "! a tree in which one has an interface, so that all references to them have one type. interface: the row is that of an
+    "! interface, whose attributes lie in the objects of the classes that have it.
     TYPES BEGIN OF ty_object_class.
       TYPES key TYPE string.
       TYPES node TYPE i.
@@ -602,8 +604,29 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES super TYPE i.
       TYPES root TYPE i.
       TYPES numbered TYPE abap_bool.
+      TYPES interface TYPE abap_bool.
     TYPES END OF ty_object_class.
     TYPES ty_object_classes TYPE STANDARD TABLE OF ty_object_class WITH EMPTY KEY.
+
+    "! Where an attribute named through an interface reference lies in the objects of one class: structure the one of the
+    "! interface, attribute the name of its component, class the row of the class of the object, component the name of the
+    "! component of its structure. class is 0 for a key row that holds the attributes of the interface itself.
+    TYPES BEGIN OF ty_attribute_place.
+      TYPES structure TYPE i.
+      TYPES attribute TYPE string.
+      TYPES class TYPE i.
+      TYPES component TYPE string.
+    TYPES END OF ty_attribute_place.
+    TYPES ty_attribute_places TYPE STANDARD TABLE OF ty_attribute_place WITH EMPTY KEY.
+
+    "! The same of a static attribute of an interface, a row of the class_attributes: place the row of the class_attributes
+    "! that holds it for the class.
+    TYPES BEGIN OF ty_static_place.
+      TYPES attribute TYPE i.
+      TYPES class TYPE i.
+      TYPES place TYPE i.
+    TYPES END OF ty_static_place.
+    TYPES ty_static_places TYPE STANDARD TABLE OF ty_static_place WITH EMPTY KEY.
 
     "! The calls of an instance method that subclasses can redefine, through references to one class: class the row of that
     "! class, name the method, upper case, method its row for the class itself, statement the first such call in the dump.
@@ -672,7 +695,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! subroutine of the report is a method without a class. constructed: its class or a superclass has a class
     "! constructor, which the method runs first and before it copies its parameters. class is the one that implements the
     "! method, declared the one that declares it with its parameters: a redefinition has those of its superclass.
-    "! abstract: it has no body. private: no subclass knows it.
+    "! abstract: it has no body. private: no subclass knows it. missing: a method of an interface that the class does not
+    "! implement, ignore or fail as DEFAULT says. A method of an interface is named with it, LIF~M.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
@@ -687,6 +711,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES declared TYPE string.
       TYPES abstract TYPE abap_bool.
       TYPES private TYPE abap_bool.
+      TYPES missing TYPE string.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 
@@ -712,12 +737,15 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A static attribute that the program uses, a constant that is no literal among them: class its row of class_data,
     "! token the one that declares it, which gives the order in the class, definition its row of the dump, body the
-    "! list with its declaration.
+    "! list with its declaration. owner: of a static attribute of an interface, which each class that has the interface
+    "! holds, the key of that class; of one named through an interface reference, which the class of the object holds, the
+    "! key of the interface.
     TYPES BEGIN OF ty_class_attribute.
       TYPES class TYPE i.
       TYPES token TYPE i.
       TYPES definition TYPE i.
       TYPES body TYPE i.
+      TYPES owner TYPE string.
     TYPES END OF ty_class_attribute.
     TYPES ty_class_attributes TYPE STANDARD TABLE OF ty_class_attribute WITH EMPTY KEY.
 
@@ -778,6 +806,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.
       TYPES object_classes TYPE ty_object_classes.
+      TYPES attribute_places TYPE ty_attribute_places.
+      TYPES static_places TYPE ty_static_places.
       TYPES dispatches TYPE ty_dispatches.
       TYPES dispatch_targets TYPE ty_dispatch_targets.
       TYPES class_data TYPE ty_classes_data.

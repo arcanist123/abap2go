@@ -203,3 +203,33 @@ START-OF-SELECTION.
   CREATE OBJECT owner.
   lcl_builder=>build( owner ).
 ASSERT zout = `ownertree`.
+
+*** CREATE OBJECT, determine correct class, interfaced
+DATA zout TYPE string.
+CLASS lcl_foo DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+  METHOD constructor.
+    zout = |{ zout }world|.
+  ENDMETHOD.
+ENDCLASS.
+INTERFACE lif_bar.
+  DATA foo TYPE REF TO lcl_foo.
+ENDINTERFACE.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif_bar.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD constructor.
+    zout = |{ zout }hello|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA bar TYPE REF TO lcl_bar.
+  CREATE OBJECT bar.
+  CREATE OBJECT bar->lif_bar~foo.
+ASSERT zout = `helloworld`.

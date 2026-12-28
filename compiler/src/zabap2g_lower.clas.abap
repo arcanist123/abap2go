@@ -33,9 +33,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS static_attributes
       CHANGING dump TYPE zabap2g_dump=>ty_dump.
 
-    "! REF TO a class whose objects are compiled becomes the kind dref in the types of the dump, without a row, so that
-    "! every statement takes an object reference as it takes a data reference. A reference to an exception class, to a
-    "! class with a superclass or to an interface stays ref.
+    "! Reads the interfaces of the dump, what includes them and the aliases, and gives each component of an interface the
+    "! one name LIF~COMP wherever its declaration, a redefinition, an implementation or an attribute is named.
+    CLASS-METHODS interfaces
+      CHANGING dump TYPE zabap2g_dump=>ty_dump.
+
+    "! REF TO a class whose objects are compiled or to an interface becomes the kind dref in the types of the dump, without
+    "! a row, so that every statement takes an object reference as it takes a data reference. A reference to an exception
+    "! class or to an interface that one has stays ref.
     CLASS-METHODS object_types
       CHANGING dump TYPE zabap2g_dump=>ty_dump.
 
@@ -248,6 +253,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES class TYPE string.
       TYPES instance TYPE i.
       TYPES object TYPE i.
+      "! the class whose static attributes of an interface are named, where it is not the class of the method
+      TYPES static_class TYPE string.
       TYPES structures TYPE ty_structures.
       TYPES tables TYPE ty_known_tables.
       TYPES methods TYPE ty_names.
@@ -2515,7 +2522,19 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! The start value of the Value node of a DATA or CONSTANTS statement other than VALUE IS INITIAL: a literal, or
+    "! Lowers the start value that DATA VALUES of the class key gives the attribute of an interface that node declares;
+    "! done is false where it gives none.
+    CLASS-METHODS start_by_class
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                key         TYPE string
+                node        TYPE i
+                list        TYPE i
+      CHANGING  ir          TYPE zabap2g_ir=>ty_ir
+                context     TYPE ty_context
+      RETURNING VALUE(done) TYPE abap_bool.
+
+    "! The start value of the Value node of a DATA or CONSTANTS statement other than VALUE IS INITIAL, or of the Source of
+    "! DATA VALUES: a literal, or
     "! the literal or variable of the constant it names; 0 with a finding at the statement otherwise.
     CLASS-METHODS declared_value
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
@@ -3445,13 +3464,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The definition of the method name, upper case, that the class key has, its own or an inherited one, and the class
     "! that holds it: the class itself or the next superclass, whose private methods it does not have. redefined: a
-    "! redefinition is no definition, only the one with the parameters. definition is 0 for none.
+    "! redefinition is no definition, only the one with the parameters. definition is 0 for none. Of a method of an
+    "! interface, declared is the interface; owner the class that has the interface, or the interface where key is one.
     CLASS-METHODS inherited_definition
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
                 key        TYPE string
                 name       TYPE string
                 redefined  TYPE abap_bool
       EXPORTING owner      TYPE string
+                declared   TYPE string
                 definition TYPE i
                 file       TYPE i.
 
@@ -3489,6 +3510,87 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS redefined_parameters
       CHANGING ir TYPE zabap2g_ir=>ty_ir.
 
+    "! The node of the name that a statement or structure Data or ClassData declares, 0 for none.
+    CLASS-METHODS declared_name
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+      RETURNING VALUE(id) TYPE i.
+
+    "! The class or interface around the node: its key, as the methods name it, and its structure, 0 for none.
+    CLASS-METHODS enclosing_class
+      IMPORTING dump  TYPE zabap2g_dump=>ty_dump
+                node  TYPE i
+      EXPORTING key   TYPE string
+                place TYPE i.
+
+    "! The name of a class or interface in its key.
+    CLASS-METHODS key_name
+      IMPORTING key         TYPE string
+      RETURNING VALUE(name) TYPE string.
+
+    "! The name that the component name, upper case, of the class or interface key has: LIF~COMP for one of an interface,
+    "! also through an alias, otherwise name itself.
+    CLASS-METHODS component_name
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                key         TYPE string
+                name        TYPE string
+      RETURNING VALUE(full) TYPE string.
+
+    "! Whether the class or interface key names the interface in INTERFACES, itself or as a component interface.
+    CLASS-METHODS implements
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                key        TYPE string
+                interface  TYPE string
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! Whether INTERFACES of the class key makes the method LIF~M abstract.
+    CLASS-METHODS made_abstract
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                key        TYPE string
+                name       TYPE string
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! Whether the tree of the class key, or of the interface, has the class OBJECT as its root.
+    CLASS-METHODS is_shared
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                key        TYPE string
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! The start value that DATA VALUES of the class key gives an attribute of an interface: the statement and the node
+    "! Source, 0 for none.
+    CLASS-METHODS interface_value
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                key        TYPE string
+                definition TYPE i
+      EXPORTING statement  TYPE i
+                value      TYPE i.
+
+    "! The class that holds the static attribute of an interface that the token names: the one in front of =>, that of the
+    "! reference or that of the method, or the superclass that has the interface; empty for any other attribute.
+    CLASS-METHODS static_owner
+      IMPORTING dump         TYPE zabap2g_dump=>ty_dump
+                context      TYPE ty_context
+                definition   TYPE i
+                token        TYPE i
+      RETURNING VALUE(owner) TYPE string.
+
+    "! Fills the attribute_places of the IR, and gives the objects the number of their class where they are read by it.
+    CLASS-METHODS attribute_places
+      CHANGING ir TYPE zabap2g_ir=>ty_ir.
+
+    "! Fills the static_places of the IR, with the static attributes of the classes whose objects are created.
+    CLASS-METHODS static_places
+      IMPORTING dump TYPE zabap2g_dump=>ty_dump
+      CHANGING  ir   TYPE zabap2g_ir=>ty_ir.
+
+    "! The row of the class_attributes for the attribute of the class owner, added when it is new.
+    CLASS-METHODS class_attribute
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                definition TYPE i
+                owner      TYPE string
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id)  TYPE i.
+
     "! Whether a and b are the same method, one of them or both a redefinition.
     CLASS-METHODS same_method
       IMPORTING a          TYPE zabap2g_ir=>ty_method
@@ -3508,6 +3610,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 key       TYPE string
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(id) TYPE i.
+
+    "! The same of the class or interface key, whose structure is node, with the attributes of its interfaces in front that
+    "! no superclass has.
+    CLASS-METHODS class_nodes
+      IMPORTING dump         TYPE zabap2g_dump=>ty_dump
+                key          TYPE string
+                node         TYPE i
+      RETURNING VALUE(nodes) TYPE zabap2g_ir=>ty_ids.
 
     "! The statements and structures Data that declare the instance attributes of the class of that ClassDefinition.
     CLASS-METHODS attribute_nodes
@@ -4074,7 +4184,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! Whether a is a reference to a subclass of the class that b refers to: both have one Go type.
     CLASS-METHODS is_subclass
-      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+      IMPORTING dump TYPE zabap2g_dump=>ty_dump
+                ir         TYPE zabap2g_ir=>ty_ir
                 a          TYPE zabap2g_ir=>ty_source
                 b          TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(yes) TYPE abap_bool.
@@ -4965,7 +5076,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `Types` OR `TypeEnum`.
         " TYPES BEGIN OF ... END OF, as TYPES
         RETURN.
-      WHEN `Form` OR `ClassDefinition` OR `ClassImplementation`.
+      WHEN `Form` OR `ClassDefinition` OR `ClassImplementation` OR `Interface`.
         " compiled where a PERFORM or a call reaches it (method_bodies)
         RETURN.
       WHEN `Statics`.
@@ -5044,7 +5155,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `Type`.
         " TYPES declares a type, which the data objects declared with it carry
         RETURN.
-      WHEN `ClassDeferred` OR `ClassLocalFriends`.
+      WHEN `ClassDeferred` OR `ClassLocalFriends` OR `InterfaceDeferred`.
         " for the syntax check only
         RETURN.
       WHEN `Constant`.
@@ -11777,6 +11888,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " INITIAL, a built-in constant)
     READ TABLE dump-nodes INTO value_row INDEX value_node.
     value_tokens = value_row-last - value_row-first.
+    IF value_row-kind = `Source`.
+      " without the word VALUE
+      value_tokens = value_tokens + 1.
+    ENDIF.
     IF value_tokens = 3.
       arrow = value_row-last - 1.
       READ TABLE dump-tokens INTO value_token INDEX arrow.
@@ -18263,13 +18378,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA start TYPE i.
     DATA list TYPE i.
     DATA check TYPE zabap2g_ir=>ty_statement.
+    DATA entry TYPE zabap2g_ir=>ty_reference.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+    DATA saved TYPE string.
 
+    READ TABLE ir-sources INTO base INDEX reference.
+    READ TABLE ir-references INTO entry INDEX base-table.
+    READ TABLE ir-object_classes INTO class INDEX entry-class.
+    saved = context-static_class.
+    context-static_class = class-key.
     start = context-start.
     context-start = 0.
     id = variable_of( EXPORTING dump = dump statement = statement token = token whole = whole
                       CHANGING ir = ir context = context ).
     context-start = start.
-    READ TABLE ir-sources INTO base INDEX reference.
+    context-static_class = saved.
     IF id <= 0 OR base-name = `%me`.
       RETURN.
     ENDIF.
@@ -22748,12 +22871,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD is_object_class.
+    DATA interface TYPE zabap2g_dump=>ty_interface.
     DATA node TYPE i.
     DATA name TYPE string.
     DATA current TYPE string.
     DATA steps TYPE i.
 
     yes = abap_false.
+    LOOP AT dump-interfaces INTO interface WHERE key = key.
+      yes = interface-compiled.
+      RETURN.
+    ENDLOOP.
     current = key.
     " steps ends a cycle of superclasses, which the frontend refuses anyway
     WHILE current IS NOT INITIAL AND steps < 1000.
@@ -22763,7 +22891,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       name = substring_after( val = |={ current }| sub = `=` occ = -1 ).
       node = class_structure( dump = dump node = node kind = `ClassDefinition` name = name ).
-      IF node = 0 OR name = `CX_ROOT`.
+      IF node = 0 OR name = `CX_ROOT` OR name = `IF_OO_ADT_CLASSRUN` OR name = `IF_OO_ADT_CLASSRUN_OUT`.
         RETURN.
       ENDIF.
       current = superclass_key( dump = dump key = current ).
@@ -22799,6 +22927,624 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD interfaces.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA context TYPE ty_context.
+    DATA interface TYPE zabap2g_dump=>ty_interface.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA other TYPE zabap2g_dump=>ty_implementation.
+    DATA direct TYPE zabap2g_dump=>ty_implementations.
+    DATA alias TYPE zabap2g_dump=>ty_alias.
+    DATA attribute TYPE zabap2g_dump=>ty_interface_attribute.
+    DATA renamed TYPE ty_definition_ids.
+    DATA known TYPE abap_bool.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA node TYPE i.
+    DATA name_node TYPE i.
+    DATA index TYPE i.
+    DATA last TYPE i.
+    DATA place TYPE i.
+    DATA name TYPE string.
+    DATA key TYPE string.
+    DATA text TYPE string.
+
+    LOOP AT dump-nodes INTO row WHERE kind = `Interface`.
+      node = sy-tabix.
+      IF row-level <> `structure`.
+        CONTINUE.
+      ENDIF.
+      name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `InterfaceName` ).
+      name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+      " the console of a class root is no interface of a compiled object
+      IF name = `IF_OO_ADT_CLASSRUN` OR name = `IF_OO_ADT_CLASSRUN_OUT`.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-tokens INTO token INDEX row-first.
+      context-file = token-file.
+      interface-key = class_key( dump = dump context = context name = name ).
+      interface-node = node.
+      interface-file = token-file.
+      interface-compiled = abap_true.
+      APPEND interface TO dump-interfaces.
+    ENDLOOP.
+    IF dump-interfaces IS INITIAL.
+      RETURN.
+    ENDIF.
+    " what includes them, and the aliases
+    LOOP AT dump-nodes INTO row.
+      node = sy-tabix.
+      IF row-level <> `statement` OR ( row-kind <> `InterfaceDef` AND row-kind <> `Aliases` ).
+        CONTINUE.
+      ENDIF.
+      enclosing_class( EXPORTING dump = dump node = node IMPORTING key = key place = place ).
+      IF place = 0.
+        CONTINUE.
+      ENDIF.
+      IF row-kind = `Aliases`.
+        name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `SimpleName` ).
+        alias-owner = key.
+        alias-name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+        name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `Field` ).
+        alias-target = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+        alias-node = node.
+        APPEND alias TO dump-aliases.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-tokens INTO token INDEX row-first.
+      context-file = token-file.
+      name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `InterfaceName` ).
+      name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+      implementation-owner = key.
+      implementation-interface = class_key( dump = dump context = context name = name ).
+      implementation-node = node.
+      READ TABLE dump-interfaces WITH KEY key = implementation-interface TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0.
+        APPEND implementation TO dump-implementations.
+      ENDIF.
+    ENDLOOP.
+    " with their component interfaces
+    direct = dump-implementations.
+    index = 1.
+    WHILE index <= lines( dump-implementations ).
+      READ TABLE dump-implementations INTO implementation INDEX index.
+      LOOP AT direct INTO other WHERE owner = implementation-interface.
+        IF implements( dump = dump key = implementation-owner interface = other-interface ) = abap_false.
+          other-owner = implementation-owner.
+          other-node = 0.
+          APPEND other TO dump-implementations.
+        ENDIF.
+      ENDLOOP.
+      index = index + 1.
+    ENDWHILE.
+    " what a superclass has already is there once
+    direct = dump-implementations.
+    CLEAR dump-implementations.
+    LOOP AT direct INTO implementation.
+      known = abap_false.
+      key = superclass_key( dump = dump key = implementation-owner ).
+      WHILE key IS NOT INITIAL AND known = abap_false.
+        READ TABLE direct WITH KEY owner = key interface = implementation-interface TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          known = abap_true.
+        ENDIF.
+        key = superclass_key( dump = dump key = key ).
+      ENDWHILE.
+      IF known = abap_false.
+        APPEND implementation TO dump-implementations.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT dump-implementations INTO implementation.
+      READ TABLE dump-interfaces WITH KEY key = implementation-owner TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0 OR is_object_class( dump = dump key = implementation-owner ) = abap_true.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-interfaces INTO interface WITH KEY key = implementation-interface.
+      index = sy-tabix.
+      interface-compiled = abap_false.
+      MODIFY dump-interfaces FROM interface INDEX index.
+    ENDLOOP.
+    " the attributes, and the methods where they are declared
+    LOOP AT dump-interfaces INTO interface.
+      name = to_lower( key_name( interface-key ) ).
+      READ TABLE dump-nodes INTO row INDEX interface-node.
+      last = row-last.
+      index = 0.
+      node = interface-node.
+      READ TABLE dump-nodes INTO row INDEX node.
+      WHILE sy-subrc = 0 AND row-first <= last.
+        IF row-level = `statement` AND row-kind = `MethodDef`.
+          name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+          READ TABLE dump-nodes INTO row INDEX name_node.
+          READ TABLE dump-tokens INTO token INDEX row-first.
+          token-text = |{ name }~{ to_lower( token-text ) }|.
+          MODIFY dump-tokens FROM token INDEX row-first.
+        ELSEIF ( row-kind = `Data` OR row-kind = `ClassData` ) AND row-first > index
+            AND ( row-level = `statement` OR row-level = `structure` ).
+          index = row-last.
+          name_node = declared_name( dump = dump node = node ).
+          READ TABLE dump-nodes INTO row INDEX name_node.
+          READ TABLE dump-tokens INTO token INDEX row-first.
+          IF name_node <> 0 AND token-definition <> 0.
+            attribute-interface = interface-key.
+            attribute-name = to_upper( token-text ).
+            attribute-definition = token-definition.
+            APPEND attribute TO dump-interface_attributes.
+            READ TABLE dump-definitions INTO definition INDEX token-definition.
+            definition-name = |{ name }~{ to_lower( token-text ) }|.
+            MODIFY dump-definitions FROM definition INDEX token-definition.
+            INSERT token-definition INTO TABLE renamed.
+          ENDIF.
+        ENDIF.
+        node = node + 1.
+        READ TABLE dump-nodes INTO row INDEX node.
+      ENDWHILE.
+    ENDLOOP.
+    IF renamed IS NOT INITIAL.
+      LOOP AT dump-tokens INTO token WHERE definition <> 0.
+        index = sy-tabix.
+        READ TABLE renamed WITH TABLE KEY table_line = token-definition TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          READ TABLE dump-definitions INTO definition INDEX token-definition.
+          token-text = definition-name.
+          MODIFY dump-tokens FROM token INDEX index.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+    " the methods where a class redefines or implements them, and the attributes in DATA VALUES
+    LOOP AT dump-nodes INTO row.
+      node = sy-tabix.
+      IF row-level <> `statement` OR ( row-kind <> `MethodDef` AND row-kind <> `MethodImplementation`
+          AND row-kind <> `InterfaceDef` ).
+        CONTINUE.
+      ENDIF.
+      enclosing_class( EXPORTING dump = dump node = node IMPORTING key = key place = place ).
+      READ TABLE dump-interfaces WITH KEY key = key TRANSPORTING NO FIELDS.
+      IF place = 0 OR sy-subrc = 0.
+        CONTINUE.
+      ENDIF.
+      IF row-kind = `InterfaceDef`.
+        " named as in the interface
+        READ TABLE dump-implementations INTO implementation WITH KEY node = node.
+        IF sy-subrc <> 0.
+          CONTINUE.
+        ENDIF.
+        children = zabap2g_cst=>children( dump = dump node = node ).
+        LOOP AT children INTO child.
+          READ TABLE dump-nodes INTO row INDEX child.
+          IF row-kind <> `AttributeName`.
+            CONTINUE.
+          ENDIF.
+          READ TABLE dump-tokens INTO token INDEX row-first.
+          text = component_name( dump = dump key = implementation-interface name = to_upper( token-text ) ).
+          LOOP AT dump-interface_attributes INTO attribute.
+            IF |{ key_name( attribute-interface ) }~{ attribute-name }| = text
+                AND implements( dump = dump key = key interface = attribute-interface ) = abap_true.
+              token-definition = attribute-definition.
+              MODIFY dump-tokens FROM token INDEX row-first.
+            ENDIF.
+          ENDLOOP.
+        ENDLOOP.
+        CONTINUE.
+      ENDIF.
+      name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+      IF name_node = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-nodes INTO row INDEX name_node.
+      READ TABLE dump-tokens INTO token INDEX row-first.
+      name = to_upper( token-text ).
+      text = component_name( dump = dump key = key name = name ).
+      IF text <> name.
+        token-text = to_lower( text ).
+        MODIFY dump-tokens FROM token INDEX row-first.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD declared_name.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA begin TYPE i.
+
+    begin = node.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-level = `structure`.
+      " BEGIN OF, in front of the components
+      begin = row-first_child.
+    ENDIF.
+    id = zabap2g_cst=>first_expression( dump = dump node = begin kind = `DefinitionName` ).
+    IF id = 0.
+      id = zabap2g_cst=>first_expression( dump = dump node = begin kind = `NamespaceSimpleName` ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD enclosing_class.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA context TYPE ty_context.
+    DATA name_node TYPE i.
+
+    key = ``.
+    place = node.
+    READ TABLE dump-nodes INTO row INDEX place.
+    WHILE place <> 0 AND ( row-level <> `structure` OR ( row-kind <> `Interface` AND row-kind <> `ClassDefinition`
+        AND row-kind <> `ClassImplementation` ) ).
+      place = row-parent.
+      READ TABLE dump-nodes INTO row INDEX place.
+    ENDWHILE.
+    IF place = 0.
+      RETURN.
+    ENDIF.
+    IF row-kind = `Interface`.
+      name_node = zabap2g_cst=>first_expression( dump = dump node = place kind = `InterfaceName` ).
+    ELSE.
+      name_node = zabap2g_cst=>first_expression( dump = dump node = place kind = `ClassName` ).
+    ENDIF.
+    READ TABLE dump-tokens INTO token INDEX row-first.
+    context-file = token-file.
+    key = class_key( dump = dump context = context
+                     name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) ).
+  ENDMETHOD.
+
+  METHOD key_name.
+    name = substring_after( val = |={ key }| sub = `=` occ = -1 ).
+  ENDMETHOD.
+
+  METHOD component_name.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA alias TYPE zabap2g_dump=>ty_alias.
+    DATA current TYPE string.
+    DATA prefix TYPE string.
+    DATA position TYPE i.
+    DATA steps TYPE i.
+
+    full = name.
+    IF dump-interfaces IS INITIAL.
+      RETURN.
+    ENDIF.
+    position = find( val = name sub = `~` ).
+    READ TABLE dump-interfaces WITH KEY key = key TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0 AND position < 0.
+      full = |{ key_name( key ) }~{ name }|.
+    ENDIF.
+    IF position > 0.
+      prefix = name+0(position).
+      position = position + 1.
+    ENDIF.
+    " steps ends a cycle of superclasses, which the frontend refuses anyway
+    current = key.
+    WHILE current IS NOT INITIAL AND steps < 1000.
+      IF position > 0.
+        IF key_name( current ) = prefix.
+          full = component_name( dump = dump key = current name = substring( val = name off = position ) ).
+          RETURN.
+        ENDIF.
+        LOOP AT dump-implementations INTO implementation WHERE owner = current.
+          IF key_name( implementation-interface ) = prefix.
+            full = component_name( dump = dump key = implementation-interface name = substring( val = name off = position ) ).
+            RETURN.
+          ENDIF.
+        ENDLOOP.
+      ELSE.
+        LOOP AT dump-aliases INTO alias WHERE owner = current AND name = name.
+          IF steps = 0 OR is_private( dump = dump node = alias-node ) = abap_false.
+            full = component_name( dump = dump key = current name = alias-target ).
+            RETURN.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+      current = superclass_key( dump = dump key = current ).
+      steps = steps + 1.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD implements.
+    yes = abap_false.
+    READ TABLE dump-implementations WITH KEY owner = key interface = interface TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      yes = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD made_abstract.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA names TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA name_node TYPE i.
+    DATA text TYPE string.
+    DATA prefix TYPE string.
+    DATA all TYPE abap_bool.
+    DATA other TYPE zabap2g_dump=>ty_implementation.
+
+    yes = abap_false.
+    prefix = substring_before( val = name sub = `~` ).
+    LOOP AT dump-implementations INTO implementation WHERE owner = key AND node <> 0.
+      children = zabap2g_cst=>children( dump = dump node = implementation-node ).
+      text = ``.
+      LOOP AT children INTO child.
+        text = |{ text } { upper_text( dump = dump node = child ) }|.
+      ENDLOOP.
+      all = abap_false.
+      IF find( val = |{ text } | sub = ` ALL METHODS ABSTRACT ` ) >= 0.
+        all = abap_true.
+      ENDIF.
+      IF all = abap_true AND key_name( implementation-interface ) = prefix.
+        yes = abap_true.
+      ENDIF.
+      IF all = abap_true.
+        LOOP AT dump-implementations INTO other WHERE owner = implementation-interface.
+          IF key_name( other-interface ) = prefix.
+            yes = abap_true.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+      child = zabap2g_cst=>first_expression( dump = dump node = implementation-node kind = `AbstractMethods` ).
+      IF child <> 0.
+        names = zabap2g_cst=>children( dump = dump node = child ).
+        LOOP AT names INTO name_node.
+          text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+          IF component_name( dump = dump key = implementation-interface name = text ) = name.
+            yes = abap_true.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD is_shared.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA root TYPE string.
+    DATA current TYPE string.
+    DATA above TYPE string.
+    DATA seen TYPE ty_names.
+    DATA entry TYPE ty_name.
+
+    yes = abap_false.
+    READ TABLE dump-interfaces WITH KEY key = key TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      yes = abap_true.
+      RETURN.
+    ENDIF.
+    IF dump-implementations IS INITIAL.
+      RETURN.
+    ENDIF.
+    above = key.
+    WHILE above IS NOT INITIAL.
+      root = above.
+      above = superclass_key( dump = dump key = root ).
+    ENDWHILE.
+    LOOP AT dump-implementations INTO implementation.
+      entry-name = implementation-owner.
+      INSERT entry INTO TABLE seen.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      above = implementation-owner.
+      WHILE above IS NOT INITIAL.
+        current = above.
+        above = superclass_key( dump = dump key = current ).
+      ENDWHILE.
+      IF current = root.
+        yes = abap_true.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD interface_value.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA found TYPE abap_bool.
+
+    statement = 0.
+    value = 0.
+    LOOP AT dump-implementations INTO implementation WHERE owner = key AND node <> 0.
+      children = zabap2g_cst=>children( dump = dump node = implementation-node ).
+      found = abap_false.
+      LOOP AT children INTO child.
+        READ TABLE dump-nodes INTO row INDEX child.
+        IF row-kind = `AttributeName`.
+          READ TABLE dump-tokens INTO token INDEX row-first.
+          found = abap_false.
+          IF token-definition = definition.
+            found = abap_true.
+          ENDIF.
+        ELSEIF row-kind = `Source` AND found = abap_true.
+          statement = implementation-node.
+          value = child.
+          RETURN.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD static_owner.
+    DATA attribute TYPE zabap2g_dump=>ty_interface_attribute.
+    DATA row TYPE zabap2g_dump=>ty_token.
+    DATA position TYPE i.
+    DATA steps TYPE i.
+
+    owner = ``.
+    READ TABLE dump-interface_attributes INTO attribute WITH KEY definition = definition.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-tokens INTO row INDEX token.
+    owner = context-class.
+    IF context-static_class IS NOT INITIAL.
+      owner = context-static_class.
+    ENDIF.
+    position = find( val = row-text sub = `=>` ).
+    IF position > 0.
+      owner = class_key( dump = dump context = context name = to_upper( row-text+0(position) ) ).
+    ENDIF.
+    READ TABLE dump-interfaces WITH KEY key = owner TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      owner = attribute-interface.
+      RETURN.
+    ENDIF.
+    WHILE owner IS NOT INITIAL AND steps < 1000
+        AND implements( dump = dump key = owner interface = attribute-interface ) = abap_false.
+      owner = superclass_key( dump = dump key = owner ).
+      steps = steps + 1.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD attribute_places.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+    DATA other TYPE zabap2g_ir=>ty_object_class.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA place TYPE zabap2g_ir=>ty_attribute_place.
+    DATA first TYPE string.
+    DATA name TYPE string.
+    DATA own TYPE string.
+    DATA number TYPE i.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA reference TYPE zabap2g_ir=>ty_reference.
+    DATA held TYPE ty_definition_ids.
+    DATA numbered TYPE abap_bool.
+
+    LOOP AT ir-sources INTO source WHERE kind = `holder`.
+      READ TABLE ir-references INTO reference INDEX source-table.
+      INSERT reference-structure INTO TABLE held.
+    ENDLOOP.
+    LOOP AT ir-object_classes INTO class WHERE interface = abap_true AND filled = abap_true.
+      LOOP AT ir-components INTO component WHERE structure = class-structure.
+        CLEAR place.
+        place-structure = class-structure.
+        place-attribute = component-name.
+        name = |{ substring_before( val = component-name sub = `%` ) }%|.
+        first = ``.
+        READ TABLE held WITH TABLE KEY table_line = class-structure TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          first = |{ name }{ class-structure }|.
+          place-component = first.
+          APPEND place TO ir-attribute_places.
+        ENDIF.
+        LOOP AT ir-object_classes INTO other WHERE created = abap_true.
+          number = sy-tabix.
+          own = attribute_component( ir = ir structure = other-structure name = substring_before( val = name sub = `%` ) ).
+          IF find( val = own sub = `%` ) < 0.
+            CONTINUE.
+          ENDIF.
+          place-class = number.
+          place-component = own.
+          APPEND place TO ir-attribute_places.
+          IF first IS NOT INITIAL AND first <> own.
+            numbered = abap_true.
+          ENDIF.
+          first = own.
+        ENDLOOP.
+      ENDLOOP.
+    ENDLOOP.
+    IF numbered = abap_true.
+      READ TABLE ir-object_classes INTO class WITH KEY key = `OBJECT`.
+      number = sy-tabix.
+      class-numbered = abap_true.
+      MODIFY ir-object_classes FROM class INDEX number.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD static_places.
+    DATA attribute TYPE zabap2g_ir=>ty_class_attribute.
+    DATA interface TYPE zabap2g_dump=>ty_interface.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+    DATA place TYPE zabap2g_ir=>ty_static_place.
+    DATA index TYPE i.
+    DATA number TYPE i.
+    DATA owner TYPE string.
+    DATA steps TYPE i.
+    DATA first TYPE i.
+    DATA several TYPE abap_bool.
+
+    index = 1.
+    WHILE index <= lines( ir-class_attributes ).
+      READ TABLE ir-class_attributes INTO attribute INDEX index.
+      READ TABLE dump-interfaces INTO interface WITH KEY key = attribute-owner.
+      IF sy-subrc = 0 AND attribute-owner IS NOT INITIAL.
+        first = 0.
+        number = 0.
+        LOOP AT ir-object_classes INTO class.
+          number = number + 1.
+          IF class-created = abap_false.
+            CONTINUE.
+          ENDIF.
+          owner = class-key.
+          steps = 0.
+          WHILE owner IS NOT INITIAL AND steps < 1000
+              AND implements( dump = dump key = owner interface = interface-key ) = abap_false.
+            owner = superclass_key( dump = dump key = owner ).
+            steps = steps + 1.
+          ENDWHILE.
+          IF owner IS INITIAL.
+            CONTINUE.
+          ENDIF.
+          place-attribute = index.
+          place-class = number.
+          place-place = class_attribute( EXPORTING dump = dump definition = attribute-definition owner = owner
+                                         CHANGING ir = ir ).
+          APPEND place TO ir-static_places.
+          IF first <> 0 AND first <> place-place.
+            several = abap_true.
+          ENDIF.
+          first = place-place.
+        ENDLOOP.
+      ENDIF.
+      index = index + 1.
+    ENDWHILE.
+    IF several = abap_true.
+      READ TABLE ir-object_classes INTO class WITH KEY key = `OBJECT`.
+      number = sy-tabix.
+      class-numbered = abap_true.
+      MODIFY ir-object_classes FROM class INDEX number.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD class_attribute.
+    DATA definition_row TYPE zabap2g_dump=>ty_definition.
+    DATA attribute TYPE zabap2g_ir=>ty_class_attribute.
+    DATA class TYPE zabap2g_ir=>ty_class_data.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA node TYPE i.
+
+    LOOP AT ir-class_attributes INTO attribute WHERE definition = definition.
+      IF attribute-owner = owner.
+        id = sy-tabix.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    CLEAR attribute.
+    READ TABLE dump-definitions INTO definition_row INDEX definition.
+    IF owner IS INITIAL.
+      node = zabap2g_cst=>token_node( dump = dump token = definition_row-token ).
+      enclosing_class( EXPORTING dump = dump node = node IMPORTING key = class-key place = class-node ).
+      READ TABLE dump-tokens INTO token INDEX definition_row-token.
+      class-file = token-file.
+    ELSE.
+      class-key = owner.
+      class_place( EXPORTING dump = dump key = owner kind = `ClassDefinition` IMPORTING node = node file = class-file ).
+      class-node = class_structure( dump = dump node = node kind = `ClassDefinition` name = key_name( owner ) ).
+    ENDIF.
+    class-name = key_name( class-key ).
+    READ TABLE ir-class_data WITH KEY key = class-key TRANSPORTING NO FIELDS.
+    attribute-class = sy-tabix.
+    IF sy-subrc <> 0.
+      APPEND class TO ir-class_data.
+      attribute-class = lines( ir-class_data ).
+    ENDIF.
+    attribute-token = definition_row-token.
+    attribute-definition = definition.
+    attribute-owner = owner.
+    APPEND attribute TO ir-class_attributes.
+    id = lines( ir-class_attributes ).
+  ENDMETHOD.
+
   METHOD is_private.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA next TYPE i.
@@ -22825,8 +23571,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD inherited_definition.
     DATA place TYPE i.
     DATA steps TYPE i.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA prefix TYPE string.
+    DATA position TYPE i.
 
     owner = key.
+    declared = ``.
+    position = find( val = name sub = `~` ).
+    IF position > 0.
+      prefix = name+0(position).
+    ENDIF.
     CLEAR definition.
     CLEAR file.
     WHILE owner IS NOT INITIAL AND steps < 1000.
@@ -22837,9 +23591,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
       definition = find_definition( dump = dump node = place name = name ).
       IF definition <> 0 AND ( redefined = abap_true OR has_addition( dump = dump node = definition kind = `Redefinition` ) = abap_false )
           AND ( steps = 0 OR name = `CONSTRUCTOR` OR is_private( dump = dump node = definition ) = abap_false ).
+        declared = owner.
         RETURN.
       ENDIF.
       CLEAR definition.
+      LOOP AT dump-implementations INTO implementation WHERE owner = owner.
+        IF position <= 0 OR key_name( implementation-interface ) <> prefix.
+          CONTINUE.
+        ENDIF.
+        class_place( EXPORTING dump = dump key = implementation-interface kind = `ClassDefinition`
+                     IMPORTING node = place file = file ).
+        definition = find_definition( dump = dump node = place name = name ).
+        declared = implementation-interface.
+        READ TABLE dump-interfaces WITH KEY key = owner TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          owner = declared.
+        ENDIF.
+        RETURN.
+      ENDLOOP.
       owner = superclass_key( dump = dump key = owner ).
       steps = steps + 1.
     ENDWHILE.
@@ -22883,6 +23652,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD dispatch_targets.
     DATA class TYPE zabap2g_ir=>ty_object_class.
     DATA above TYPE zabap2g_ir=>ty_object_class.
+    DATA called TYPE zabap2g_ir=>ty_object_class.
     DATA method TYPE zabap2g_ir=>ty_method.
     DATA dispatch TYPE zabap2g_ir=>ty_dispatch.
     DATA target TYPE zabap2g_ir=>ty_dispatch_target.
@@ -22908,8 +23678,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
     index = 1.
     WHILE index <= lines( ir-dispatches ).
       READ TABLE ir-dispatches INTO dispatch INDEX index.
+      READ TABLE ir-object_classes INTO called INDEX dispatch-class.
       LOOP AT live INTO number.
         next = number.
+        IF called-interface = abap_true.
+          " the class or a superclass has the interface
+          READ TABLE ir-object_classes INTO above INDEX number.
+          WHILE next <> 0 AND implements( dump = dump key = above-key interface = called-key ) = abap_false.
+            next = above-super.
+            READ TABLE ir-object_classes INTO above INDEX next.
+          ENDWHILE.
+          IF next <> 0.
+            next = dispatch-class.
+          ENDIF.
+        ENDIF.
         WHILE next > dispatch-class.
           READ TABLE ir-object_classes INTO above INDEX next.
           next = above-super.
@@ -22977,6 +23759,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF a-object <> 0 AND b-object <> 0 AND a-name = b-name AND a-declared = b-declared.
       yes = abap_true.
     ENDIF.
+    " a static method of an interface is called by the class of the object as well
+    IF a-name = b-name AND a-declared = b-declared AND find( val = a-name sub = `~` ) > 0.
+      yes = abap_true.
+    ENDIF.
   ENDMETHOD.
 
   METHOD redefined_parameters.
@@ -22987,7 +23773,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA next TYPE i.
     DATA next_other TYPE i.
 
-    LOOP AT ir-methods INTO entry WHERE object <> 0.
+    LOOP AT ir-methods INTO entry.
+      IF entry-object = 0 AND find( val = entry-name sub = `~` ) < 0.
+        CONTINUE.
+      ENDIF.
       LOOP AT ir-methods INTO other WHERE name = entry-name AND class <> entry-class.
         IF same_method( a = entry b = other ) = abap_false.
           CONTINUE.
@@ -23025,6 +23814,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     above = superclass_key( dump = dump key = key ).
+    IF above IS INITIAL AND key <> `OBJECT` AND is_shared( dump = dump key = key ) = abap_true.
+      above = `OBJECT`.
+    ENDIF.
     IF above IS NOT INITIAL.
       id = object_reference( EXPORTING dump = dump key = above CHANGING ir = ir ).
       READ TABLE ir-references INTO entry INDEX id.
@@ -23044,6 +23836,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     name = substring_after( val = |={ key }| sub = `=` occ = -1 ).
     class-node = class_structure( dump = dump node = node kind = `ClassDefinition` name = name ).
     class-file = file.
+    READ TABLE dump-interfaces WITH KEY key = key TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      class-interface = abap_true.
+    ENDIF.
     ir-structures = ir-structures + 1.
     class-structure = ir-structures.
     class-reference = lines( ir-references ) + 1.
@@ -23084,6 +23880,25 @@ CLASS zabap2g_lower IMPLEMENTATION.
     component-length = type_row-length.
     component-decimals = type_row-decimals.
     compiled = abap_true.
+  ENDMETHOD.
+
+  METHOD class_nodes.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA interface TYPE zabap2g_dump=>ty_interface.
+    DATA more TYPE zabap2g_ir=>ty_ids.
+    DATA id TYPE i.
+
+    LOOP AT dump-implementations INTO implementation WHERE owner = key.
+      READ TABLE dump-interfaces INTO interface WITH KEY key = implementation-interface.
+      more = attribute_nodes( dump = dump node = interface-node ).
+      LOOP AT more INTO id.
+        APPEND id TO nodes.
+      ENDLOOP.
+    ENDLOOP.
+    more = attribute_nodes( dump = dump node = node ).
+    LOOP AT more INTO id.
+      APPEND id TO nodes.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD attribute_nodes.
@@ -23168,7 +23983,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDLOOP.
       ENDLOOP.
     ENDIF.
-    nodes = attribute_nodes( dump = dump node = class-node ).
+    nodes = class_nodes( dump = dump key = class-key node = class-node ).
     LOOP AT nodes INTO node.
       name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `DefinitionName` ).
       IF name_node = 0.
@@ -23189,6 +24004,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       component-name = to_lower( definition-name ).
       IF class-super <> 0.
         component-name = |{ component-name }%{ structure }|.
+      ENDIF.
+      IF class-interface = abap_true.
+        component-name = replace( val = component-name sub = `%` with = `%i` ).
       ENDIF.
       APPEND component TO components.
     ENDLOOP.
@@ -23466,6 +24284,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA saved_statics TYPE ty_definition_ids.
     TYPES BEGIN OF ty_place.
       TYPES node TYPE i.
+      TYPES key TYPE string.
       TYPES file TYPE i.
       TYPES object TYPE i.
     TYPES END OF ty_place.
@@ -23506,9 +24325,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR places.
       LOOP AT chain INTO next.
         READ TABLE ir-object_classes INTO above INDEX next.
-        nodes = attribute_nodes( dump = dump node = above-node ).
+        nodes = class_nodes( dump = dump key = above-key node = above-node ).
         LOOP AT nodes INTO node.
           place-node = node.
+          place-key = above-key.
           place-file = above-file.
           place-object = above-reference.
           APPEND place TO places.
@@ -23518,6 +24338,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         node = place-node.
         context-file = place-file.
         context-object = place-object.
+        IF start_by_class( EXPORTING dump = dump key = place-key node = node list = class-body
+                           CHANGING ir = ir context = context ) = abap_true.
+          CONTINUE.
+        ENDIF.
         IF zabap2g_cst=>first_expression( dump = dump node = node kind = `Value` ) = 0.
           CONTINUE.
         ENDIF.
@@ -23535,6 +24359,40 @@ CLASS zabap2g_lower IMPLEMENTATION.
     context-file = saved_file.
     context-procedure = saved_procedure.
     context-statics = saved_statics.
+  ENDMETHOD.
+
+  METHOD start_by_class.
+    DATA name_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA value TYPE i.
+    DATA place TYPE i.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    done = abap_false.
+    IF dump-interface_attributes IS INITIAL.
+      RETURN.
+    ENDIF.
+    name_node = declared_name( dump = dump node = node ).
+    READ TABLE dump-nodes INTO row INDEX name_node.
+    READ TABLE dump-tokens INTO token INDEX row-first.
+    interface_value( EXPORTING dump = dump key = key definition = token-definition
+                     IMPORTING statement = place value = value ).
+    IF value = 0.
+      RETURN.
+    ENDIF.
+    done = abap_true.
+    statement-kind = `data`.
+    statement-variable = variable_of( EXPORTING dump = dump statement = place token = row-first whole = abap_true
+                                      CHANGING ir = ir context = context ).
+    IF statement-variable = 0.
+      RETURN.
+    ENDIF.
+    statement-value = declared_value( EXPORTING dump = dump statement = place value_node = value
+                                      CHANGING ir = ir context = context ).
+    IF statement-value <> 0.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD own_object.
@@ -24571,6 +25429,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF length = 0.
       RETURN.
     ENDIF.
+    " the namespace of an interface: /ns/lif~component
+    index = find( val = text sub = `~` ).
+    IF index > 0 AND find( val = text sub = `=>` ) < 0 AND find( val = text sub = `/` ) = 0.
+      class = replace( val = substring( val = text len = index ) sub = `/` with = `_` occ = 0 ).
+      simple = is_simple_name( class && substring( val = text off = index ) ).
+      RETURN.
+    ENDIF.
     " class=>attribute, one token since static_attributes
     index = find( val = text sub = `=>` ).
     IF index > 0.
@@ -24589,7 +25454,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         letter = abap_true.
       ELSEIF NOT char < `A` AND NOT char > `Z`.
         letter = abap_true.
-      ELSEIF char = `_`.
+      ELSEIF char = `_` OR ( char = `~` AND index > 0 ).
         letter = abap_true.
       ELSEIF index > 0 AND NOT char < `0` AND NOT char > `9`.
         letter = abap_true.
@@ -24860,7 +25725,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
         ENDIF.
       ENDIF.
-      IF row-level = `structure` AND ( row-kind = `Method` OR row-kind = `ClassDefinition` ).
+      IF row-level = `structure` AND ( row-kind = `Method` OR row-kind = `ClassDefinition` OR row-kind = `Interface` ).
         CLEAR form.
         form-first = row-first.
         form-last = row-last.
@@ -25277,7 +26142,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
-    name = to_upper( name ).
+    name = component_name( dump = dump key = class name = to_upper( name ) ).
     method = method_of( EXPORTING dump = dump statement = statement class = class name = name instance = 0
                         CHANGING ir = ir context = context ).
     IF param <> 0.
@@ -25319,6 +26184,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSEIF receiver <> 0 AND object-name <> `%me`.
       " a static method, which the initial reference does not lead to either
       result-receiver = receiver.
+      IF object_class-interface = abap_true.
+        " the one of the class of the object
+        result-dispatch = dispatch_of( EXPORTING class = reference-class name = name method = method statement = statement
+                                       CHANGING ir = ir ).
+      ENDIF.
     ENDIF.
     IF bind_arguments( EXPORTING dump = dump statement = statement method = method actuals = actuals
                                  created = created text = text
@@ -25547,6 +26417,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA above TYPE zabap2g_ir=>ty_reference.
     DATA class TYPE zabap2g_ir=>ty_object_class.
     DATA next TYPE i.
+    DATA interface TYPE string.
 
     yes = abap_false.
     IF a-type <> `dref` OR b-type <> `dref` OR a-table = 0 OR b-table = 0.
@@ -25558,6 +26429,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     next = below-class.
+    READ TABLE ir-object_classes INTO class INDEX above-class.
+    IF class-interface = abap_true AND below-class <> above-class.
+      interface = class-key.
+      WHILE next <> 0 AND yes = abap_false.
+        READ TABLE ir-object_classes INTO class INDEX next.
+        yes = implements( dump = dump key = class-key interface = interface ).
+        next = class-super.
+      ENDWHILE.
+      RETURN.
+    ENDIF.
     WHILE next > above-class.
       READ TABLE ir-object_classes INTO class INDEX next.
       next = class-super.
@@ -25673,7 +26554,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO passed INDEX id.
       fits = passes_as( a = passed b = formal_source ).
       IF fits = abap_false.
-        fits = is_subclass( ir = ir a = passed b = formal_source ).
+        fits = is_subclass( dump = dump ir = ir a = passed b = formal_source ).
       ENDIF.
       IF fits = abap_false AND passed-type = `structure` AND formal_source-type = `structure`.
         fits = compatible( ir = ir a = passed-structure b = formal_source-structure ).
@@ -25811,7 +26692,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     fits = passes_as( a = passed b = formal_source ).
     IF fits = abap_false.
-      fits = is_subclass( ir = ir a = passed b = formal_source ).
+      fits = is_subclass( dump = dump ir = ir a = passed b = formal_source ).
     ENDIF.
     IF fits = abap_false AND passed-type = `structure` AND formal_source-type = `structure`.
       fits = compatible( ir = ir a = passed-structure b = formal_source-structure ).
@@ -26269,8 +27150,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
         sources = unit-sources.
       ENDLOOP.
       " a dispatch passes the same to all redefinitions
-      LOOP AT ir-methods INTO entry WHERE object <> 0.
+      LOOP AT ir-methods INTO entry.
         index = sy-tabix.
+        IF entry-object = 0 AND find( val = entry-name sub = `~` ) < 0.
+          CONTINUE.
+        ENDIF.
         READ TABLE removers WITH TABLE KEY table_line = index TRANSPORTING NO FIELDS.
         IF sy-subrc <> 0.
           LOOP AT ir-methods INTO other WHERE name = entry-name AND class <> entry-class.
@@ -26395,7 +27279,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     check_parameter( EXPORTING context = context procedure = procedure parameter = parameter CHANGING ir = ir ).
     READ TABLE ir-methods INTO entry INDEX procedure.
-    IF entry-object = 0.
+    IF entry-class IS INITIAL.
       RETURN.
     ENDIF.
     next = entry-parameters.
@@ -26841,7 +27725,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     owner = class.
     IF instance = 0 AND name <> `CLASS_CONSTRUCTOR`.
       inherited_definition( EXPORTING dump = dump key = class name = name redefined = abap_true
-                            IMPORTING owner = owner definition = definition file = file ).
+                            IMPORTING owner = owner declared = declared definition = definition file = file ).
       IF definition <> 0 AND owner <> class.
         LOOP AT ir-methods INTO entry.
           id = id + 1.
@@ -26862,17 +27746,30 @@ CLASS zabap2g_lower IMPLEMENTATION.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    declared = owner.
+    IF declared IS INITIAL.
+      declared = owner.
+    ENDIF.
     text = zabap2g_cst=>first_text( dump = dump node = definition ).
     own = abap_false.
+    IF find( val = name sub = `~` ) > 0.
+      " of an interface: it has no body there, and none in a class that makes it abstract
+      READ TABLE dump-interfaces WITH KEY key = owner TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0.
+        abstract = abap_true.
+      ELSEIF owner <> declared.
+        abstract = made_abstract( dump = dump key = owner name = name ).
+      ENDIF.
+    ENDIF.
     IF instance = 0 AND to_upper( text ) = `METHODS`.
       own = abap_true.
       private = is_private( dump = dump node = definition ).
-      abstract = has_addition( dump = dump node = definition kind = `Abstract` ).
+      IF has_addition( dump = dump node = definition kind = `Abstract` ) = abap_true.
+        abstract = abap_true.
+      ENDIF.
       IF has_addition( dump = dump node = definition kind = `Redefinition` ) = abap_true.
         " its parameters are those of the declaration
         inherited_definition( EXPORTING dump = dump key = owner name = name redefined = abap_false
-                              IMPORTING owner = declared definition = definition file = file ).
+                              IMPORTING declared = declared definition = definition file = file ).
       ENDIF.
       IF definition = 0.
         message = |{ substring_after( val = |={ owner }| sub = `=` occ = -1 ) }->{ name }: a redefinition is compiled only of a method that a superclass declares yet|.
@@ -26907,6 +27804,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF text IS NOT INITIAL.
         entry-constructed = abap_true.
       ENDIF.
+    ENDIF.
+    IF own = abap_false AND find( val = name sub = `~` ) > 0.
+      " a static method of an interface takes its parameters alike in every class
+      entry-constructed = abap_true.
     ENDIF.
     success = signature( EXPORTING dump = dump definition = definition
                          CHANGING ir = ir context = context method = entry ).
@@ -27079,51 +27980,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD class_part.
-    DATA definition_row TYPE zabap2g_dump=>ty_definition.
     DATA attribute TYPE zabap2g_ir=>ty_class_attribute.
     DATA class TYPE zabap2g_ir=>ty_class_data.
     DATA use TYPE zabap2g_ir=>ty_class_use.
-    DATA row TYPE zabap2g_dump=>ty_node.
-    DATA token TYPE zabap2g_dump=>ty_token.
-    DATA node TYPE i.
-    DATA name_node TYPE i.
-    DATA saved_file TYPE i.
+    DATA owner TYPE string.
+    DATA id TYPE i.
 
-    LOOP AT ir-class_attributes INTO attribute WHERE definition = definition.
-      use-class = attribute-class.
-    ENDLOOP.
-    IF use-class = 0.
-      READ TABLE dump-definitions INTO definition_row INDEX definition.
-      node = zabap2g_cst=>token_node( dump = dump token = definition_row-token ).
-      READ TABLE dump-nodes INTO row INDEX node.
-      WHILE row-parent <> 0 AND ( row-level <> `structure` OR row-kind <> `ClassDefinition` ).
-        node = row-parent.
-        READ TABLE dump-nodes INTO row INDEX node.
-      ENDWHILE.
-      LOOP AT ir-class_data INTO class.
-        IF class-node = node.
-          use-class = sy-tabix.
-        ENDIF.
-      ENDLOOP.
-      IF use-class = 0.
-        name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `ClassName` ).
-        CLEAR class.
-        class-name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
-        class-node = node.
-        READ TABLE dump-tokens INTO token INDEX row-first.
-        class-file = token-file.
-        saved_file = context-file.
-        context-file = class-file.
-        class-key = class_key( dump = dump context = context name = class-name ).
-        context-file = saved_file.
-        APPEND class TO ir-class_data.
-        use-class = lines( ir-class_data ).
+    owner = static_owner( dump = dump context = context definition = definition token = token_id ).
+    id = class_attribute( EXPORTING dump = dump definition = definition owner = owner CHANGING ir = ir ).
+    READ TABLE ir-class_attributes INTO attribute INDEX id.
+    use-class = attribute-class.
+    IF owner IS NOT INITIAL.
+      READ TABLE dump-interfaces WITH KEY key = owner TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0.
+        " held by the class of the object, which a function finds
+        part = |.interface{ id }|.
+        RETURN.
       ENDIF.
-      attribute-class = use-class.
-      attribute-token = definition_row-token.
-      attribute-definition = definition.
-      attribute-body = 0.
-      APPEND attribute TO ir-class_attributes.
     ENDIF.
     use-procedure = context-procedure.
     INSERT use INTO TABLE ir-class_uses.
@@ -27152,6 +28025,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA class TYPE zabap2g_ir=>ty_class_data.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA found_row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
     DATA node TYPE i.
     DATA found TYPE i.
     DATA saved_file TYPE i.
@@ -27174,6 +28048,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-class_attributes INTO attribute INDEX index.
       READ TABLE ir-class_data INTO class INDEX attribute-class.
       context-file = class-file.
+      context-static_class = attribute-owner.
+      IF attribute-owner IS NOT INITIAL.
+        " declared by the interface
+        READ TABLE dump-tokens INTO token INDEX attribute-token.
+        context-file = token-file.
+      ENDIF.
       context-procedure = 0 - attribute-class.
       " the outermost declaration, a structure for BEGIN OF
       found = 0.
@@ -27192,6 +28072,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = class-node
                                 message = |{ class-name }: a static attribute declared otherwise than with CLASS-DATA and CONSTANTS is not compiled yet|
                       CHANGING context = context ).
+      ELSEIF attribute-owner IS NOT INITIAL
+          AND start_by_class( EXPORTING dump = dump key = attribute-owner node = found list = attribute-body
+                              CHANGING ir = ir context = context ) = abap_true.
+        " with the start value of DATA VALUES
+        found = 0.
       ELSEIF found_row-level = `statement`.
         data( EXPORTING dump = dump node = found list = attribute-body CHANGING ir = ir context = context ).
       ELSEIF found_row-kind = `ClassData`.
@@ -27204,6 +28089,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       flow_close( EXPORTING ir = ir CHANGING context = context ).
       index = index + 1.
     ENDWHILE.
+    context-static_class = ``.
     context-file = saved_file.
     context-procedure = saved_procedure.
     context-statics = saved_statics.
@@ -27214,6 +28100,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA token TYPE zabap2g_dump=>ty_token.
     DATA definition TYPE zabap2g_dump=>ty_definition.
     DATA attribute TYPE zabap2g_ir=>ty_class_attribute.
+    DATA owner TYPE string.
     DATA part TYPE string.
     DATA length TYPE i.
 
@@ -27224,8 +28111,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     part = session_part( definition = token-definition context = context ).
+    owner = static_owner( dump = dump context = context definition = token-definition token = row-first ).
     LOOP AT ir-class_attributes INTO attribute WHERE definition = token-definition.
-      part = |.class{ attribute-class }|.
+      IF attribute-owner = owner.
+        part = |.class{ attribute-class }|.
+      ENDIF.
     ENDLOOP.
     IF part IS INITIAL.
       RETURN.
@@ -27315,17 +28205,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE dump-nodes INTO row INDEX node.
-    IF row-kind = `ClassDefinition` OR row-kind = `ClassImplementation`.
+    IF row-kind = `ClassDefinition` OR row-kind = `ClassImplementation` OR row-kind = `Interface`.
       APPEND node TO children.
     ELSE.
       children = zabap2g_cst=>children( dump = dump node = node ).
     ENDIF.
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
-      IF row-level <> `structure` OR row-kind <> kind.
+      " an interface is found as a class definition
+      IF row-level <> `structure` OR ( row-kind <> kind AND ( row-kind <> `Interface` OR kind <> `ClassDefinition` ) ).
         CONTINUE.
       ENDIF.
-      name_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `ClassName` ).
+      IF row-kind = `Interface`.
+        name_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `InterfaceName` ).
+      ELSE.
+        name_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `ClassName` ).
+      ENDIF.
       IF name_node <> 0 AND to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) = name.
         id = child.
         RETURN.
@@ -27486,6 +28381,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA above TYPE string.
     DATA inherited TYPE ty_names.
+    DATA implementation TYPE zabap2g_dump=>ty_implementation.
+    DATA alias TYPE zabap2g_dump=>ty_alias.
 
     " the class sees no private method of a superclass, and calls none
     above = superclass_key( dump = dump key = key ).
@@ -27493,7 +28390,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
       inherited = class_methods( dump = dump key = above ).
       names = inherited.
     ENDIF.
-    IF find( val = key sub = `=` ) < 0.
+    " what it can call without a class in front: the methods of its interfaces, and the aliases
+    LOOP AT dump-implementations INTO implementation WHERE owner = key.
+      inherited = class_methods( dump = dump key = implementation-interface ).
+      LOOP AT inherited INTO method.
+        INSERT method INTO TABLE names.
+      ENDLOOP.
+    ENDLOOP.
+    LOOP AT dump-aliases INTO alias WHERE owner = key.
+      method-name = to_lower( alias-name ).
+      INSERT method INTO TABLE names.
+    ENDLOOP.
+    READ TABLE dump-interfaces WITH KEY key = key TRANSPORTING NO FIELDS.
+    IF sy-subrc <> 0 AND find( val = key sub = `=` ) < 0.
       object = class_object( dump = dump name = key ).
       LOOP AT dump-attributes INTO attribute.
         IF object <> 0 AND attribute-object = object AND attribute-key = `METHOD`.
@@ -27730,7 +28639,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     LOOP AT dump-objects INTO object.
       index = index + 1.
-      IF object-type = `CLAS` AND object-name = name.
+      IF ( object-type = `CLAS` OR object-type = `INTF` ) AND object-name = name.
         id = index.
         RETURN.
       ENDIF.
@@ -28109,6 +29018,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
           implementation = method_node-node.
         ENDIF.
       ENDIF.
+      IF implementation = 0 AND find( val = entry-name sub = `~` ) > 0.
+        " a method of an interface that the class leaves to DEFAULT
+        inherited_definition( EXPORTING dump = dump key = entry-class name = entry-name redefined = abap_false
+                              IMPORTING definition = implementation ).
+        entry-missing = `fail`.
+        IF find( val = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = implementation ) ) sub = ` DEFAULT IGNORE` ) > 0.
+          entry-missing = `ignore`.
+        ENDIF.
+      ENDIF.
       IF implementation = 0.
         RAISE EXCEPTION TYPE zabap2g_cx_compiler
           EXPORTING text = |internal error in abap2go: { entry-class }=>{ entry-name }: no implementation|.
@@ -28158,7 +29076,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR body.
       LOOP AT children INTO child.
         position = position + 1.
-        IF position > 1 AND position < count.
+        IF position > 1 AND position < count AND entry-missing IS INITIAL.
           APPEND child TO body.
         ENDIF.
       ENDLOOP.
@@ -28181,6 +29099,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       index = index + 1.
     ENDWHILE.
     dispatch_numbers( CHANGING ir = ir ).
+    attribute_places( CHANGING ir = ir ).
+    static_places( EXPORTING dump = dump CHANGING ir = ir ).
     redefined_parameters( CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -28376,7 +29296,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-level = `statement` AND row-kind = `MethodDef`.
         RETURN.
       ENDIF.
-      IF row-level = `structure` AND row-kind = `ClassDefinition`.
+      IF row-level = `structure` AND ( row-kind = `ClassDefinition` OR row-kind = `Interface` ).
         attribute = abap_true.
         RETURN.
       ENDIF.

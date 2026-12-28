@@ -135,7 +135,44 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_enum_constant.
     TYPES ty_enum_constants TYPE STANDARD TABLE OF ty_enum_constant WITH EMPTY KEY.
 
-    "! The dump. references.tsv has no table of its own: it is the column definition of the tokens.
+    "! An interface: key as the methods name it, node its structure Interface, file the row of its source. compiled:
+    "! references to it are compiled, as no exception class has it.
+    TYPES BEGIN OF ty_interface.
+      TYPES key TYPE string.
+      TYPES node TYPE i.
+      TYPES file TYPE i.
+      TYPES compiled TYPE abap_bool.
+    TYPES END OF ty_interface.
+    TYPES ty_interfaces TYPE STANDARD TABLE OF ty_interface WITH EMPTY KEY.
+
+    "! An interface that a class or an interface, owner, includes and no superclass has: node the statement INTERFACES, 0
+    "! for a component interface of one it names.
+    TYPES BEGIN OF ty_implementation.
+      TYPES owner TYPE string.
+      TYPES interface TYPE string.
+      TYPES node TYPE i.
+    TYPES END OF ty_implementation.
+    TYPES ty_implementations TYPE STANDARD TABLE OF ty_implementation WITH EMPTY KEY.
+
+    "! ALIASES name FOR target in the class or interface owner, both upper case; node the statement.
+    TYPES BEGIN OF ty_alias.
+      TYPES owner TYPE string.
+      TYPES name TYPE string.
+      TYPES target TYPE string.
+      TYPES node TYPE i.
+    TYPES END OF ty_alias.
+    TYPES ty_aliases TYPE STANDARD TABLE OF ty_alias WITH EMPTY KEY.
+
+    "! An attribute that an interface declares, no constant: name upper case, definition its row of the definitions.
+    TYPES BEGIN OF ty_interface_attribute.
+      TYPES interface TYPE string.
+      TYPES name TYPE string.
+      TYPES definition TYPE i.
+    TYPES END OF ty_interface_attribute.
+    TYPES ty_interface_attributes TYPE STANDARD TABLE OF ty_interface_attribute WITH EMPTY KEY.
+
+    "! The dump. references.tsv has no table of its own: it is the column definition of the tokens. The tables from
+    "! interfaces on are no files: the lowering fills them (ZABAP2G_LOWER=>INTERFACES).
     TYPES BEGIN OF ty_dump.
       TYPES objects TYPE ty_objects.
       TYPES attributes TYPE ty_attributes.
@@ -148,6 +185,10 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES keys TYPE ty_keys.
       TYPES secondary_keys TYPE ty_secondary_keys.
       TYPES enum_constants TYPE ty_enum_constants.
+      TYPES interfaces TYPE ty_interfaces.
+      TYPES implementations TYPE ty_implementations.
+      TYPES aliases TYPE ty_aliases.
+      TYPES interface_attributes TYPE ty_interface_attributes.
     TYPES END OF ty_dump.
 
     "! Reads the files of a dump. Raises zabap2g_cx_compiler for a missing file or column, and for a row whose id is

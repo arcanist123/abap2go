@@ -902,3 +902,25 @@ START-OF-SELECTION.
   PERFORM run.
 START-OF-SELECTION.
 ASSERT zout = |\n1|.
+
+*** read table with table line type = interface
+INTERFACE lif.
+  DATA foo TYPE string.
+ENDINTERFACE.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD constructor.
+    lif~foo = 'bar'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO lcl.
+  DATA tab TYPE STANDARD TABLE OF REF TO lif WITH DEFAULT KEY.
+  CREATE OBJECT lo.
+  APPEND lo TO tab.
+  READ TABLE tab WITH KEY table_line->foo = 'bar' TRANSPORTING NO FIELDS.
+  ASSERT sy-subrc = 0.
