@@ -66,6 +66,8 @@ The design follows from this:
   - [user_setup.md](docs/user_setup.md): the file with the settings of the users of a compiled program
   - [abaplint_roadmap.md](docs/abaplint_roadmap.md): the work in abaplint, a line of its own
   - [open-abap-roadmap.md](docs/open-abap-roadmap.md): the work items in open-abap-core
+  - [open_abap_vs_closed_code.md](docs/open_abap_vs_closed_code.md): how much of open-abap-core the closed world for code lets
+    abap2go compile
   - [open-steamgate-notes.md](docs/open-steamgate-notes.md): measurements of open-steamgate's Go backend, the closest
     prior art
 
