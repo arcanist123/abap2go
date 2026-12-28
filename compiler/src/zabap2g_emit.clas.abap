@@ -2619,7 +2619,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `console_write`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-label CHANGING state = state lines = lines ).
-      WHEN `move` OR `clear`.
+      WHEN `move` OR `clear` OR `object_place`.
         " the subfields first, the target's before the source's
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -3248,6 +3248,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ELSE.
           line = |_ = &{ go }|.
         ENDIF.
+        APPEND line TO lines.
+      WHEN `object_place`.
+        " the target of CREATE OBJECT holds the new object while its constructor runs, and nothing behind an exception of it
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        line = |place := &{ go_name( source ) }|.
+        APPEND line TO lines.
+        line = |*place = { value }|.
+        APPEND line TO lines.
+        line = `defer abap.DropObject(place)`.
         APPEND line TO lines.
       WHEN `construct`.
         " the rows of VALUE, put into the table while the loops over it keep their positions, also behind an exception
