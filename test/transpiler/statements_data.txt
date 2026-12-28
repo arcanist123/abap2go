@@ -171,3 +171,29 @@ FORM check.
   DATA(local) = counter * 2.
   ASSERT local = 6.
 ENDFORM.
+
+*** DATA declared inside TRY is visible in CATCH, in a method
+DATA zout TYPE string.
+CLASS lcx DEFINITION INHERITING FROM cx_static_check.
+ENDCLASS.
+CLASS lcx IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS run.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    TRY.
+        DATA lx_error TYPE REF TO lcx.
+        RAISE EXCEPTION TYPE lcx.
+      CATCH lcx INTO lx_error.
+        IF lx_error IS BOUND.
+          zout = |{ zout }caught|.
+        ENDIF.
+    ENDTRY.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>run( ).
+ASSERT zout = `caught`.

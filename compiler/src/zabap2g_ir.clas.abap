@@ -53,9 +53,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! leaves it. dispatch: of a call that the class of the object decides, its row of the dispatches, 0 for any other.
     "! The actual parameter of an optional parameter that is not given and has no DEFAULT is a source of kind initial,
     "! the initial value of the type of the parameter.
-    "! A reference is a variable of type ref, REF TO an exception class: class its row of the classes. me is the
-    "! variable me of an instance method. An attribute is the instance attribute base->name of the reference base
-    "! (kind attribute): base a row of the sources, name the whole name, its type that of the attribute.
+    "! The object of the exception that a CATCH or CLEANUP block handles is of kind caught, a reference for INTO.
     "! A function is abs( ), sqrt( ), strlen( ), numofchar( ), charlen( ) or xstrlen( ) of a single data object as an
     "! operand of a comparison of data
     "! objects (IRFunction): expression the call, its type that of the result. A result is the operand of CASE that is
@@ -181,7 +179,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - check: CHECK condition; leaves is pass in a loop, block outside one (IRCheck).
     "! - assert: ASSERT condition.
     "! - exit, continue, return, retry: as IRExit, IRContinue, IRReturn and IRRetry.
-    "! - try: TRY with the list body, the CATCH clauses as branches and CLEANUP as otherwise (IRTry).
+    "! - try: TRY with the list body, the CATCH clauses as branches and CLEANUP as otherwise (IRTry), with the
+    "!   option into for CLEANUP INTO.
     "! - append: APPEND line_spec TO variable, a standard or a sorted table; insert: INSERT line_spec INTO TABLE
     "!   variable, a table of any kind (a standard table appends), or with the option index INTO variable INDEX n, a
     "!   standard or a sorted table; with the options index current the short form
@@ -305,8 +304,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   around the statement binds to the key of its group; it ends the program.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
-    "! - raise: RAISE EXCEPTION TYPE of the exception class at row class of the classes: a new instance, its
-    "!   constructor called, value a call of the sources (0 for none), raised.
+    "! - raise: RAISE EXCEPTION of the object that value, a reference of the sources, points at: of the class at row class of
+    "!   the object_classes, with 0 of the class that the object has.
+    "! - raise_check: raises the exception of the class at row class of the object_classes without an object, unless a CATCH
+    "!   or CLEANUP takes it into a reference: then the statements behind it create the object.
     "! - parameter: variable, a parameter passed by value, is value, the actual parameter, itself: no copy is needed.
     "!   With variable 0 there is nothing to do: the procedure reads the actual parameter through a reference.
     "! - open_dataset: OPEN DATASET value FOR INPUT, or FOR OUTPUT with new_line set, IN TEXT MODE ENCODING UTF-8
@@ -367,14 +368,14 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A branch of an if, a case or a try, with its list body. next: the next branch, 0 for the last. condition: that
     "! of an IF or ELSEIF; of a WHEN, the first of the comparisons operand = value of its values, chained by their
-    "! next. classes: the exception classes a CATCH clause catches, upper case, sorted and separated by commas.
-    "! target: the reference of CATCH ... INTO, a row of the sources, 0 without INTO.
+    "! next. classes: the exception classes a CATCH clause catches, by their keys, sorted and separated by commas.
+    "! into: CATCH ... INTO, which the body begins with.
     TYPES BEGIN OF ty_branch.
       TYPES next TYPE i.
       TYPES condition TYPE i.
       TYPES body TYPE i.
       TYPES classes TYPE string.
-      TYPES target TYPE i.
+      TYPES into TYPE abap_bool.
     TYPES END OF ty_branch.
     TYPES ty_branches TYPE STANDARD TABLE OF ty_branch WITH EMPTY KEY.
 
@@ -709,8 +710,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! direct one is named %in_ and its name, a move at the beginning of body copies it into the variable of its name.
     "! preferred: the name of the PREFERRED PARAMETER, upper case. returning: the variable of its
     "! RETURNING parameter, 0 for none. body: the list of its statements; finish: the list that passes the values of
-    "! the parameters passed by value back where no exception leaves it, 0 for none. instance: of the instance constructor of
-    "! an exception class, its row of the classes, whose instance the method gets as me; 0 for any other method. object: of
+    "! the parameters passed by value back where no exception leaves it, 0 for none. object: of
     "! an instance method, the row of the references of its class, the type of me; 0 for a static method. A
     "! subroutine of the report is a method without a class. constructed: its class or a superclass has a class
     "! constructor, which the method runs first and before it copies its parameters. class is the one that implements the
@@ -720,7 +720,6 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
-      TYPES instance TYPE i.
       TYPES object TYPE i.
       TYPES parameters TYPE i.
       TYPES preferred TYPE string.
@@ -734,14 +733,6 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES missing TYPE string.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
-
-    "! An exception class whose instances the root creates or catches into a reference: name upper case, attributes
-    "! the first of the chain of its instance attributes and those it inherits, each a variable of the sources.
-    TYPES BEGIN OF ty_class.
-      TYPES name TYPE string.
-      TYPES attributes TYPE i.
-    TYPES END OF ty_class.
-    TYPES ty_classes TYPE STANDARD TABLE OF ty_class WITH EMPTY KEY.
 
     "! A class with static attributes that the program uses: name upper case; key as the methods name it; node its
     "! ClassDefinition in the dump, file the row of its source. constructor: the row of the class_constructors that using
@@ -799,7 +790,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
     "! statements before any event keyword; of a classrun (a class implementing IF_OO_ADT_CLASSRUN), one list, the
     "! body of IF_OO_ADT_CLASSRUN~MAIN. structures: the number of structured types, whose components are components.
-    "! tables: the table types. methods: the methods the root calls. classes: the exception classes; object_classes: the classes of its objects. loops: the number
+    "! tables: the table types. methods: the methods the root calls. object_classes: the classes of its objects. loops: the number
     "! of LOOP ATs, levels: their control levels. slotted: the structured types whose Go fields lie in 8-byte slots,
     "! so that a group is a structure of its type in place: those with a
     "! group, the types of groups and the types compatible with one of them.
@@ -824,7 +815,6 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES enum_structures TYPE ty_enum_structures.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.
-      TYPES classes TYPE ty_classes.
       TYPES object_classes TYPE ty_object_classes.
       TYPES instances TYPE ty_instances.
       TYPES object_names TYPE ty_object_names.

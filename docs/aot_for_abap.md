@@ -919,6 +919,11 @@ from the program.
   - *Class-based exceptions* panic, as they do since the bootstrap subset. Nearly every conversion and calculation can
     raise one, so returned errors would split each expression into checked steps, and a check the compiler forgot would
     let the program go on with a wrong result. The normal path is no slower with a panic; a raise costs 0.5 to 2 µs.
+  - *Objects:* an exception class is a class as any other, so its object is the pointer of "Objects". Per the
+    [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapraise_exception_class.htm), `RAISE EXCEPTION TYPE`
+    creates the object only where it is needed. So the raise asks the session's handler stack first (`Session.Wanted`), and an
+    exception caught without `INTO` costs no object. An exception the runtime raises gets its object where a reference takes it.
+  - *What a `TRY` catches* is a package variable: the classes named with all their subclasses, known when the program is built.
   - *Classic exceptions of methods* go to the direct caller only and are often normal control flow. A method that declares
     `EXCEPTIONS` returns the number of the exception as an additional result, from which the caller sets `sy-subrc` or
     ends the program. Other methods keep their signature.

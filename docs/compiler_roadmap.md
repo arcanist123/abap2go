@@ -103,7 +103,7 @@ Steps, each with the runtime before the compiler:
   - [x] b. static attributes (2026-12-23), behind one pointer per class, allocated on first access (aot_for_abap.md, the
     same item)
   - [x] c. class constructors (2026-12-23), which run where the keyword documentation puts them (aot_for_abap.md, the same
-    item). Creating an instance of an exception class that has one is refused until step 6
+    item).
   - [x] d. enumerated types (2026-12-23), values of their base types at run time ([aot_for_abap.md](aot_for_abap.md),
     "Enumerated types")
 - [x] 4. instances and object references (2026-12-28)
@@ -115,22 +115,25 @@ Steps, each with the runtime before the compiler:
   - [x] a. inheritance (2026-12-28): redefinitions, `super->m( )`, `super->constructor( )`, abstract and final classes and methods,
     references to a subclass as references to its superclass, class constructors along the superclasses. A call that can reach
     several redefinitions switches on the class number of the object, one that can reach only one is direct
-    ([aot_for_abap.md](aot_for_abap.md), "Objects"). An exception class cannot be used as an ordinary class yet
+    ([aot_for_abap.md](aot_for_abap.md), "Objects").
   - [x] b. interfaces and aliases (2026-12-28): local and global interfaces, component interfaces, their methods, attributes and
     constants through an interface reference, a class or an alias, `DATA VALUES`, `DEFAULT IGNORE` and `FAIL`, abstract and final interface
     methods, references to a class as references to its interfaces, also in whole tables. A class number in the object decides where a
     call or an attribute leads ([aot_for_abap.md](aot_for_abap.md), "Objects")
   - [x] c. casts and type checks (2026-12-28): `?=`, `CAST` as an operand, as a target and in front of a call, `IS INSTANCE OF`,
-    `CASE TYPE OF` and `REF TO object`, for classes that are no exception classes. A cast that the types already guarantee costs
+    `CASE TYPE OF` and `REF TO object`. A cast that the types already guarantee costs
     nothing, any other one is a switch on the class number ([aot_for_abap.md](aot_for_abap.md), "Objects"). `REF TO data`
     comes with milestone 4. Waiting for abaplint: `IS INSTANCE OF` in `WHERE`
     ([arcanist123/abaplint#497](https://github.com/arcanist123/abaplint/issues/497)), `MOVE … ?TO`
     ([#498](https://github.com/arcanist123/abaplint/issues/498)), `CAST type( dref )->comp`
     ([#499](https://github.com/arcanist123/abaplint/issues/499))
 - [ ] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones")
-  - [ ] a. exception classes, raising, catching and propagation. In the runtime: the classes a `TRY` catches as a list
-    created once, not at each `TRY`
-  - [ ] b. `CLEANUP INTO`, `RESUME`, `THROW`, classic and undeclared exceptions. In the runtime: handlers that run before
+  - [x] a. exception classes, raising, catching and propagation (2026-12-28). An exception class is compiled as every other
+    class. `RAISE EXCEPTION TYPE` creates its object only where something takes it, and the classes a `TRY` catches are a list
+    created once. `get_text( )` of the runtime's exceptions returns a sentence of abap2go; classes with messages or text ids are
+    not supported yet ([lib/README.md](../lib/README.md)). Waiting for abaplint: `CLEANUP INTO`
+    ([arcanist123/abaplint#513](https://github.com/arcanist123/abaplint/issues/513))
+  - [ ] b. `RESUME`, `THROW`, classic and undeclared exceptions. In the runtime: handlers that run before
     the stack is unwound, for `CATCH BEFORE UNWIND` and `RESUME`. In the compiler: the classic exceptions of a method as
     a return value
 - [ ] 7. events
@@ -171,8 +174,6 @@ Reached when:
 - [ ] two valid forms of the lookup form of `CORRESPONDING` wait for abaplint
   ([arcanist123/abaplint#256](https://github.com/arcanist123/abaplint/issues/256),
   [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))
-- [ ] `CATCH … INTO DATA( )`: the reference has to be declared before; it comes with exception objects (milestone 3,
-  step 6)
 - [ ] a bit expression as the operand of `CASE`, in a string template and in `CONV` or `EXACT` is refused
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
   `field: value, field: value` line, a table as a header row and tab-separated rows)
