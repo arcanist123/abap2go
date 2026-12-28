@@ -219,3 +219,19 @@ zout = |{ zout }\n{ len }|.
 DESCRIBE FIELD dec LENGTH len IN BYTE MODE.
 zout = |{ zout }\n{ len }|.
 ASSERT zout = |\n12\n16\n24\n32|.
+
+*** more DESCRIBE
+DATA zout TYPE string.
+DATA lv_type TYPE c LENGTH 1.
+DESCRIBE FIELD lv_type TYPE lv_type.
+zout = |{ zout }\n{ lv_type }|.
+DATA lv_string TYPE string.
+DESCRIBE FIELD lv_string TYPE lv_type.
+zout = |{ zout }\n{ lv_type }|.
+DATA lt_tab TYPE STANDARD TABLE OF string.
+DESCRIBE FIELD lt_tab TYPE lv_type.
+zout = |{ zout }\n{ lv_type }|.
+DATA ref TYPE REF TO object.
+DESCRIBE FIELD ref TYPE lv_type.
+zout = |{ zout }\n{ lv_type }|.
+ASSERT zout = |\nC\ng\nh\nr|.

@@ -1607,3 +1607,22 @@ START-OF-SELECTION.
   lo_test = NEW lcl_aliases( ).
   lo_test->test( ).
 ASSERT zout = `one`.
+
+*** access private variable via CAST
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS run IMPORTING bar TYPE REF TO object.
+  PRIVATE SECTION.
+    DATA value TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    zout = |{ zout }\n{ CAST lcl( bar )->value }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  lcl=>run( ref ).
+ASSERT zout = |\n0|.

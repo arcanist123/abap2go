@@ -52,6 +52,9 @@ func TypeID(t Type) string {
 	case KindTable:
 		return "h"
 	case KindRef:
+		if t.Class != "" {
+			return "r"
+		}
 		return "l"
 	}
 	panic("no type ID of " + t.String())

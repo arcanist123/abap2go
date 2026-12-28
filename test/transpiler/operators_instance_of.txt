@@ -1,0 +1,194 @@
+* The ABAP snippets of test/operators/instance_of.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** test
+CLASS foo DEFINITION.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lcl1 TYPE REF TO foo.
+  CREATE OBJECT lcl1.
+  ASSERT lcl1 IS INSTANCE OF foo.
+
+*** negative
+CLASS foo DEFINITION.
+  PUBLIC SECTION.
+    DATA foo TYPE i.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+CLASS bar DEFINITION INHERITING FROM foo.
+  PUBLIC SECTION.
+    DATA bar TYPE i.
+ENDCLASS.
+CLASS bar IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lcl1 TYPE REF TO foo.
+  CREATE OBJECT lcl1.
+  ASSERT NOT lcl1 IS INSTANCE OF bar.
+
+*** initial class reference uses its static type
+CLASS foo DEFINITION.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO foo.
+  ASSERT ref IS INSTANCE OF foo.
+
+*** initial interface reference uses its static type
+INTERFACE lif.
+ENDINTERFACE.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lif.
+  ASSERT ref IS INSTANCE OF lif.
+
+*** initial base reference is not an instance of a subclass
+CLASS foo DEFINITION.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+CLASS bar DEFINITION INHERITING FROM foo.
+ENDCLASS.
+CLASS bar IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA base TYPE REF TO foo.
+  DATA sub TYPE REF TO bar.
+  ASSERT NOT base IS INSTANCE OF bar.
+  ASSERT sub IS INSTANCE OF foo.
+
+*** initial object reference is not an instance of a concrete class
+CLASS foo DEFINITION.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO object.
+  ASSERT NOT ref IS INSTANCE OF foo.
+  CREATE OBJECT ref TYPE foo.
+  ASSERT ref IS INSTANCE OF object.
+
+*** initial reference matches implemented and included interfaces only
+INTERFACE lif.
+ENDINTERFACE.
+INTERFACE included.
+  INTERFACES lif.
+ENDINTERFACE.
+INTERFACE unrelated.
+ENDINTERFACE.
+CLASS foo DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES included.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+CLASS bar DEFINITION INHERITING FROM foo.
+ENDCLASS.
+CLASS bar IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO bar.
+  DATA intf TYPE REF TO included.
+  ASSERT NOT ref IS INSTANCE OF unrelated.
+  ASSERT ref IS INSTANCE OF included.
+  ASSERT ref IS INSTANCE OF lif.
+  ASSERT intf IS INSTANCE OF lif.
+
+*** bound object reference is an instance of object
+CLASS foo DEFINITION.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO foo.
+  CREATE OBJECT ref.
+  ASSERT ref IS INSTANCE OF object.
+
+*** NOT and IS NOT negate the initial static type result
+CLASS foo DEFINITION.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO foo.
+  ASSERT NOT ( NOT ref IS INSTANCE OF foo ).
+  ASSERT NOT ( ref IS NOT INSTANCE OF foo ).
+  ASSERT NOT ref IS NOT INSTANCE OF foo.
+
+*** initial class and interface references are instances of object
+INTERFACE lif.
+ENDINTERFACE.
+CLASS foo DEFINITION.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO foo.
+  DATA intf TYPE REF TO lif.
+  ASSERT ref IS INSTANCE OF object.
+  ASSERT intf IS INSTANCE OF object.
+
+*** initial attributes and method results use their static type
+CLASS foo DEFINITION.
+  PUBLIC SECTION.
+    DATA ref TYPE REF TO foo.
+    CLASS-METHODS get_ref RETURNING VALUE(ref) TYPE REF TO foo.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+  METHOD get_ref.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA obj TYPE REF TO foo.
+  CREATE OBJECT obj.
+  ASSERT obj->ref IS INSTANCE OF foo.
+  ASSERT foo=>get_ref( ) IS INSTANCE OF foo.
+
+*** initial structure and field symbol components use their static type
+CLASS foo DEFINITION.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  TYPES: BEGIN OF structure,
+           ref TYPE REF TO foo,
+         END OF structure.
+  DATA str TYPE structure.
+  FIELD-SYMBOLS <str> TYPE structure.
+  ASSIGN str TO <str>.
+  ASSERT str-ref IS INSTANCE OF foo.
+  ASSERT <str>-ref IS INSTANCE OF foo.
+
+*** bound reference is an instance of an interface its class implements
+INTERFACE lif_base.
+ENDINTERFACE.
+INTERFACE lif_x.
+  INTERFACES lif_base.
+ENDINTERFACE.
+INTERFACE lif_other.
+ENDINTERFACE.
+CLASS lcl_a DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif_x.
+ENDCLASS.
+CLASS lcl_a IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl_b DEFINITION INHERITING FROM lcl_a.
+ENDCLASS.
+CLASS lcl_b IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA o TYPE REF TO object.
+  CREATE OBJECT o TYPE lcl_a.
+  ASSERT o IS INSTANCE OF lif_x.
+  ASSERT o IS INSTANCE OF lif_base.
+  ASSERT o IS NOT INSTANCE OF lif_other.
+  CREATE OBJECT o TYPE lcl_b.
+  ASSERT o IS INSTANCE OF lif_x.
+  ASSERT o IS INSTANCE OF lif_base.
+  ASSERT o IS NOT INSTANCE OF lif_other.

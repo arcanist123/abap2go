@@ -1716,6 +1716,20 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 source        TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(object) TYPE abap_bool.
 
+    "! For each class that a cast or IS INSTANCE OF asks for, n its row of the object_classes: the function is<n>, the
+    "! test, and castO<n>, which raises CX_SY_MOVE_CAST_ERROR where it fails.
+    CLASS-METHODS instance_tests
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+      CHANGING  lines TYPE ty_strings.
+
+    "! Computes the call id ahead of the expression it is an operand of, by lines, and keeps its name for operand_at. Of
+    "! a late one only the object is found ahead.
+    CLASS-METHODS compute_ahead
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
     "! For each class the program creates objects of, the function newO<n>, n its row of the object_classes: a new
     "! object with the start values of its attributes.
     CLASS-METHODS new_objects
@@ -1976,6 +1990,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     class_data( EXPORTING ir = ir CHANGING state = state lines = body ).
     class_constructors( EXPORTING ir = ir CHANGING lines = body ).
     new_objects( EXPORTING ir = ir CHANGING state = state lines = body ).
+    instance_tests( EXPORTING ir = ir CHANGING lines = body ).
     methods( EXPORTING ir = ir CHANGING state = state lines = body ).
     dispatches( EXPORTING ir = ir CHANGING lines = body ).
     interface_attributes( EXPORTING ir = ir CHANGING lines = body ).
@@ -3790,7 +3805,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-sources INTO target INDEX statement-variable.
     READ TABLE ir-sources INTO source INDEX statement-value.
     IF source-kind <> `call` AND source-kind <> `template` AND source-kind <> `embedded`
-        AND source-kind <> `string_function` AND source-kind <> `truth`.
+        AND source-kind <> `string_function` AND source-kind <> `truth` AND source-kind <> `cast`.
       RETURN.
     ENDIF.
     IF in_object( ir = ir source = target ) = abap_false.
@@ -5013,7 +5028,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA align TYPE i.
     DATA characters TYPE i.
 
-    " a structure, a table and a data reference: TYPE u or v, h, l, the components of a structure, its length in bytes
+    " a structure, a table, a data reference and an object reference: TYPE u or v, h, l, r, the components of a structure, its length in bytes
     " with the alignment gaps, a table and a reference 8 bytes
     READ TABLE ir-sources INTO described INDEX statement-value.
     CASE described-type.
@@ -5036,6 +5051,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `dref`.
         whole = abap_true.
         id = `l`.
+        IF is_object( ir = ir reference = described-table ) = abap_true.
+          id = `r`.
+        ENDIF.
         size = 8.
       WHEN OTHERS.
         type = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
@@ -9308,6 +9326,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
         go = relational( hoisted = hoisted go = |{ a }.Bound()| ).
+      WHEN `instance`.
+        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+        a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        b = `false`.
+        IF row-op = `initial`.
+          b = `true`.
+        ENDIF.
+        go = relational( hoisted = hoisted go = |is{ row-right }({ a }.P, { b })| ).
       WHEN `compare_ref`.
         hoist_compared( EXPORTING ir = ir left = row-left right = row-right CHANGING state = state lines = hoisted ).
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
@@ -9645,6 +9671,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = temporary( id = id state = state ).
     ELSEIF source-kind = `call`.
       go = call( EXPORTING ir = ir source = source CHANGING state = state ).
+    ELSEIF source-kind = `cast`.
+      go = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
+      IF source-class <> 0.
+        go = |castO{ source-class }({ go })|.
+      ENDIF.
     ELSEIF source-kind = `new`.
       READ TABLE ir-references INTO reference INDEX source-table.
       go = |newO{ reference-class }(session)|.
@@ -9756,7 +9787,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     yes = abap_false.
     READ TABLE ir-sources INTO source INDEX id.
-    IF source-kind = `call`.
+    IF source-kind = `call` OR source-kind = `cast`.
       yes = abap_true.
       RETURN.
     ENDIF.
@@ -10462,6 +10493,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         WHEN `call`.
           searching_flush( EXPORTING ir = ir ids = ids
                            CHANGING state = state lines = lines waiting = waiting names = names ).
+          IF source-late = abap_true.
+            compute_ahead( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
+            CONTINUE.
+          ENDIF.
           state-count = state-count + 1.
           name = |sa{ state-count }|.
           value = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
@@ -11211,13 +11246,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD hoist_compared.
     DATA a TYPE zabap2g_ir=>ty_source.
     DATA b TYPE zabap2g_ir=>ty_source.
-    DATA entry TYPE ty_temporary.
-    DATA line TYPE string.
     DATA call TYPE i.
     DATA again TYPE ty_strings.
 
     READ TABLE ir-sources INTO a INDEX left.
     READ TABLE ir-sources INTO b INDEX right.
+    IF a-late = abap_true AND b-kind = `call`.
+      " the attribute of a cast is read behind the call on the right
+      compute_ahead( EXPORTING ir = ir id = left CHANGING state = state lines = lines ).
+      compute_ahead( EXPORTING ir = ir id = right CHANGING state = state lines = lines ).
+      RETURN.
+    ENDIF.
     IF a-kind = `call` AND b-kind = `substring`.
       call = left.
     ELSEIF b-kind = `call` AND ( a-kind = `substring` OR a-kind = `variable` OR a-kind = `component`
@@ -11228,13 +11267,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       hoist_before_call( EXPORTING ir = ir id = left CHANGING state = state lines = lines again = again ).
     ENDIF.
     IF call <> 0.
-      line = operand_at( EXPORTING ir = ir id = call CHANGING state = state ).
-      state-count = state-count + 1.
-      entry-source = call.
-      entry-name = |fc{ state-count }|.
-      INSERT entry INTO TABLE state-temporaries.
-      line = |{ entry-name } := { line }|.
-      APPEND line TO lines.
+      compute_ahead( EXPORTING ir = ir id = call CHANGING state = state lines = lines ).
     ENDIF.
     add_lines( EXPORTING more = again prefix = `` CHANGING lines = lines ).
     hoist( EXPORTING ir = ir id = left CHANGING state = state lines = lines ).
@@ -11293,8 +11326,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD hoist_calls.
     DATA row TYPE zabap2g_ir=>ty_expression.
     DATA source TYPE zabap2g_ir=>ty_source.
-    DATA entry TYPE ty_temporary.
-    DATA line TYPE string.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA next TYPE i.
 
@@ -11310,26 +11341,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
             next = argument-next.
             READ TABLE ir-sources INTO source INDEX argument-source.
             IF source-kind = `call`.
-              line = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-              state-count = state-count + 1.
-              entry-source = argument-source.
-              entry-name = |fc{ state-count }|.
-              INSERT entry INTO TABLE state-temporaries.
-              line = |{ entry-name } := { line }|.
-              APPEND line TO lines.
+              compute_ahead( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
             ENDIF.
           ENDWHILE.
           RETURN.
         ENDIF.
         READ TABLE state-temporaries WITH TABLE KEY source = row-source TRANSPORTING NO FIELDS.
         IF sy-subrc <> 0 AND ( source-kind = `call` OR source-kind = `string_function` ).
-          line = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
-          state-count = state-count + 1.
-          entry-source = row-source.
-          entry-name = |fc{ state-count }|.
-          INSERT entry INTO TABLE state-temporaries.
-          line = |{ entry-name } := { line }|.
-          APPEND line TO lines.
+          compute_ahead( EXPORTING ir = ir id = row-source CHANGING state = state lines = lines ).
         ENDIF.
       WHEN `binary` OR `ipow` OR `bit`.
         hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
@@ -11360,6 +11379,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA value TYPE string.
     DATA type TYPE string.
     DATA line TYPE string.
+    DATA by_place TYPE abap_bool.
 
     receiver = state-receiver.
     CLEAR state-receiver.
@@ -11374,16 +11394,32 @@ CLASS zabap2g_emit IMPLEMENTATION.
       state-temporaries = saved-temporaries.
       state-taken = saved-taken.
       state-held = saved-held.
+      IF lines( before ) = 0.
+        RETURN.
+      ENDIF.
       type = `bool`.
       IF source-type <> `bool`.
         type = go_type( source ).
       ENDIF.
+      by_place = abap_false.
+      IF source-late = abap_true AND ( source-type = `structure` OR source-type = `table` ).
+        " not copied
+        by_place = abap_true.
+        type = |*{ type }|.
+        go = |&{ go }|.
+      ENDIF.
       line = |func() { type } \{|.
+      IF by_place = abap_true.
+        line = |(*{ line }|.
+      ENDIF.
       APPEND line TO lines.
       add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
       line = |\treturn { go }|.
       APPEND line TO lines.
       line = `}()`.
+      IF by_place = abap_true.
+        line = `}())`.
+      ENDIF.
       APPEND line TO lines.
       go = concat_lines_of( table = lines sep = |\n| ).
       RETURN.
@@ -12738,6 +12774,118 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       next = base-base.
     ENDWHILE.
+  ENDMETHOD.
+
+  METHOD instance_tests.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+    DATA root TYPE zabap2g_ir=>ty_object_class.
+    DATA entry TYPE zabap2g_ir=>ty_instance.
+    DATA number TYPE i.
+    DATA index TYPE i.
+    DATA classes TYPE string.
+    DATA name TYPE string.
+    DATA line TYPE string.
+
+    LOOP AT ir-object_classes INTO class.
+      number = number + 1.
+      IF class-tested = abap_false.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-object_classes INTO root INDEX class-root.
+      name = substring_after( val = |={ class-key }| sub = `=` occ = -1 ).
+      classes = ``.
+      LOOP AT ir-instances INTO entry WHERE class = number.
+        IF classes IS NOT INITIAL.
+          classes = classes && `, `.
+        ENDIF.
+        classes = |{ classes }{ entry-member }|.
+      ENDLOOP.
+      line = ``.
+      APPEND line TO lines.
+      line = |// is{ number } tells whether object is one of { name }; initial is the answer without an object.|.
+      APPEND line TO lines.
+      line = |func is{ number }(object *s{ root-structure }, initial bool) bool \{|.
+      APPEND line TO lines.
+      line = |\tif object == nil \{|.
+      APPEND line TO lines.
+      line = |\t\treturn initial|.
+      APPEND line TO lines.
+      line = |\t\}|.
+      APPEND line TO lines.
+      IF classes IS NOT INITIAL.
+        line = |\tswitch object.class \{|.
+        APPEND line TO lines.
+        line = |\tcase { classes }:|.
+        APPEND line TO lines.
+        line = |\t\treturn true|.
+        APPEND line TO lines.
+        line = |\t\}|.
+        APPEND line TO lines.
+      ENDIF.
+      line = |\treturn false|.
+      APPEND line TO lines.
+      line = `}`.
+      APPEND line TO lines.
+      IF class-cast = abap_false.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-object_names INTO name INDEX number.
+      line = ``.
+      APPEND line TO lines.
+      line = |// castO{ number } is the reference to an object of { substring_after( val = |={ class-key }| sub = `=` occ = -1 ) }, or initial.|.
+      APPEND line TO lines.
+      line = |func castO{ number }(r abap.ObjectOf[s{ root-structure }]) abap.ObjectOf[s{ root-structure }] \{|.
+      APPEND line TO lines.
+      line = |\tif !is{ number }(r.P, true) \{|.
+      APPEND line TO lines.
+      line = |\t\tpanic(abap.MoveCastError(objectNames[r.P.class-1], objectNames[{ number }-1]))|.
+      APPEND line TO lines.
+      line = |\t\}|.
+      APPEND line TO lines.
+      line = |\treturn r|.
+      APPEND line TO lines.
+      line = `}`.
+      APPEND line TO lines.
+    ENDLOOP.
+    IF ir-object_names IS INITIAL.
+      RETURN.
+    ENDIF.
+    line = ``.
+    APPEND line TO lines.
+    line = `// objectNames are the absolute type names of the classes, by their numbers.`.
+    APPEND line TO lines.
+    line = `var objectNames = [...]string{`.
+    APPEND line TO lines.
+    LOOP AT ir-object_names INTO name.
+      index = index + 1.
+      line = |\t"{ replace( val = name sub = `\` with = `\\` occ = 0 ) }",|.
+      APPEND line TO lines.
+    ENDLOOP.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD compute_ahead.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_temporary.
+    DATA before TYPE ty_strings.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    entry-source = id.
+    IF source-late = abap_true.
+      block( EXPORTING ir = ir list = source-target CHANGING state = state lines = before ).
+      add_lines( EXPORTING more = before prefix = `` CHANGING lines = lines ).
+      entry-name = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
+      INSERT entry INTO TABLE state-temporaries.
+      RETURN.
+    ENDIF.
+    line = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+    state-count = state-count + 1.
+    entry-name = |fc{ state-count }|.
+    INSERT entry INTO TABLE state-temporaries.
+    line = |{ entry-name } := { line }|.
+    APPEND line TO lines.
   ENDMETHOD.
 
   METHOD new_objects.

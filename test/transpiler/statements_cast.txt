@@ -1,0 +1,69 @@
+* The ABAP snippets of test/statements/cast.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** id
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS run.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    zout = |{ zout }ok|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA foo TYPE REF TO lcl.
+  DATA bar TYPE REF TO lcl.
+  CREATE OBJECT foo.
+  bar ?= foo.
+  bar->run( ).
+ASSERT zout = `ok`.
+
+*** ok
+DATA zout TYPE string.
+CLASS sup DEFINITION.
+  PUBLIC SECTION.
+    METHODS run.
+ENDCLASS.
+CLASS sup IMPLEMENTATION.
+  METHOD run.
+    zout = |{ zout }ok|.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl DEFINITION INHERITING FROM sup.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA foo TYPE REF TO lcl.
+  DATA bar TYPE REF TO sup.
+  CREATE OBJECT foo.
+  bar ?= foo.
+  bar->run( ).
+ASSERT zout = `ok`.
+
+*** ok, static types does not match
+DATA zout TYPE string.
+CLASS sup DEFINITION.
+  PUBLIC SECTION.
+    METHODS run.
+ENDCLASS.
+CLASS sup IMPLEMENTATION.
+  METHOD run.
+    zout = |{ zout }ok|.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl DEFINITION INHERITING FROM sup.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA foo TYPE REF TO object.
+  DATA bar TYPE REF TO sup.
+  CREATE OBJECT foo TYPE lcl.
+  bar ?= foo.
+  bar->run( ).
+ASSERT zout = `ok`.

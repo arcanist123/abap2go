@@ -116,6 +116,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A bit expression (kind bit_expression, type xstring) is expression, a tree of the expressions of kind bit and
     "! bit_not over operands of type x or xstring: data objects, subfields, bit-set( ) and boolx( ). It is computed
     "! ahead of its use in the length of its longest operand.
+    "! A cast (kind cast) is the reference base as one of the type of the source: with class, a row of the object_classes, it
+    "! raises CX_SY_MOVE_CAST_ERROR where base points at an object of another class. late: a call without a method
+    "! whose list finds an object, and whose value is an attribute of it that is read where the operand is, behind the
+    "! calls that follow it.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -142,6 +146,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES write TYPE abap_bool.
       TYPES after TYPE i.
       TYPES dispatch TYPE i.
+      TYPES late TYPE abap_bool.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -386,6 +391,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - compare_padded: left op right, both rows of the sources, byte strings, the shorter padded with zero bytes.
     "! - supplied: left IS SUPPLIED, left the parameter, a row of the arguments.
     "! - assigned: left IS ASSIGNED, left a field symbol; bound: left IS BOUND, left a data reference.
+    "! - instance: left IS INSTANCE OF right, left an object reference, right a row of the object_classes; op initial
+    "!   where the initial reference is one, too, by its static type.
     "! - compare_ref: left op right of two data references, op = or <>.
     "! - initial: left IS INITIAL, left a row of the sources of an elementary, a structured or a table type.
     "! - compare_table: left op right, both rows of the sources, tables whose rows compare.
@@ -588,7 +595,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! then is the list that gives the attributes of the new object %me their start values, constructor the row of the class
     "! constructor to run before that, 0 for none. super: the row of the superclass, always in front of this one, 0 for
     "! none; root the row of the class of that chain that has none. numbered: of a root, each object of it holds the row of its
-    "! class, which a dispatch reads. The class OBJECT, without a node, is the root of all interfaces and of every class of
+    "! class, which a dispatch and a cast read. tested: a cast or IS INSTANCE OF asks for the class; cast: a cast. The class OBJECT, without a node, is the root of all interfaces and of every class of
     "! a tree in which one has an interface, so that all references to them have one type. interface: the row is that of an
     "! interface, whose attributes lie in the objects of the classes that have it.
     TYPES BEGIN OF ty_object_class.
@@ -605,8 +612,21 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES root TYPE i.
       TYPES numbered TYPE abap_bool.
       TYPES interface TYPE abap_bool.
+      TYPES tested TYPE abap_bool.
+      TYPES cast TYPE abap_bool.
     TYPES END OF ty_object_class.
     TYPES ty_object_classes TYPE STANDARD TABLE OF ty_object_class WITH EMPTY KEY.
+
+    "! The absolute type name of each row of the object_classes, once a cast can raise CX_SY_MOVE_CAST_ERROR.
+    TYPES ty_object_names TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+
+    "! An object of the class member, a row of the object_classes, is one of the class or the interface class: of the classes
+    "! that IS INSTANCE OF or a cast tests.
+    TYPES BEGIN OF ty_instance.
+      TYPES class TYPE i.
+      TYPES member TYPE i.
+    TYPES END OF ty_instance.
+    TYPES ty_instances TYPE STANDARD TABLE OF ty_instance WITH EMPTY KEY.
 
     "! Where an attribute named through an interface reference lies in the objects of one class: structure the one of the
     "! interface, attribute the name of its component, class the row of the class of the object, component the name of the
@@ -806,6 +826,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.
       TYPES object_classes TYPE ty_object_classes.
+      TYPES instances TYPE ty_instances.
+      TYPES object_names TYPE ty_object_names.
       TYPES attribute_places TYPE ty_attribute_places.
       TYPES static_places TYPE ty_static_places.
       TYPES dispatches TYPE ty_dispatches.

@@ -1006,7 +1006,17 @@ from the program.
     implements the interface and is found in the same way.
   - *Names.* A pass in front of the lowering gives each component of an interface its full name, `intf~comp`, and resolves aliases, so
     that everything behind it knows one name for each component.
-  - An object needs no number where no call has to switch: creating one of 8 bytes takes 30 ns.
+  - *Casts and type checks (2026-12-28).* `IS INSTANCE OF` is a generated function per class asked for, a switch on the class number
+    over the classes that qualify, which the compiler lists as it knows the whole program. The initial reference is decided by its static type
+    ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenlogexp_instance_of.htm)), so that answer is
+    a constant of the call. `?=` and `CAST` use the same function and raise `CX_SY_MOVE_CAST_ERROR`; an assignment to a superclass or
+    interface that the static type already has is a plain move. `CASE TYPE OF` is a chain of the same checks on an operand that is evaluated once.
+  - *A `CAST` in an expression* finds its object where it stands and keeps the reference in a Go variable; the attribute behind it is
+    then read as one behind any other reference. As a target or as the table of a statement it is found before the statement runs, and
+    nothing is copied.
+  - *`REF TO object`* takes objects of every class, so a program that uses it has one tree: all its classes get the root that classes with
+    interfaces have, and with it the class number.
+  - An object needs no number where no call and no cast has to switch: creating one of 8 bytes takes 30 ns.
     A struct without attributes gets one byte, as Go gives all empty structs the same address and `=` compares addresses.
   - *An instance method* is a Go function with the object as its last parameter, so that the reference is read and checked behind the
     actual parameters, in ABAP's order.
