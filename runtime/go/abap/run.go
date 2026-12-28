@@ -54,7 +54,7 @@ func run(root func(), session *Session) (err error) {
 func reportRuntimeError(w io.Writer, err error) {
 	var exc *Exception
 	if errors.As(err, &exc) {
-		fmt.Fprintf(w, "runtime error: exception %s not caught%s\n", exc.Class, exc.uncaught)
+		fmt.Fprintf(w, "runtime error: exception %s not caught%s\n", exc.Name(), exc.uncaught)
 		return
 	}
 	fmt.Fprintf(w, "runtime error: %v\n", err)

@@ -6,8 +6,8 @@ import (
 )
 
 // Objects of compiled code (docs/aot_for_abap.md, "Objects"). The generated code declares a struct for each class with
-// its instance attributes as fields; an object reference is a pointer to it. Exception classes have a form of their own
-// (object.go).
+// its instance attributes as fields; an object reference is a pointer to it. How the object of an
+// exception gets to its handler is in object.go.
 
 // ObjectOf is a reference to an object whose attributes are T, nil for the initial reference.
 type ObjectOf[T any] struct{ P *T }

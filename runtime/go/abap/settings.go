@@ -87,8 +87,8 @@ type Session struct {
 	Sy      Sy
 	// List is the basic list of the program, which WRITE writes in every procedure; nil in a program without one.
 	List *List
-	// handlers has a frame per running TRY, innermost last: the classes of its CATCH clauses (see Try).
-	handlers [][][]string
+	// handlers has a frame per running TRY, innermost last (see Try).
+	handlers []frame
 	// loops are the LOOPs over tables of compiled code that run, innermost last (see StartLoop).
 	loops []*TabLoop
 	// datasets are the files the session has open, by physical name (see OpenDataset).

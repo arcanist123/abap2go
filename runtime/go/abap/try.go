@@ -3,30 +3,44 @@ package abap
 // TRY ... CATCH ... CLEANUP ... ENDTRY, and the statements whose exception leaves a value in their target.
 //
 // An exception is a panic with an *Exception. Each TRY that is running has a frame on the session's handler stack:
-// the classes of its CATCH clauses. Whether anything handles an exception is decided before any CLEANUP runs, as
+// its CATCH clauses. Whether anything handles an exception is decided before any CLEANUP runs, as
 // ABAP decides it where the exception is raised: an exception no frame catches ends the program without running a
 // CLEANUP block, and one that is caught further out runs the CLEANUP blocks of the TRYs it leaves, innermost first,
 // before its CATCH block. A runtime error (*RuntimeError) is never caught and runs no CLEANUP.
 
+// Catch is a CATCH clause. The generated code creates those of a TRY once.
+type Catch struct {
+	// Into tells whether the clause takes the object of the exception, CATCH ... INTO.
+	Into bool
+	// Classes are the exception classes it catches: the classes named and all their subclasses, by their keys: the
+	// name of a global class, upper case, and <object>=<name> for a local one.
+	Classes []string
+}
+
+// frame is a TRY that is running.
+type frame struct {
+	catches []Catch
+	// seen tells whether its CLEANUP block takes the object of the exception, CLEANUP INTO.
+	seen bool
+}
 
 // Retry is the jump a CATCH block returns for RETRY: the TRY block runs again.
 const Retry = "retry"
 
 // Try runs one TRY control structure and returns the jump that left it ("" when it ended normally).
 //
-// body is the TRY block. catches holds, per CATCH clause in order, the exception classes it catches: the classes
-// named and all their subclasses, upper case. handler runs CATCH clause k with the exception x; cleanup is the
-// CLEANUP block, nil without one. body and handler return "" to go on after ENDTRY, Retry (handler only) to run the
-// TRY block again, or a jump of the generated code (EXIT, CONTINUE or CHECK of a loop outside the TRY), which Try
-// returns.
+// body is the TRY block. catches holds the CATCH clauses in order. handler runs CATCH clause k with the exception x;
+// cleanup is the CLEANUP block, nil without one, and seen tells whether it takes the object of the exception. body and
+// handler return "" to go on after ENDTRY, Retry (handler only) to run the TRY block again, or a jump of the generated
+// code (EXIT, CONTINUE or CHECK of a loop outside the TRY), which Try returns.
 //
 // sy-index is set back to its value at the start of the TRY block before a CATCH or CLEANUP block runs, and when
 // RETRY runs it again: an exception or a RETRY that leaves a loop sets it back as the end of the loop does, and only
 // loops change it.
-func (s *Session) Try(body func() string, catches [][]string, handler func(k int, x *Exception) string, cleanup func()) string {
+func (s *Session) Try(body func() string, catches []Catch, handler func(k int, x *Exception) string, cleanup func(x *Exception), seen bool) string {
 	index := s.Sy.Index
 	for {
-		k, x, jump := s.tryBlock(body, catches, cleanup)
+		k, x, jump := s.tryBlock(body, catches, cleanup, seen)
 		if k < 0 {
 			return jump
 		}
@@ -38,11 +52,11 @@ func (s *Session) Try(body func() string, catches [][]string, handler func(k int
 }
 
 // tryBlock runs the TRY block: k is the CATCH clause that caught the exception x, -1 if none was raised.
-func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func()) (k int, x *Exception, jump string) {
+func (s *Session) tryBlock(body func() string, catches []Catch, cleanup func(x *Exception), seen bool) (k int, x *Exception, jump string) {
 	index := s.Sy.Index
 	depth := len(s.handlers)
 	loops := len(s.loops)
-	s.handlers = append(s.handlers, catches)
+	s.handlers = append(s.handlers, frame{catches, seen})
 	defer func() {
 		s.handlers = s.handlers[:depth]
 		r := recover()
@@ -61,18 +75,19 @@ func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func(
 		// the LOOPs the exception left end
 		s.endLoops(loops, false)
 		if k < 0 {
-			s.cleanup(cleanup)
+			if cleanup != nil {
+				if seen && e.Object == nil {
+					// the object that the CLEANUP block creates is the one that the handler gets
+					own := *e
+					own.own = true
+					e = &own
+				}
+				s.closed(func() { cleanup(e) }, " in a CLEANUP block")
+			}
 			panic(e)
 		}
 	}()
 	return -1, nil, body()
-}
-
-// cleanup runs a CLEANUP block, if there is one.
-func (s *Session) cleanup(cleanup func()) {
-	if cleanup != nil {
-		s.closed(cleanup, " in a CLEANUP block")
-	}
 }
 
 // Construct runs a class constructor. As no user of a class knows whether it is the first one, no TRY around the use
@@ -103,18 +118,34 @@ func (s *Session) closed(block func(), where string) {
 
 // handled tells whether a running TRY catches class.
 func (s *Session) handled(class string) bool {
-	for _, catches := range s.handlers {
-		if catching(catches, class) >= 0 {
+	for _, f := range s.handlers {
+		if catching(f.catches, class) >= 0 {
 			return true
 		}
 	}
 	return false
 }
 
+// Wanted tells whether RAISE EXCEPTION TYPE creates the object of the exception class: per the ABAP keyword documentation
+// (abapraise_exception_class), only where the CATCH clause that catches it or a CLEANUP on the way there takes it into a
+// reference, or where nothing catches it.
+func (s *Session) Wanted(class string) bool {
+	for i := len(s.handlers) - 1; i >= 0; i-- {
+		f := s.handlers[i]
+		if k := catching(f.catches, class); k >= 0 {
+			return f.catches[k].Into
+		}
+		if f.seen {
+			return true
+		}
+	}
+	return true
+}
+
 // catching is the first CATCH clause that catches class, -1 if none does.
-func catching(catches [][]string, class string) int {
-	for k, classes := range catches {
-		for _, c := range classes {
+func catching(catches []Catch, class string) int {
+	for k := range catches {
+		for _, c := range catches[k].Classes {
 			if c == class {
 				return k
 			}

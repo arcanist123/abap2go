@@ -1,39 +1,38 @@
 package abap
 
-// The instances of exception classes: RAISE EXCEPTION, CATCH ... INTO and the attributes read through a reference
-// (docs/bootstrap_subset.md, "The exception class"). Generated code declares a struct for each exception class it
-// raises or catches into a reference, with the class's instance attributes as fields; an object reference is a
-// pointer to it, nil for the initial reference.
+// The objects of exceptions. An exception class is a class as every other one (objectref.go); what is special is how its
+// objects travel: with the panic, and for an exception that the runtime raises only once CATCH ... INTO asks for one.
 
-// Raise is RAISE EXCEPTION of the instance object of the exception class, upper case.
+// Raise is RAISE EXCEPTION of the object, an ObjectOf, of the exception class with that key; nil where no object is wanted
+// (Session.Wanted).
 func Raise(class string, object any) {
 	panic(&Exception{Class: class, Object: object})
 }
 
-// Caught is the instance of the exception class that x holds, for CATCH ... INTO a reference to that class. An
-// exception the runtime raised has none yet: then a new one, made by create, with its attributes initial.
-func Caught[T any](x *Exception, create func() *T) *T {
-	if o, ok := x.Object.(*T); ok {
-		return o
+// Raised is r for RAISE EXCEPTION r: the initial reference ends the program.
+func (r ObjectOf[T]) Raised() ObjectOf[T] {
+	if r.P == nil {
+		panic(errNothingRaised)
 	}
-	return create()
+	return r
 }
 
-// Attribute is the value of the attribute name (upper case) that the runtime gave the exception x, for the instance
-// CATCH ... INTO creates; initial where it gave none.
+var errNothingRaised = &RuntimeError{Name: "OBJECTS_OBJREF_NOT_ASSIGNED", Text: "RAISE EXCEPTION with the initial reference"}
+
+// Keep is the object, a new one for the exception x that the runtime raised, which x keeps on its way from a CLEANUP INTO
+// to its handler.
+func (x *Exception) Keep(object any) any {
+	if x.own {
+		x.Object = object
+	}
+	return object
+}
+
+// Attribute is the value of the attribute name (upper case) that the runtime gave the exception x, for its new object;
+// initial where it gave none.
 func Attribute[T any](x *Exception, name string, initial T) T {
 	if v, ok := x.Attributes[name].(T); ok {
 		return v
 	}
 	return initial
-}
-
-// Deref is the object a reference points to, for an attribute read through it. The initial reference ends the
-// program: per the ABAP keyword documentation, an attribute accessed through the null reference raises the
-// uncatchable OBJECTS_OBJREF_NOT_ASSIGNED.
-func Deref[T any](ref *T) *T {
-	if ref == nil {
-		panic(&RuntimeError{Name: "OBJECTS_OBJREF_NOT_ASSIGNED", Text: "an attribute is accessed through the initial reference"})
-	}
-	return ref
 }

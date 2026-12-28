@@ -135,13 +135,11 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_enum_constant.
     TYPES ty_enum_constants TYPE STANDARD TABLE OF ty_enum_constant WITH EMPTY KEY.
 
-    "! An interface: key as the methods name it, node its structure Interface, file the row of its source. compiled:
-    "! references to it are compiled, as no exception class has it.
+    "! An interface: key as the methods name it, node its structure Interface, file the row of its source.
     TYPES BEGIN OF ty_interface.
       TYPES key TYPE string.
       TYPES node TYPE i.
       TYPES file TYPE i.
-      TYPES compiled TYPE abap_bool.
     TYPES END OF ty_interface.
     TYPES ty_interfaces TYPE STANDARD TABLE OF ty_interface WITH EMPTY KEY.
 
@@ -153,6 +151,14 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES node TYPE i.
     TYPES END OF ty_implementation.
     TYPES ty_implementations TYPE STANDARD TABLE OF ty_implementation WITH EMPTY KEY.
+
+    "! A class: key and super, its superclass, as the methods name them; exception: it is CX_ROOT or a subclass of it.
+    TYPES BEGIN OF ty_class_super.
+      TYPES key TYPE string.
+      TYPES super TYPE string.
+      TYPES exception TYPE abap_bool.
+    TYPES END OF ty_class_super.
+    TYPES ty_class_supers TYPE STANDARD TABLE OF ty_class_super WITH EMPTY KEY.
 
     "! ALIASES name FOR target in the class or interface owner, both upper case; node the statement.
     TYPES BEGIN OF ty_alias.
@@ -172,7 +178,7 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_interface_attributes TYPE STANDARD TABLE OF ty_interface_attribute WITH EMPTY KEY.
 
     "! The dump. references.tsv has no table of its own: it is the column definition of the tokens. The tables from
-    "! interfaces on are no files: the lowering fills them (ZABAP2G_LOWER=>INTERFACES).
+    "! interfaces on are no files: the lowering fills them (ZABAP2G_LOWER=>INTERFACES and CLASS_SUPERS).
     TYPES BEGIN OF ty_dump.
       TYPES objects TYPE ty_objects.
       TYPES attributes TYPE ty_attributes.
@@ -186,6 +192,7 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES secondary_keys TYPE ty_secondary_keys.
       TYPES enum_constants TYPE ty_enum_constants.
       TYPES interfaces TYPE ty_interfaces.
+      TYPES class_supers TYPE ty_class_supers.
       TYPES implementations TYPE ty_implementations.
       TYPES aliases TYPE ty_aliases.
       TYPES interface_attributes TYPE ty_interface_attributes.

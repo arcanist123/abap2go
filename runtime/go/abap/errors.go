@@ -1,23 +1,30 @@
 package abap
 
+import "strings"
+
 // Exception is a class-based exception raised by a statement, such as CX_SY_CONVERSION_OVERFLOW, or by RAISE
 // EXCEPTION (Raise). Generated code panics with it; a TRY that catches the class recovers it (Session.Try), otherwise
 // the program ends with a runtime error.
 type Exception struct {
-	// Class is the exception class name, upper case.
+	// Class is the key of the exception class: its name, upper case, for a local class <object>=<name>.
 	Class string
-	// Object is the instance of the exception class, a pointer to the struct generated code declares for the class;
-	// nil for an exception the runtime raises, whose instance CATCH ... INTO creates (Caught).
+	// Object is the object of the exception, an ObjectOf; nil for an exception the runtime raises, whose object
+	// CATCH ... INTO and CLEANUP INTO create, and for one that nothing takes into a reference (Session.Wanted).
 	Object any
 	// Attributes are the values of instance attributes, by upper-case name, of an exception the runtime raises, such
-	// as OFFSET, LENGTH and SIZE of CX_SY_RANGE_OUT_OF_BOUNDS; the instance CATCH ... INTO creates takes them.
+	// as OFFSET, LENGTH and SIZE of CX_SY_RANGE_OUT_OF_BOUNDS; the object that is created takes them.
 	Attributes map[string]any
 	// uncaught is where the exception was raised that nothing catches any more, as it left a CLEANUP block or a class
 	// constructor; "" for any other.
 	uncaught string
+	// own is set for a copy made for this one raise, as those of the runtime are shared: it can keep its object.
+	own bool
 }
 
-func (e *Exception) Error() string { return e.Class }
+func (e *Exception) Error() string { return e.Name() }
+
+// Name is the name of the exception class, without the object of a local one.
+func (e *Exception) Name() string { return e.Class[strings.IndexByte(e.Class, '=')+1:] }
 
 // RuntimeError ends the program and cannot be caught, such as MOVE_NOT_SUPPORTED.
 type RuntimeError struct {
