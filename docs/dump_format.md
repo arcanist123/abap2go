@@ -108,7 +108,7 @@ abaplint's, so they can change with an abaplint release, and the compiler is che
 | `id` | |
 | `name` | as declared, lower case |
 | `token` | the token that declares it, empty for a built-in data object (`sy`, `space`, `abap_true`, ...) |
-| `meta` | abaplint's identifier meta, comma separated: `read_only`, `built-in`, `static`, ... |
+| `meta` | abaplint's identifier meta, comma separated: `read_only`, `built-in`, `static`, ... The parameters of an event have `importing,read_only` (since 2026-12-28), as its handlers take them |
 | `type` | a type id |
 
 Every data object the world declares is listed, constants and parameters included, also those of a method without an implementation, and every built-in data object

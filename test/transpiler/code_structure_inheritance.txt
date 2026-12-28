@@ -1,0 +1,37 @@
+* The ABAP snippets of test/code_structure/inheritance.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** redefined event handler
+CLASS lcl_a DEFINITION.
+  PUBLIC SECTION.
+    EVENTS evt.
+    METHODS fire.
+    METHODS on_evt FOR EVENT evt OF lcl_a.
+    DATA log TYPE string.
+ENDCLASS.
+CLASS lcl_a IMPLEMENTATION.
+  METHOD fire.
+    RAISE EVENT evt.
+  ENDMETHOD.
+  METHOD on_evt.
+    log = log && 'A'.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_b DEFINITION INHERITING FROM lcl_a.
+  PUBLIC SECTION.
+    METHODS on_evt REDEFINITION.
+ENDCLASS.
+CLASS lcl_b IMPLEMENTATION.
+  METHOD on_evt.
+    log = log && 'B'.
+  ENDMETHOD.
+ENDCLASS.
+
+START-OF-SELECTION.
+  DATA obj TYPE REF TO lcl_a.
+  obj = NEW lcl_b( ).
+  SET HANDLER obj->on_evt FOR obj.
+  obj->fire( ).
+  ASSERT obj->log = 'B'.
