@@ -9149,12 +9149,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |\to := { go }.Raised()|.
       APPEND line TO lines.
       line = |\tsession.Raise(exceptionKeys[o.P.class-1], o, { resumable })|.
+      IF statement-options = ` shortdump`.
+        line = |\tabap.Shortdump(exceptionKeys[o.P.class-1], o)|.
+      ENDIF.
       APPEND line TO lines.
       line = `}`.
       APPEND line TO lines.
       RETURN.
     ENDIF.
     READ TABLE ir-object_classes INTO class INDEX statement-class.
+    IF statement-options = ` shortdump`.
+      line = |abap.Shortdump("{ class-key }", { go })|.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
     IF find( val = statement-options sub = ` held` ) >= 0.
       line = |if { go }.P != nil \{|.
       APPEND line TO lines.
