@@ -734,7 +734,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! RETURNING parameter, 0 for none. body: the list of its statements; finish: the list that passes the values of
     "! the parameters passed by value back where no exception leaves it, 0 for none. object: of
     "! an instance method, the row of the references of its class, the type of me; 0 for a static method. A
-    "! subroutine of the report is a method without a class. constructed: its class or a superclass has a class
+    "! subroutine is a method without a class, program the object of its program. constructed: its class or a superclass has a class
     "! constructor, which the method runs first and before it copies its parameters. class is the one that implements the
     "! method, declared the one that declares it with its parameters: a redefinition has those of its superclass.
     "! abstract: it has no body. private: no subclass knows it. missing: a method of an interface that the class does not
@@ -747,6 +747,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
+      TYPES program TYPE i.
       TYPES object TYPE i.
       TYPES parameters TYPE i.
       TYPES preferred TYPE string.
@@ -813,7 +814,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A class with static attributes that the program uses: name upper case; key as the methods name it; node its
     "! ClassDefinition in the dump, file the row of its source. constructor: the row of the class_constructors that using
-    "! the class runs, -1 for none, 0 as long as it is not known.
+    "! the class runs, -1 for none, 0 as long as it is not known. The data objects of a program whose subroutines another one
+    "! calls are held in the same way: key PROGRAM and its name, node the root of its source.
     TYPES BEGIN OF ty_class_data.
       TYPES name TYPE string.
       TYPES key TYPE string.
