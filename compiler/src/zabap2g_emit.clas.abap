@@ -1449,12 +1449,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 id        TYPE i
       RETURNING VALUE(go) TYPE string.
 
-    "! One actual parameter of a call of method, the source at row id, as its parameter formal takes it.
+    "! One actual parameter of a call of method, the source at row id, as its parameter formal takes it. With object the
+    "! method is called with one, which is checked before the parameter is: the variable illegal takes the result.
     CLASS-METHODS passed
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 method    TYPE zabap2g_ir=>ty_method
                 formal    TYPE zabap2g_ir=>ty_argument
                 id        TYPE i
+                object    TYPE abap_bool
+      EXPORTING refusable TYPE abap_bool
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -1495,7 +1498,13 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       EXPORTING head      TYPE string
                 arguments TYPE string.
 
-    "! The functions d<n>_<method>, n its row of the dispatches, which call the method that the class of the object has.
+    "! The names of the class and of the method as two arguments in Go, as the attributes CLASSNAME and METHODNAME have them.
+    CLASS-METHODS method_names
+      IMPORTING entry     TYPE zabap2g_ir=>ty_method
+      RETURNING VALUE(go) TYPE string.
+
+    "! The functions d<n>_<method>, n its row of the dispatches, which call the method that the class of the object has, and
+    "! for one that writes a parameter c<n>_<method>, which tells the class that has the method.
     CLASS-METHODS dispatches
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
       CHANGING  lines TYPE ty_strings.
@@ -11743,6 +11752,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA type TYPE string.
     DATA line TYPE string.
     DATA by_place TYPE abap_bool.
+    DATA called TYPE zabap2g_ir=>ty_method.
+    DATA with_object TYPE abap_bool.
+    DATA refusable TYPE abap_bool.
+    DATA illegal TYPE abap_bool.
 
     saved = state.
     " the actual parameters evaluated before the call, in the order written
@@ -11787,16 +11800,34 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-methods INTO entry INDEX source-method.
     go = method_name( method = source-method entry = entry ).
+    with_object = abap_false.
+    IF source-receiver <> 0 AND entry-object <> 0.
+      with_object = abap_true.
+    ENDIF.
     IF source-dispatch <> 0.
       go = dispatch_name( ir = ir dispatch = source-dispatch ).
+      " a static method of an interface: where classes differ, the dispatch takes the object
+      READ TABLE ir-dispatches INTO dispatch INDEX source-dispatch.
+      IF dispatch-only = 0 AND source-receiver <> 0.
+        with_object = abap_true.
+      ENDIF.
     ENDIF.
+    called = entry.
+    IF source-dispatch <> 0 AND dispatch-only <> 0.
+      READ TABLE ir-methods INTO called INDEX dispatch-only.
+    ENDIF.
+    illegal = abap_false.
     go = |{ go }(session|.
     next = source-arguments.
     next_formal = entry-parameters.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO argument INDEX next.
       READ TABLE ir-arguments INTO formal INDEX next_formal.
-      value = passed( EXPORTING ir = ir method = entry formal = formal id = argument-source CHANGING state = state ).
+      passed( EXPORTING ir = ir method = called formal = formal id = argument-source object = with_object
+              IMPORTING refusable = refusable CHANGING state = state RECEIVING go = value ).
+      IF refusable = abap_true.
+        illegal = abap_true.
+      ENDIF.
       IF formal-checked = abap_true.
         value = with_row( EXPORTING ir = ir formal = formal id = argument-source value = value
                           CHANGING state = state ).
@@ -11826,14 +11857,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     " the object behind the actual parameters, as ABAP reads and checks the reference last; a static method takes none, but
     " its reference is checked
-    IF source-dispatch <> 0 AND entry-object = 0.
-      " a static method of an interface: where classes differ, the dispatch takes the object
-      READ TABLE ir-dispatches INTO dispatch INDEX source-dispatch.
-      IF dispatch-only = 0.
-        entry-object = 1.
-      ENDIF.
-    ENDIF.
-    IF source-receiver <> 0 AND entry-object = 0.
+    IF source-receiver <> 0 AND with_object = abap_false.
       value = operand_at( EXPORTING ir = ir id = source-receiver CHANGING state = state ).
       line = |_ = { value }.Receiver()|.
       APPEND line TO before.
@@ -11842,6 +11866,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       value = operand_at( EXPORTING ir = ir id = source-receiver CHANGING state = state ).
       IF object-name <> `%me`.
         value = |{ value }.Receiver()|.
+      ENDIF.
+      IF illegal = abap_true.
+        line = `illegal := false`.
+        APPEND line TO before.
+        IF source-dispatch <> 0 AND dispatch-only = 0.
+          line = dispatch_name( ir = ir dispatch = source-dispatch ).
+          value = |abap.AcceptOf({ value }, &illegal, c{ line+1 }, "{ entry-name }")|.
+        ELSE.
+          value = |abap.Accept({ value }, &illegal, { method_names( called ) })|.
+        ENDIF.
       ENDIF.
       go = |{ go }, { value }|.
     ENDIF.
@@ -11895,7 +11929,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA parameter TYPE zabap2g_ir=>ty_source.
     DATA type TYPE string.
     DATA function TYPE string.
+    DATA before TYPE string.
 
+    refusable = abap_false.
     READ TABLE ir-sources INTO source INDEX id.
     READ TABLE ir-sources INTO parameter INDEX formal-source.
     type = go_type( parameter ).
@@ -11927,10 +11963,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       go = go_name( source ).
     ENDIF.
-    IF source-write = abap_true AND method-class IS NOT INITIAL.
-      function = `.PassedD("`.
+    IF source-write = abap_true AND method-class IS NOT INITIAL AND object = abap_true.
+      before = go.
+      go = replace( val = go sub = `.DW("` with = `.PassedToD(&illegal, "` ).
+      go = replace( val = go sub = `.W("` with = `.PassedTo(&illegal, "` ).
+      IF go <> before.
+        refusable = abap_true.
+      ENDIF.
+    ELSEIF source-write = abap_true AND method-class IS NOT INITIAL.
+      function = |.PassedD({ method_names( method ) }, "|.
       go = replace( val = go sub = `.DW("` with = function ).
-      function = `.Passed("`.
+      function = |.Passed({ method_names( method ) }, "|.
       go = replace( val = go sub = `.W("` with = function ).
     ENDIF.
     go = |&{ go }|.
@@ -12029,7 +12072,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
     go = |d{ go+1 }|.
   ENDMETHOD.
 
+  METHOD method_names.
+    DATA class TYPE string.
+
+    " a local class without its object
+    class = substring_after( val = |={ entry-class }| sub = `=` occ = -1 ).
+    go = |"{ class }", "{ entry-name }"|.
+  ENDMETHOD.
+
   METHOD dispatches.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
+    DATA writes TYPE abap_bool.
+    DATA refused TYPE ty_strings.
+    DATA owners TYPE ty_strings.
+    DATA quoted TYPE string.
     DATA dispatch TYPE zabap2g_ir=>ty_dispatch.
     DATA target TYPE zabap2g_ir=>ty_dispatch_target.
     DATA entry TYPE zabap2g_ir=>ty_method.
@@ -12072,6 +12129,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
       " one case for each method, with the classes that have it
       CLEAR cases.
+      CLEAR refused.
+      CLEAR owners.
       CLEAR done.
       LOOP AT ir-dispatch_targets INTO target WHERE dispatch = number.
         method = target-method.
@@ -12081,9 +12140,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         APPEND method TO done.
         READ TABLE ir-methods INTO implementation INDEX method.
-        IF implementation-abstract = abap_true.
-          CONTINUE.
-        ENDIF.
         classes = ``.
         LOOP AT ir-dispatch_targets INTO target WHERE dispatch = number AND method = method.
           IF classes IS NOT INITIAL.
@@ -12092,7 +12148,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
           classes = |{ classes }{ target-class }|.
         ENDLOOP.
         line = |\tcase { classes }:|.
+        IF implementation-abstract = abap_true.
+          " called while the constructor of its class runs
+          IF method <> dispatch-method.
+            APPEND line TO refused.
+            line = |\t\tpanic(abap.IllegalMethod({ method_names( implementation ) }))|.
+            APPEND line TO refused.
+          ENDIF.
+          CONTINUE.
+        ENDIF.
         APPEND line TO cases.
+        APPEND line TO owners.
+        quoted = method_names( implementation ).
+        quoted = substring_before( val = quoted sub = `,` ).
+        line = |\t\treturn { quoted }|.
+        APPEND line TO owners.
         name = method_name( method = method entry = implementation ).
         IF entry-returning <> 0.
           line = |\t\treturn { name }({ arguments })|.
@@ -12104,15 +12174,49 @@ CLASS zabap2g_emit IMPLEMENTATION.
           APPEND line TO cases.
         ENDIF.
       ENDLOOP.
-      IF lines( cases ) > 0.
+      IF lines( cases ) > 0 OR lines( refused ) > 0.
         line = |\tswitch v__me.P.class \{|.
         APPEND line TO lines.
         add_lines( EXPORTING more = cases prefix = `` CHANGING lines = lines ).
+        add_lines( EXPORTING more = refused prefix = `` CHANGING lines = lines ).
         line = |\t\}|.
         APPEND line TO lines.
       ENDIF.
       " an abstract method, called while the constructor of its class runs
-      line = |\tpanic(abap.ErrIllegalMethod)|.
+      quoted = method_names( entry ).
+      line = |\tpanic(abap.IllegalMethod({ quoted }))|.
+      APPEND line TO lines.
+      line = `}`.
+      APPEND line TO lines.
+      " an actual parameter that cannot be written is refused with the name of the class
+      writes = abap_false.
+      next = entry-parameters.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        IF argument-written = abap_true AND argument-direct = abap_false.
+          writes = abap_true.
+        ENDIF.
+        next = argument-next.
+      ENDWHILE.
+      IF writes = abap_false.
+        CONTINUE.
+      ENDIF.
+      name = dispatch_name( ir = ir dispatch = number ).
+      line = ``.
+      APPEND line TO lines.
+      line = |// c{ name+1 } is the class that has the method { entry-name } for the object.|.
+      APPEND line TO lines.
+      line = |func c{ name+1 }(object r{ entry-object }) string \{|.
+      APPEND line TO lines.
+      IF lines( owners ) > 0.
+        line = |\tswitch object.P.class \{|.
+        APPEND line TO lines.
+        add_lines( EXPORTING more = owners prefix = `` CHANGING lines = lines ).
+        line = |\t\}|.
+        APPEND line TO lines.
+      ENDIF.
+      quoted = substring_before( val = quoted sub = `,` ).
+      line = |\treturn { quoted }|.
       APPEND line TO lines.
       line = `}`.
       APPEND line TO lines.
@@ -12550,7 +12654,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
         line = |{ head } \{|.
         APPEND line TO lines.
-        line = |\tpanic(abap.ErrIllegalMethod)|.
+        line = |\tpanic(abap.IllegalMethod({ method_names( entry ) }))|.
         APPEND line TO lines.
         line = `}`.
         APPEND line TO lines.

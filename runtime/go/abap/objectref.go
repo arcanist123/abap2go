@@ -22,6 +22,12 @@ const CxDynCallIllegalMethod = "CX_SY_DYN_CALL_ILLEGAL_METHOD"
 // ErrIllegalMethod is raised by a call that finds no implementation for the class of the object.
 var ErrIllegalMethod = &Exception{Class: CxDynCallIllegalMethod}
 
+// IllegalMethod is ErrIllegalMethod with the names of the method and of the class that leaves it without an implementation.
+func IllegalMethod(class, method string) *Exception {
+	return &Exception{Class: CxDynCallIllegalMethod, Attributes: map[string]any{
+		"CLASSNAME": FromUTF8(class), "METHODNAME": FromUTF8(method)}}
+}
+
 var (
 	errRefIsInitial = &Exception{Class: CxRefIsInitial}
 	// per the ABAP keyword documentation (abenobject_component_selector), an attribute accessed through the null
@@ -50,7 +56,10 @@ func (r ObjectOf[T]) D() *T {
 func (r ObjectOf[T]) DW(string) *T { return r.D() }
 
 // PassedD is D for an attribute that a method it is passed to writes.
-func (r ObjectOf[T]) PassedD(string) *T { return r.D() }
+func (r ObjectOf[T]) PassedD(_, _, _ string) *T { return r.D() }
+
+// PassedToD is PassedD where the method is called with an object: nothing of an object is locked.
+func (r ObjectOf[T]) PassedToD(*bool, string) *T { return r.D() }
 
 // Receiver is r for the call of an instance method with it: CX_SY_REF_IS_INITIAL for the initial reference.
 func (r ObjectOf[T]) Receiver() ObjectOf[T] {

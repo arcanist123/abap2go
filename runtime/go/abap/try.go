@@ -266,7 +266,8 @@ func (s *Session) search(e *Exception) {
 		f := s.handlers[i]
 		if calls != nil {
 			if !calls.leave(e, f.skip) {
-				now = &Exception{Class: CxNoHandler, Previous: e, own: true, route: way}
+				now = &Exception{Class: CxNoHandler, Previous: e, own: true, route: way,
+					Attributes: map[string]any{"CLASSNAME": FromUTF8(e.Name())}}
 				way.second, way.border = now, i
 				calls = nil // of a class that every procedure declares
 			}

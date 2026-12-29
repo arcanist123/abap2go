@@ -12,7 +12,7 @@ type Exception struct {
 	// CATCH ... INTO and CLEANUP INTO create, and for one that nothing takes into a reference (Session.Wanted).
 	Object any
 	// Attributes are the values of instance attributes, by upper-case name, of an exception the runtime raises, such
-	// as OFFSET, LENGTH and SIZE of CX_SY_RANGE_OUT_OF_BOUNDS; the object that is created takes them.
+	// as OFFSET, LENGTH and SIZE of CX_SY_RANGE_OUT_OF_BOUNDS or CLASSNAME of CX_SY_NO_HANDLER; the object that is created takes them.
 	Attributes map[string]any
 	// uncaught is where the exception was raised that nothing catches any more, as it left a CLEANUP block or a class
 	// constructor; "" for any other.

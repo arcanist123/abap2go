@@ -336,3 +336,41 @@ START-OF-SELECTION.
   DATA lo TYPE REF TO lif.
   CREATE OBJECT lo TYPE lcl.
   ASSERT lo->field = 0.
+
+*** optional interface methods, DEFAULT IGNORE and DEFAULT FAIL
+DATA zout TYPE string.
+INTERFACE lif.
+  METHODS count DEFAULT IGNORE RETURNING VALUE(r) TYPE i.
+  METHODS fill DEFAULT IGNORE EXPORTING VALUE(ev_value) TYPE i ev_ref TYPE i.
+  CLASS-METHODS must DEFAULT FAIL.
+  METHODS own.
+ENDINTERFACE.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD lif~own.
+    zout = |{ zout }\nown|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO lif.
+  DATA lx TYPE REF TO cx_sy_dyn_call_illegal_method.
+  DATA v TYPE i VALUE 5.
+  DATA a TYPE i VALUE 7.
+  DATA b TYPE i VALUE 7.
+  CREATE OBJECT lo TYPE lcl.
+  lo->own( ).
+  v = lo->count( ).
+  zout = |{ zout }\n{ v }|.
+  lo->fill( IMPORTING ev_value = a ev_ref = b ).
+  zout = |{ zout }\n{ a }|.
+  zout = |{ zout }\n{ b }|.
+  TRY.
+      lcl=>lif~must( ).
+      zout = |{ zout }\nno exception|.
+    CATCH cx_sy_dyn_call_illegal_method INTO lx.
+      zout = |{ zout }\n{ lx->methodname }|.
+  ENDTRY.
+ASSERT zout = |\nown\n0\n0\n7\nLIF~MUST|.
