@@ -668,7 +668,8 @@ from the program.
     error**. Code written to tolerate a missing class (abapGit's `CALL METHOD ('CL_…')=>…` inside a TRY, so one
     source runs on several releases) is not supported: an AOT build targets one system, so whether the class exists
     is a fixed fact, and such code is hard to maintain and does not need speed. Supporting it would trade the loud
-    detection of an incomplete package set for a silent `CATCH` fallback.
+    detection of an incomplete package set for a silent `CATCH` fallback. One exception (2026-12-29): `PERFORM … IF FOUND`
+    with names known at build time says itself that the subroutine may be missing, so the statement is skipped then.
   - With one root per compilation, `sy-repid` and `sy-cprog` are constants of the root, so names built from them
     (`|\PROGRAM={ sy-repid }\CLASS=lcl|`, `SUBMIT (sy-cprog)`) count as rule 1.
   - *What it costs* is measured under "What the static-name rule costs" below.
@@ -881,6 +882,10 @@ from the program.
      pointer to the embedded `abap.Session`.
      - The list of a report is in `abap.Session`, so a `WRITE` in any procedure continues it. The global data that a
        compiled subroutine names is in the generated struct; all other data of a report stays local to `main`.
+     - The global data of another program whose subroutines are called (`PERFORM … IN PROGRAM`, 2026-12-29) is held like the
+       static attributes of a class: one pointer per program, allocated with the start values at the first access. Only the
+       data its compiled procedures name is in it. Loading a program does nothing else that can be seen, as one with a
+       `LOAD-OF-PROGRAM` block is refused. A call back into the root finds the root's own data.
      - A pointer is nil until the first access, which allocates the statics and sets their start
        values. So a class that a run does not use costs a session 8 bytes. This matters
        because a work area of a wide database table, with hundreds of fields, takes several kilobytes even when initial.

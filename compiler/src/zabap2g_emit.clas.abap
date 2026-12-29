@@ -2556,6 +2556,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = ``.
       APPEND line TO lines.
       line = |// { name } holds the static attributes of { class-name }.|.
+      IF class-key = |PROGRAM { class-name }|.
+        line = |// { name } holds the data objects of the program { class-name } that its procedures name.|.
+      ENDIF.
       APPEND line TO lines.
       line = |type { name } struct \{|.
       APPEND line TO lines.

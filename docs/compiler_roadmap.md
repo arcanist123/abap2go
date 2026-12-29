@@ -48,12 +48,12 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
   exit implicitly (see [aot_for_abap.md](aot_for_abap.md), "Conversion exits: only explicit calls"). The list
   layout already ported stays: one blank between outputs, `/` starts a line, trailing blanks removed
 
-## Where things stand (2026-12-28)
+## Where things stand (2026-12-29)
 
 - **Milestone 3 is being closed** (step 8): subroutines and static methods compile with every kind of completely typed parameter,
-  `STATICS` and `WRITE` in procedures (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3),
+  `STATICS` and `WRITE` in procedures and `PERFORM` into other programs (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3),
   objects with their attributes, methods and constructors, and chained calls (step 4), inheritance, interfaces, casts and type checks (step 5),
-  exceptions (step 6) and events (step 7). What is left is step 2c, `PERFORM` into other programs, and
+  exceptions (step 6) and events (step 7). What is left is
   what step 8 lists.
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
@@ -83,13 +83,13 @@ In scope:
 - **state**: static attributes, `STATICS` and class constructors belong to the session, never to a Go global
   ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences")
 
-Out of scope: generic types, `CREATE DATA` and `NEW` of data objects, dynamic names and calls (`PERFORM … IF FOUND` with them), `CASTING`, RTTI, references to
+Out of scope: generic types, `CREATE DATA` and `NEW` of data objects, dynamic names and calls (also `PERFORM … IF FOUND` with a name that is not a literal), `CASTING`, RTTI, references to
 reference variables (these are planned as milestone 4); function modules, `LOAD-OF-PROGRAM`, macros, regular expressions, Open SQL,
 ABAP Unit, weak references, shared objects and execution safety.
 
 Steps, each with the runtime before the compiler:
 - [x] 1. the inventory and the plan (2026-12-23)
-- [ ] 2. `FORM` and parameter passing
+- [x] 2. `FORM` and parameter passing (2026-12-29)
   - [x] a. `FORM` without parameters, and the state of the session (the list, `STATICS`) (2026-12-23). Every generated
     procedure takes the program's own session type ([aot_for_abap.md](aot_for_abap.md),
     "Data-dependent differences", item 9), so that signatures change once. The statics of a procedure are behind one
@@ -98,13 +98,16 @@ Steps, each with the runtime before the compiler:
     structure passed by value is copied only where the procedure could change it or see it change; one returned is copied
     once, into its target, as an exception must leave the target unchanged. Subfields after
     `CHANGING` compile with a constant offset and length
-  - [ ] c. `PERFORM … IN PROGRAM` with the program itself or another one (added 2026-12-28). Subroutine and program are written
+  - [x] c. `PERFORM … IN PROGRAM` with the program itself or another one (added 2026-12-28, done 2026-12-29). Subroutine and program are written
     directly or as text literals, nothing else, so the call is as static as one within the program. A program or subroutine that is not in
-    the packages is a build error ([aot_for_abap.md](aot_for_abap.md), "The closed world"). To do:
-    - reachability from the root into other executable programs and subroutine pools; what no call reaches is not compiled.
-      Function pools come with function modules
-    - the global data of each program in the session, like static attributes, and its local classes, types and subroutines
-      kept apart from those of the same name in another program
+    the packages is a build error ([aot_for_abap.md](aot_for_abap.md), "The closed world"); with `IF FOUND`
+    the statement is skipped instead, as the names are known at build time (2026-12-29).
+    - the root reaches into other executable programs and subroutine pools; what no call reaches is not compiled.
+      Function pools come with function modules, and called programs with includes are refused
+    - the global data of each called program is in the session, like static attributes, and its local classes, types and
+      subroutines are apart from those of the same name in another program
+    - the syntax check knows nothing of the other program, so the compiler refuses an actual parameter that has not the type of
+      the formal one, and a literal that is no value of it, where the call could only raise an exception
     - a called program with a `LOAD-OF-PROGRAM` block is refused, as a root with one is: the block would run at the first call,
       though no statement names it. Without the block, loading a program does nothing a program can see
 - [x] 3. static components (2026-12-23)
