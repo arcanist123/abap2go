@@ -56,6 +56,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PRIVATE SECTION.
     TYPES ty_strings TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
+    "! A key row of READ TABLE and itab[ ... ]: its variable, the paths of the references with an object of their own
+    "! (key_objects) and the key components it holds.
+    TYPES BEGIN OF ty_key_row.
+      TYPES source TYPE i.
+      TYPES held TYPE ty_strings.
+      TYPES components TYPE ty_strings.
+    TYPES END OF ty_key_row.
+    TYPES ty_key_rows TYPE STANDARD TABLE OF ty_key_row WITH EMPTY KEY.
+
     TYPES BEGIN OF ty_name.
       TYPES name TYPE string.
     TYPES END OF ty_name.
@@ -1671,18 +1680,22 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 declare TYPE i
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
 
-    "! Objects for the key row of READ TABLE and itab[ ... ], for path (object_path) with an attribute as a key component:
-    "! each reference on the path points at an object of its own, that holds the operand and nothing else. held has the
-    "! paths of the references that have one, whole the other key components so far. ok is false where a reference is a
-    "! key component itself, too, as the key row has one value for both.
+    "! Whether path, a component of a free key as object_path writes it, has a place in a key row next to the components
+    "! that the row holds already. A reference has none where the row holds an object for an attribute behind it, and the
+    "! other way round, as the key row has one value for both.
+    CLASS-METHODS fits_key_row
+      IMPORTING path        TYPE string
+                row         TYPE ty_key_row
+      RETURNING VALUE(fits) TYPE abap_bool.
+
+    "! Objects for a key row of READ TABLE and itab[ ... ], for path (object_path) with an attribute as a key component:
+    "! each reference on the path points at an object of its own, that holds the operand and nothing else. row gets the
+    "! paths of the references that have one and the key component.
     CLASS-METHODS key_objects
-      IMPORTING key      TYPE i
-                path     TYPE string
-                list     TYPE i
-      CHANGING  held     TYPE ty_strings
-                whole    TYPE ty_strings
-                ir       TYPE zabap2g_ir=>ty_ir
-      RETURNING VALUE(ok) TYPE abap_bool.
+      IMPORTING path TYPE string
+                list TYPE i
+      CHANGING  row  TYPE ty_key_row
+                ir   TYPE zabap2g_ir=>ty_ir.
 
     "! A component of READ TABLE as written, comp, a-b, table_line or comp+off(len), split into its path, lower case,
     "! and the offset and length of its subfield, empty where not given.
@@ -18430,6 +18443,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         CONTINUE.
       ENDIF.
+      IF kind = `compare`.
+        object_path( EXPORTING dump = dump type = table-row_type structure = table-row_structure
+                               table = table-row_table
+                     CHANGING path = path ir = ir context = context ).
+      ENDIF.
       component = zabap2g_ir=>key_component( ir = ir table = table_source-table path = path ).
       " a table, or a structure that holds one, is compared by the comparator of its type (row_comparisons) and
       " taken as tables are moved (read_table)
@@ -18828,8 +18846,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD read_row.
     DATA text TYPE string.
-    DATA held TYPE ty_strings.
-    DATA whole TYPE ty_strings.
+    DATA key_rows TYPE ty_key_rows.
+    DATA key_row TYPE ty_key_row.
+    DATA row_number TYPE i.
+    DATA placed TYPE abap_bool.
     DATA called TYPE abap_bool.
     DATA message TYPE string.
     DATA table_row TYPE zabap2g_ir=>ty_table.
@@ -18941,6 +18961,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       declaration-kind = `data`.
       declaration-variable = statement-value.
       zabap2g_ir=>append_statement( EXPORTING list = declare statement = declaration CHANGING ir = ir ).
+      " the components of the row are all in this key row; an attribute behind one of them that is a reference is in a
+      " further one, as is one behind an attribute
+      key_row-source = statement-value.
+      LOOP AT key_names INTO name.
+        split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
+        IF find( val = path sub = `->` ) < 0.
+          APPEND path TO key_row-components.
+        ENDIF.
+      ENDLOOP.
+      APPEND key_row TO key_rows.
       position = 0.
       LOOP AT key_names INTO name.
         position = position + 1.
@@ -18958,17 +18988,46 @@ CLASS zabap2g_lower IMPLEMENTATION.
           context-ahead = ahead.
           RETURN.
         ENDIF.
-        id = path_source( EXPORTING base = statement-value path = path offset = offset length = length
+        row_number = 1.
+        IF find( val = path sub = `->*` ) > 0.
+          row_number = 0.
+          placed = abap_false.
+          LOOP AT key_rows INTO key_row.
+            row_number = row_number + 1.
+            placed = fits_key_row( path = path row = key_row ).
+            IF placed = abap_true.
+              EXIT.
+            ENDIF.
+          ENDLOOP.
+          IF placed = abap_false.
+            CLEAR key_row.
+            count = lines( ir-sources ).
+            new_row-name = |%key{ count }|.
+            key_row-source = zabap2g_ir=>add_source( EXPORTING source = new_row CHANGING ir = ir ).
+            declaration-variable = key_row-source.
+            zabap2g_ir=>append_statement( EXPORTING list = declare statement = declaration CHANGING ir = ir ).
+            APPEND key_row TO key_rows.
+            row_number = lines( key_rows ).
+          ENDIF.
+          READ TABLE key_row-components WITH KEY table_line = path TRANSPORTING NO FIELDS.
+          count = sy-subrc.
+          key_objects( EXPORTING path = path list = declare CHANGING row = key_row ir = ir ).
+          IF count <> 0 AND ( offset IS NOT INITIAL OR length IS NOT INITIAL ).
+            " the object has no start values, and a subfield is written into the characters there are
+            CLEAR conversion.
+            conversion-kind = `clear`.
+            conversion-variable = path_source( EXPORTING base = key_row-source path = path offset = `` length = ``
+                                               CHANGING ir = ir ).
+            zabap2g_ir=>append_statement( EXPORTING list = declare statement = conversion CHANGING ir = ir ).
+          ENDIF.
+          MODIFY key_rows FROM key_row INDEX row_number.
+        ELSE.
+          READ TABLE key_rows INTO key_row INDEX 1.
+        ENDIF.
+        id = path_source( EXPORTING base = key_row-source path = path offset = offset length = length
                           CHANGING ir = ir ).
         IF id = 0.
           message = |{ text }: the key component { name } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-          context-ahead = ahead.
-          RETURN.
-        ENDIF.
-        IF key_objects( EXPORTING key = statement-value path = path list = declare
-                        CHANGING held = held whole = whole ir = ir ) = abap_false.
-          message = |{ text }: a reference and an attribute of its object in one key are not compiled yet|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           context-ahead = ahead.
           RETURN.
@@ -19015,6 +19074,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
             length = `0`.
           ENDIF.
           kind = |free { path } { offset } { length }|.
+        ENDIF.
+        IF row_number > 1.
+          " in a key row of its own, named by its source
+          kind = |object { key_row-source } { substring( val = kind off = 5 ) }|.
         ENDIF.
         link = statement-arguments.
         zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
@@ -19292,25 +19355,54 @@ CLASS zabap2g_lower IMPLEMENTATION.
     MODIFY ir-statements FROM moved INDEX entry-last.
   ENDMETHOD.
 
+  METHOD fits_key_row.
+    DATA references TYPE ty_strings.
+    DATA reference TYPE string.
+    DATA other TYPE string.
+    DATA position TYPE i.
+    DATA after TYPE i.
+
+    fits = abap_true.
+    " the references on the path against the components of the row
+    position = find( val = path sub = `->*` ).
+    WHILE position > 0.
+      reference = path+0(position).
+      APPEND reference TO references.
+      after = position + 3.
+      position = find( val = path sub = `->*` off = after ).
+    ENDWHILE.
+    LOOP AT row-components INTO other.
+      LOOP AT references INTO reference.
+        IF other = reference OR other = `table_line` OR find( val = reference sub = |{ other }-| ) = 0.
+          fits = abap_false.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+    " the component against the references of the row
+    LOOP AT row-held INTO reference.
+      IF path = reference OR path = `table_line` OR find( val = reference sub = |{ path }-| ) = 0.
+        fits = abap_false.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
   METHOD key_objects.
     DATA position TYPE i.
     DATA after TYPE i.
     DATA reference TYPE string.
-    DATA other TYPE string.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA holder TYPE zabap2g_ir=>ty_source.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
-    ok = abap_true.
     position = find( val = path sub = `->*` ).
     WHILE position > 0.
       reference = path+0(position).
-      READ TABLE held WITH KEY table_line = reference TRANSPORTING NO FIELDS.
+      READ TABLE row-held WITH KEY table_line = reference TRANSPORTING NO FIELDS.
       IF sy-subrc <> 0.
-        APPEND reference TO held.
+        APPEND reference TO row-held.
         CLEAR statement.
         statement-kind = `move`.
-        statement-variable = path_source( EXPORTING base = key path = reference offset = `` length = ``
+        statement-variable = path_source( EXPORTING base = row-source path = reference offset = `` length = ``
                                           CHANGING ir = ir ).
         READ TABLE ir-sources INTO source INDEX statement-variable.
         CLEAR holder.
@@ -19323,15 +19415,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       after = position + 3.
       position = find( val = path sub = `->*` off = after ).
     ENDWHILE.
-    APPEND path TO whole.
-    LOOP AT whole INTO other.
-      LOOP AT held INTO reference.
-        IF other = reference OR other = `table_line` OR find( val = reference sub = |{ other }-| ) = 0
-            AND find( val = reference sub = |{ other }->| ) <> 0.
-          ok = abap_false.
-        ENDIF.
-      ENDLOOP.
-    ENDLOOP.
+    APPEND path TO row-components.
   ENDMETHOD.
 
   METHOD split_component.
@@ -20876,7 +20960,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
     LOOP AT names INTO name.
       split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
-      IF kind = `ascending` OR kind = `descending`.
+      IF kind = `ascending` OR kind = `descending` OR kind = `compare`.
         READ TABLE ir-tables INTO sorted INDEX table.
         object_path( EXPORTING dump = dump type = sorted-row_type structure = sorted-row_structure
                                table = sorted-row_table

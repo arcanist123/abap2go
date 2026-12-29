@@ -854,9 +854,16 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! The components items of a key or of COMPARING as row_comparisons takes them, the attributes of objects behind all
+    "! others: a row that differs in another component may hold an initial reference.
+    CLASS-METHODS attributes_last
+      IMPORTING items          TYPE ty_strings
+      RETURNING VALUE(ordered) TYPE ty_strings.
+
     "! The comparisons of the rows that the Go pointers a and b point at, rows of the table at row table of the tables,
     "! by the components items, each "path" or "path offset length" for a subfield of a flat character-like
-    "! component, in their order: one Go expression of type int for each elementary component, a structured one
+    "! component, with "@row " in front where another Go pointer than b holds the operand, in their order: one Go
+    "! expression of type int for each elementary component, a structured one
     "! compared component by component.
     CLASS-METHODS row_comparisons
       IMPORTING ir           TYPE zabap2g_ir=>ty_ir
@@ -4501,7 +4508,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHILE next <> 0.
         READ TABLE ir-arguments INTO argument INDEX next.
         next = argument-next.
-        IF find( val = argument-kind sub = `free ` ) <> 0.
+        IF find( val = argument-kind sub = `free ` ) <> 0 AND find( val = argument-kind sub = `object ` ) <> 0.
           CONTINUE.
         ENDIF.
         READ TABLE ir-sources INTO a INDEX argument-source.
@@ -6225,6 +6232,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA body TYPE ty_strings.
     DATA free TYPE ty_strings.
     DATA whole TYPE ty_strings.
+    DATA objects TYPE ty_strings.
     DATA keys TYPE ty_strings.
     DATA prefix TYPE ty_strings.
     DATA others TYPE ty_strings.
@@ -6358,6 +6366,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
       position = position + 1.
       item = argument-kind+position.
       CASE kind.
+        WHEN `object`.
+          " an attribute whose operand is in a key row of its own, the variable before the path
+          position = find( val = item sub = ` ` ).
+          name = substring( val = item len = position ).
+          item = |@key{ name }{ substring( val = item off = position ) }|.
+          APPEND item TO free.
+          first = name.
+          READ TABLE objects WITH KEY table_line = name TRANSPORTING NO FIELDS.
+          IF sy-subrc <> 0.
+            APPEND name TO objects.
+            value = operand_at( EXPORTING ir = ir id = first CHANGING state = state ).
+            line = |\tkey{ name } := &{ value }|.
+            APPEND line TO lines.
+          ENDIF.
         WHEN `free`.
           APPEND item TO free.
           IF find( val = item sub = ` ` ) < 0.
@@ -6397,6 +6419,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       " the primary key: WITH TABLE KEY or FROM wa
       call = primary_search( ir = ir table = table-table go = go ).
     ELSE.
+      " BINARY SEARCH compares in the order written
+      IF find( val = statement-options sub = ` binary` ) < 0 OR table_type-kind <> `standard`.
+        free = attributes_last( free ).
+      ENDIF.
       comparisons = row_comparisons( ir = ir table = table-table items = free a = `r` b = `key` ).
       match = match_function( comparisons = comparisons type = type ).
       " the initial part of the primary key that the free key names, each as a whole component
@@ -6570,6 +6596,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           APPEND path TO compared.
         ENDIF.
       ENDIF.
+      compared = attributes_last( compared ).
       comparisons = row_comparisons( ir = ir table = table-table items = compared a = `row` b = `wa` ).
       CLEAR value.
       LOOP AT comparisons INTO item.
@@ -7068,6 +7095,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " a standard table with an empty key of a structured row: no row is deleted
         line = |\tsession.Sy.Subrc = 4|.
       ELSE.
+        compared = attributes_last( compared ).
         comparisons = row_comparisons( ir = ir table = table-table items = compared a = `a` b = `b` ).
         CLEAR value.
         LOOP AT comparisons INTO item.
@@ -7436,6 +7464,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
   ENDMETHOD.
 
+  METHOD attributes_last.
+    DATA item TYPE string.
+
+    LOOP AT items INTO item.
+      IF find( val = item sub = `->*` ) < 0.
+        APPEND item TO ordered.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT items INTO item.
+      IF find( val = item sub = `->*` ) >= 0.
+        APPEND item TO ordered.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
   METHOD row_comparisons.
     DATA parts TYPE ty_strings.
     DATA leaves TYPE zabap2g_ir=>ty_leaves.
@@ -7447,6 +7490,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA x TYPE string.
     DATA y TYPE string.
     DATA go TYPE string.
+    DATA other TYPE string.
     DATA first TYPE i.
     DATA last TYPE i.
 
@@ -7454,6 +7498,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       CLEAR parts.
       SPLIT item AT ` ` INTO TABLE parts.
       READ TABLE parts INTO path INDEX 1.
+      other = b.
+      IF find( val = path sub = `@` ) = 0.
+        other = substring( val = path off = 1 ).
+        DELETE parts INDEX 1.
+        READ TABLE parts INTO path INDEX 1.
+      ENDIF.
       component = zabap2g_ir=>key_component( ir = ir table = table path = path ).
       IF lines( parts ) = 3.
         " a subfield of a flat character-like component: its characters, two bytes each
@@ -7464,7 +7514,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         last = ( first + last ) * 2.
         first = first * 2.
         x = key_access( row = a path = path ).
-        y = key_access( row = b path = path ).
+        y = key_access( row = other path = path ).
         go = |abap.Order({ x }[{ first }:{ last }], { y }[{ first }:{ last }])|.
         APPEND go TO found.
         CONTINUE.
@@ -7487,7 +7537,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           leaf-name = |{ path }-{ leaf-name }|.
         ENDIF.
         x = key_access( row = a path = leaf-name ).
-        y = key_access( row = b path = leaf-name ).
+        y = key_access( row = other path = leaf-name ).
         IF leaf-type = `table`.
           " by the comparator of its type, which structure_comparators writes
           source = leaf_source( ir = ir table = table path = leaf-name ).

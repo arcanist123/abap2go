@@ -1051,7 +1051,8 @@ from the program.
     makes it initial again where an exception leaves the constructor (`abap.DropObject`).
   - *A chained call* keeps the result of each call in a Go variable, which is the object of the next one. An attribute behind a call is
     copied when it is reached.
-  - *`table_line->attr`* in `SORT`, `WHERE` and a free key reads the attribute in the comparison itself.
+  - *`table_line->attr`* in `SORT`, `WHERE`, `COMPARING` and a free key reads the attribute in the comparison itself. A key that names the
+    reference as well has a second key row, as the operand of the attribute needs an object of its own.
   - Go's garbage collector frees objects; the order in which ABAP would is not visible to a program without weak references.
 - **Events (2026-12-28):** per the [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapraise_event.htm),
   `RAISE EVENT` calls the registered handlers one after the other, and the caller goes on behind the last one.
