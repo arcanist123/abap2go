@@ -13155,6 +13155,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     children = zabap2g_cst=>children( dump = dump node = node ).
+    children = without_body( dump = dump children = children ).
     id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `TargetField`
                                whole = abap_true
                      CHANGING ir = ir context = context ).
@@ -14876,14 +14877,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE children INTO child INDEX 3.
     table_node = child.
     describe-kind = `describe_table`.
-    " the table is a FieldSub: a name, or names joined by dashes
+    " the table is a FieldChain: a name, or names joined by dashes
     READ TABLE dump-nodes INTO row INDEX child.
     word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
-    IF is_simple_name( word ) = abap_true.
+    IF is_simple_name( replace( val = word sub = `[]` with = `` ) ) = abap_true.
       describe-variable = variable_of( EXPORTING dump = dump statement = node token = row-first whole = abap_true
                                        CHANGING ir = ir context = context ).
     ELSE.
-      names = zabap2g_cst=>children( dump = dump node = child ).
+      names = chain_parts( dump = dump chain = child ).
       describe-variable = designator( EXPORTING dump = dump statement = node children = names
                                                 field_kind = `SourceField` whole = abap_true
                                       CHANGING ir = ir context = context ).
@@ -20473,6 +20474,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         APPEND row-next_sibling TO children.
       ENDIF.
     ENDIF.
+    children = without_body( dump = dump children = children ).
   ENDMETHOD.
 
   METHOD operand_children.
@@ -20860,7 +20862,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF chain <> 0.
         children = chain_parts( dump = dump chain = chain ).
-        children = without_body( dump = dump children = children ).
         id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
                                    whole = abap_true
                          CHANGING ir = ir context = context ).
@@ -28091,6 +28092,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
       ELSE.
         children = zabap2g_cst=>children( dump = dump node = node ).
+        children = without_body( dump = dump children = children ).
         field_kind = `TargetField`.
       ENDIF.
     ELSE.

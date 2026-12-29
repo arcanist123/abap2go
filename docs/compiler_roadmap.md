@@ -164,7 +164,7 @@ Steps, each with the runtime before the compiler:
       nothing is written through it
     - [x] `IS SUPPLIED` of a `RETURNING` parameter, true where the call uses the result, and of a table parameter written `t[]`
       (2026-12-29)
-    - [ ] a table written `t[]` as an actual parameter (found 2026-12-29)
+    - [x] a table written `t[]` as an actual parameter and at every other position of an operand (2026-12-29)
     - [ ] `RETURN` with an expression
     - [ ] `RAISE SHORTDUMP`. `THROW SHORTDUMP` waits for abaplint
       ([arcanist123/abaplint#577](https://github.com/arcanist123/abaplint/issues/577))

@@ -1,5 +1,5 @@
 * The ABAP snippets of test/statements/loop.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
-* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* commit 1fca6e53a039, the one of LOOP AT <fs1> ASSIGNING <fs2> of a5348d9), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
 * LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
 * test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
 
@@ -767,3 +767,29 @@ START-OF-SELECTION.
   zout = |{ zout }\n{ sy-subrc }|.
   zout = |{ zout }\n{ ls-id }|.
 ASSERT zout = |\n2\n0\n2\n0\n1|.
+
+*** LOOP AT <fs1> ASSIGNING <fs2>
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_tabtab,
+    index TYPE i,
+    str_tab TYPE TABLE OF string,
+  END OF ty_tabtab.
+DATA tabtab TYPE ty_tabtab.
+DATA foo TYPE TABLE OF ty_tabtab.
+tabtab-index = 1.
+APPEND 'foo' TO tabtab-str_tab.
+APPEND 'bar' TO tabtab-str_tab.
+APPEND tabtab TO foo.
+tabtab-index = 3.
+CLEAR tabtab-str_tab[].
+APPEND 'meh' TO tabtab-str_tab.
+APPEND tabtab TO foo.
+FIELD-SYMBOLS <foo> TYPE ty_tabtab.
+FIELD-SYMBOLS <bar> TYPE string.
+LOOP AT foo ASSIGNING <foo>.
+  LOOP AT <foo>-str_tab ASSIGNING <bar>.
+    zout = |{ zout }{ <bar> }|.
+  ENDLOOP.
+ENDLOOP.
+ASSERT zout = `foobarmeh`.
