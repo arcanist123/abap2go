@@ -168,7 +168,9 @@ Steps, each with the runtime before the compiler:
     - [x] `RETURN` with an expression (2026-12-29): the assignment to the `RETURNING` parameter, then `RETURN`
     - [x] `RAISE SHORTDUMP` (2026-12-29): a runtime error that nothing catches. `THROW SHORTDUMP` waits for abaplint
       ([arcanist123/abaplint#577](https://github.com/arcanist123/abaplint/issues/577))
-    - [ ] `CLASSNAME` and `METHODNAME` of the exceptions the runtime raises, as far as their classes have them
+    - [x] `CLASSNAME` and `METHODNAME` of the exceptions the runtime raises, as far as their classes have them (2026-12-29): of a
+      method without an implementation, of an actual parameter that the method cannot write, and `CLASSNAME` of an exception that
+      a procedure does not declare
     - [ ] a component of a structured constant behind `VALUE`, and a `sy` field that is not compiled yet behind `DEFAULT`
     - [ ] `!name` as an actual parameter
     - [ ] an attribute of a new object as a target, `NEW cls( )->attr = …`, and an attribute behind a reference in a structured
