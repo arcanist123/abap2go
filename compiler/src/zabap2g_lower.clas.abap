@@ -1745,6 +1745,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! The parts of NEW type( ... )->attr, a Source node, as designator takes them; none for any other operand.
+    CLASS-METHODS new_parts
+      IMPORTING dump         TYPE zabap2g_dump=>ty_dump
+                node         TYPE i
+      RETURNING VALUE(parts) TYPE zabap2g_ir=>ty_ids.
+
     "! ASSIGN dobj TO <fs> in its static form, <fs> also FIELD-SYMBOL(<fs>), ASSIGN dref->* TO <fs> [ELSE UNASSIGN],
     "! and UNASSIGN <fs>: an assign statement appended to list. CASTING, RANGE and the other dynamic forms are not
     "! compiled.
@@ -4578,6 +4584,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The node with the actual parameters of a call: MethodCallParam, or MethodCallBody of CALL METHOD; 0 for none.
     CLASS-METHODS call_parameters
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                chain     TYPE i
+      RETURNING VALUE(id) TYPE i.
+
+    "! The Dereference ->* behind what call_component gives, m( )-dref->* and m( )->dref->*; 0 for none.
+    CLASS-METHODS call_dereference
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 chain     TYPE i
       RETURNING VALUE(id) TYPE i.
@@ -7809,6 +7821,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF call_component( dump = dump chain = child ) <> 0.
           index = index + 2.
         ENDIF.
+        IF call_dereference( dump = dump chain = child ) <> 0.
+          index = index + 1.
+        ENDIF.
         source_id = method_call( EXPORTING dump = dump statement = statement chain = child value = abap_true
                                  CHANGING ir = ir context = context ).
       ENDIF.
@@ -8197,6 +8212,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " m( )-comp: method_call takes the ComponentChain behind the call
       IF row-kind = `MethodCallChain` AND call_component( dump = dump chain = first ) <> 0.
         index = index + 2.
+        IF call_dereference( dump = dump chain = first ) <> 0.
+          index = index + 1.
+        ENDIF.
       ENDIF.
     ELSE.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
@@ -16051,6 +16069,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
         READ TABLE children INTO operator INDEX 4.
       ENDIF.
     ENDIF.
+    " m( )-dref->* as the first operand
+    IF operator = 0 AND lines( children ) = 6.
+      READ TABLE children INTO first INDEX 1.
+      IF call_dereference( dump = dump chain = first ) <> 0.
+        READ TABLE children INTO operator INDEX 5.
+      ENDIF.
+    ENDIF.
     " & between templates concatenates them as && does
     IF operator <> 0.
       IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&&`
@@ -16079,6 +16104,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     WHILE current <> 0.
       children = zabap2g_cst=>children( dump = dump node = current ).
       operator = chain_operator( dump = dump node = current ).
+      READ TABLE children INTO first INDEX 1.
       IF operator = 0.
         " the last operand, a Source of its own
         operand = current.
@@ -16091,10 +16117,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
                             CHANGING ir = ir context = context ).
         position = lines( children ).
         READ TABLE children INTO current INDEX position.
-      ELSEIF lines( children ) = 6.
+      ELSEIF lines( children ) = 6 AND call_dereference( dump = dump chain = first ) = 0.
         " boolc( cond ) or xsdbool( cond ): the name, the parenthesis and the condition before &&
         operand = current.
-        READ TABLE children INTO first INDEX 1.
         name = upper_text( dump = dump node = first ).
         part = truth( EXPORTING dump = dump statement = statement node = current name = name
                       CHANGING ir = ir context = context ).
@@ -20263,6 +20288,39 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD new_parts.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA behind TYPE zabap2g_ir=>ty_ids.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA child TYPE i.
+    DATA object TYPE i.
+
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    READ TABLE children INTO child INDEX 1.
+    IF sy-subrc <> 0 OR lines( children ) < 3.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX child.
+    IF row-kind <> `MethodCallChain` OR row-first_child <> row-last_child.
+      RETURN.
+    ENDIF.
+    object = row-first_child.
+    READ TABLE dump-nodes INTO row INDEX object.
+    IF row-kind <> `NewObject`.
+      RETURN.
+    ENDIF.
+    APPEND object TO parts.
+    LOOP AT children INTO child FROM 2.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-kind = `AttributeChain`.
+        behind = zabap2g_cst=>children( dump = dump node = child ).
+        APPEND LINES OF behind TO parts.
+      ELSE.
+        APPEND child TO parts.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
   METHOD assign_statement.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA children TYPE zabap2g_ir=>ty_ids.
@@ -20319,8 +20377,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     context-place = `assign`.
-    statement-value = whole_comparand( EXPORTING dump = dump statement = node node = value_node
-                                       CHANGING ir = ir context = context ).
+    children = new_parts( dump = dump node = value_node ).
+    IF lines( children ) > 0.
+      statement-value = designator( EXPORTING dump = dump statement = node children = children field_kind = `SourceField`
+                                              whole = abap_true
+                                    CHANGING ir = ir context = context ).
+      IF statement-value = -1.
+        statement-value = 0.
+        message = |{ zabap2g_cst=>concat_tokens( dump = dump node = node ) }: what stands behind NEW is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      ENDIF.
+    ELSE.
+      statement-value = whole_comparand( EXPORTING dump = dump statement = node node = value_node
+                                         CHANGING ir = ir context = context ).
+    ENDIF.
     CLEAR context-place.
     " ASSIGN dref->* is the dynamic form: sy-subrc 4 where dref points at no data object
     IF statement-value <> 0.
@@ -21994,6 +22064,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
     name = zabap2g_cst=>concat_tokens( dump = dump node = field ).
     " a field symbol, <fs>, stands where a field does (SourceFieldSymbol, TargetFieldSymbol)
     symbol_kind = |{ field_kind }Symbol|.
+    IF origin = 0 AND row-level = `expression` AND row-kind = `NewObject` AND lines( children ) > 1
+        AND ( field_kind = `TargetField` OR place = `assign` ).
+      " NEW type( ... )->attr as a target or behind ASSIGN: the object is created in the list of the statement, before the source
+      saved = context-ahead.
+      cast_list = saved.
+      IF cast_list = 0.
+        cast_list = context-declare.
+      ENDIF.
+      context-ahead = 0.
+      origin = new_expression( EXPORTING dump = dump statement = statement node = field
+                               CHANGING ir = ir context = context ).
+      context-ahead = saved.
+      IF origin = 0.
+        id = 0.
+        RETURN.
+      ENDIF.
+      origin = result_variable( EXPORTING value = origin list = cast_list CHANGING ir = ir context = context ).
+    ENDIF.
     IF origin = 0 AND row-level = `expression` AND row-kind = `Cast`.
       " CAST type( ref ): its reference is found first, for a target or a place in the list of the statement, for an operand
       " in a list of its own
@@ -26656,6 +26744,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSE.
       IF row-level = `expression`.
         children = zabap2g_cst=>children( dump = dump node = node ).
+        IF lines( children ) = 4.
+          " m( )-dref->* and m( )->dref->*
+          READ TABLE children INTO first INDEX 1.
+          IF call_dereference( dump = dump chain = first ) <> 0.
+            DELETE children INDEX 4.
+          ENDIF.
+        ENDIF.
         IF lines( children ) = 3.
           " m( )-comp and m( )->attr
           READ TABLE children INTO first INDEX 1.
@@ -27450,6 +27545,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA position TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA component TYPE i.
+    DATA dereference TYPE i.
     DATA list TYPE i.
     DATA variable TYPE i.
     DATA path TYPE string.
@@ -27474,9 +27570,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
     list = zabap2g_ir=>new_list( CHANGING ir = ir ).
     variable = result_variable( EXPORTING value = id list = list CHANGING ir = ir context = context ).
+    path = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = component ) ).
     READ TABLE dump-nodes INTO row INDEX component.
-    IF row-kind = `AttributeChain`.
-      " m( )->attr: the attribute as it is now, whatever changes it later
+    dereference = call_dereference( dump = dump chain = chain ).
+    IF row-kind = `AttributeChain` OR path CS `->` OR dereference <> 0.
+      " m( )->attr and m( )-oref->attr: the attribute as it is now, whatever changes it later
       READ TABLE dump-nodes INTO row INDEX chain.
       APPEND chain TO behind.
       APPEND row-next_sibling TO behind.
@@ -27484,6 +27582,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       LOOP AT parts INTO call.
         APPEND call TO behind.
       ENDLOOP.
+      IF dereference <> 0.
+        APPEND dereference TO behind.
+      ENDIF.
       id = behind_call( EXPORTING dump = dump statement = statement parts = behind origin = variable
                         CHANGING ir = ir context = context ).
       IF id = 0.
@@ -27500,7 +27601,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     " m( )-comp: the component of a variable that takes the result
-    path = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = component ) ).
     id = path_source( EXPORTING base = variable path = path offset = `` length = `` CHANGING ir = ir ).
     IF id = 0.
       message = |{ text }-{ path }: this component of a result is not compiled yet|.
@@ -30188,6 +30288,26 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF id = 0.
         id = row-next_sibling.
       ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD call_dereference.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA component TYPE i.
+
+    id = 0.
+    component = call_component( dump = dump chain = chain ).
+    IF component = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX component.
+    IF row-next_sibling = 0.
+      RETURN.
+    ENDIF.
+    component = row-next_sibling.
+    READ TABLE dump-nodes INTO row INDEX component.
+    IF row-level = `expression` AND row-kind = `Dereference`.
+      id = component.
     ENDIF.
   ENDMETHOD.
 
