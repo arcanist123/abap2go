@@ -292,10 +292,13 @@ class Writer {
     if (node instanceof abaplint.Nodes.TokenNode) {
       const token = node.getFirstToken();
       const tokenId = String(this.tokens.length + 1);
-      this.tokens.push({ id: tokenId, file: fileId, row: String(token.getRow()), col: String(token.getCol()), text: token.getStr() });
+      // the escape character of !name is not part of the name: the token starts behind it
+      const escaped = token instanceof abaplint.Tokens.Identifier && /^!./.test(token.getStr());
+      const text = escaped ? token.getStr().slice(1) : token.getStr();
+      this.tokens.push({ id: tokenId, file: fileId, row: String(token.getRow()), col: String(token.getCol() + (escaped ? 1 : 0)), text });
       const position = `${filename}|${token.getRow()}|${token.getCol()}`;
       const earlier = this.tokenAt.get(position);
-      if (earlier !== undefined && this.tokens[Number(earlier) - 1].text === token.getStr()) {
+      if (earlier !== undefined && this.tokens[Number(earlier) - 1].text === text) {
         this.repeated.set(tokenId, [...this.repeated.get(earlier) ?? [], earlier]);
       }
       this.tokenAt.set(position, tokenId);
@@ -334,7 +337,7 @@ class Writer {
           const token = this.tokenAt.get(key(ref.position));
           // RETURN expr has a reference to the RETURNING parameter at the first word of expr, whatever that names
           if (token !== undefined && !(ref.resolved.getMeta().includes(abaplint.IdentifierMeta.MethodReturning)
-              && this.tokens[Number(token) - 1].text.replace(/^!/, "").toLowerCase() !== ref.resolved.getName().toLowerCase())) {
+              && this.tokens[Number(token) - 1].text.toLowerCase() !== ref.resolved.getName().toLowerCase())) {
             this.reference(token, this.definition(ref.resolved));
           }
         } else if (ref.referenceType === abaplint.ReferenceType.InferredType

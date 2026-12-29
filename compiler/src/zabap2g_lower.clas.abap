@@ -23472,10 +23472,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     source-kind = `variable`.
-    " !name is name
-    IF find( val = lower sub = `!` ) = 0.
-      lower = lower+1.
-    ENDIF.
     IF part IS INITIAL.
       part = session_part( definition = row-definition context = context ).
     ENDIF.
@@ -28490,7 +28486,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     name = upper_text( dump = dump node = node ).
-    name = replace( val = name sub = `!` with = `` ).
     " t[] is the parameter t
     name = replace( val = name sub = `[]` with = `` ).
     IF context-procedure <> 0.
@@ -29179,7 +29174,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT children INTO child.
       name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `ParameterName` ).
       actual-name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
-      actual-name = to_upper( replace( val = actual-name sub = `!` with = `` ) ).
+      actual-name = to_upper( actual-name ).
       IF kind = `importing`.
         actual-node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
       ELSE.
@@ -30375,7 +30370,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF text = `PREFERRED`.
           preferred = abap_true.
         ELSEIF preferred = abap_true AND text <> `PARAMETER`.
-          method-preferred = replace( val = text sub = `!` with = `` ).
+          method-preferred = text.
         ENDIF.
         CONTINUE.
       ENDIF.
@@ -31298,7 +31293,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
-      IF replace( val = text sub = `!` with = `` ) <> name.
+      IF text <> name.
         CONTINUE.
       ENDIF.
       default_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `Default` ).
@@ -31393,7 +31388,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       parameter-kind = `importing`.
       parameter-by_value = abap_true.
       name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
-      name = replace( val = name sub = `!` with = `` ).
       event_parameter( EXPORTING dump = dump definition = event-definition name = name
                        IMPORTING optional = parameter-optional default_node = parameter-default_node ).
       parameter-default_class = event-key.
