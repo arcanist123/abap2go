@@ -310,7 +310,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   dropped.
     "! - raise: RAISE EXCEPTION of the object that value, a reference of the sources, points at: of the class at row class of
     "!   the object_classes, with 0 of the class that the object has. The option resumable is RAISE RESUMABLE; with wanted the
-    "!   object is created only where a reference takes it, with held value is initial where raise_check has raised.
+    "!   object is created only where a reference takes it, with held value is initial where raise_check has raised. The
+    "!   option shortdump is RAISE SHORTDUMP, which ends the program.
     "! - raise_check: raises the exception of the class at row class of the object_classes without an object, unless a CATCH
     "!   or CLEANUP takes it into a reference: then the statements behind it create the object. With the option resumable it
     "!   makes variable, which would hold the object, initial, and leaves the list behind RESUME.

@@ -928,6 +928,7 @@ from the program.
     [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapraise_exception_class.htm), `RAISE EXCEPTION TYPE`
     creates the object only where it is needed. So the raise asks the session's handler stack first (`Session.Wanted`), and an
     exception caught without `INTO` costs no object. An exception the runtime raises gets its object where a reference takes it.
+  - *`RAISE SHORTDUMP`* is a runtime error of the Go runtime, not an exception, so no `TRY` sees it. It always creates its object.
   - *What a `TRY` catches* is a package variable: the classes named with all their subclasses, known when the program is built.
   - *Classic exceptions of methods* go to the direct caller only and are often normal control flow. A method that declares
     `EXCEPTIONS` takes a pointer to a variable for the number of the exception as an additional last argument, from which the

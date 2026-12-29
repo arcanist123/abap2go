@@ -8,7 +8,13 @@ func Raise(class string, object any) {
 	panic(&Exception{Class: class, Object: object})
 }
 
-// Raised is r for RAISE EXCEPTION r: the initial reference ends the program.
+// Shortdump is RAISE SHORTDUMP: a runtime error, which nothing catches, with the object of the exception class with that key.
+func Shortdump(class string, object any) {
+	e := &Exception{Class: class, Object: object}
+	panic(&RuntimeError{Name: "RAISE_SHORTDUMP", Text: "the program ended itself with the exception " + e.Name()})
+}
+
+// Raised is r for RAISE EXCEPTION r and RAISE SHORTDUMP r: the initial reference ends the program.
 func (r ObjectOf[T]) Raised() ObjectOf[T] {
 	if r.P == nil {
 		panic(errNothingRaised)
@@ -16,7 +22,7 @@ func (r ObjectOf[T]) Raised() ObjectOf[T] {
 	return r
 }
 
-var errNothingRaised = &RuntimeError{Name: "OBJECTS_OBJREF_NOT_ASSIGNED", Text: "RAISE EXCEPTION with the initial reference"}
+var errNothingRaised = &RuntimeError{Name: "OBJECTS_OBJREF_NOT_ASSIGNED", Text: "RAISE with the initial reference"}
 
 // Keep is the object, a new one for the exception x that the runtime raised, which x keeps on its way from a CLEANUP INTO
 // to its handler.

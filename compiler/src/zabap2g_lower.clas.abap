@@ -4648,7 +4648,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! RAISE [RESUMABLE] EXCEPTION TYPE cx [EXPORTING p = a ...] and THROW [RESUMABLE] cx( ... ), in list: node is the
     "! statement or the Throw. It evaluates the actual parameters and creates the object only if a CATCH or CLEANUP takes it into
-    "! a reference.
+    "! a reference. RAISE SHORTDUMP TYPE cx, which nothing catches, creates it always.
     CLASS-METHODS raise_object
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -30729,6 +30729,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         word = upper_text( dump = dump node = child ).
         IF word = `RESUMABLE`.
           statement-options = ` resumable`.
+        ELSEIF word = `SHORTDUMP` AND words = ` RAISE`.
+          " takes the same operands
+          statement-options = ` shortdump`.
+          words = ` RAISE EXCEPTION`.
         ELSE.
           words = |{ words } { word }|.
         ENDIF.
@@ -30755,7 +30759,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       READ TABLE ir-sources INTO value INDEX statement-value.
       IF value-type <> `dref` OR is_object_reference( ir = ir reference = value-table ) = abap_false.
-        message = |{ text }: RAISE EXCEPTION of this operand is not compiled yet|.
+        message = |{ text }: RAISE of this operand is not compiled yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
       ENDIF.
@@ -30771,7 +30775,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF other = abap_true OR class_node = 0
         OR ( words <> ` RAISE EXCEPTION TYPE .` AND words <> ` RAISE EXCEPTION TYPE EXPORTING .` ).
-      message = |{ text }: only RAISE EXCEPTION oref and RAISE EXCEPTION TYPE cx [EXPORTING p = a ...] are compiled yet|.
+      message = |{ text }: only RAISE EXCEPTION and RAISE SHORTDUMP of oref and of TYPE cx [EXPORTING p = a ...] are compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -31686,6 +31690,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA actual TYPE ty_actual.
     DATA actuals TYPE ty_actuals.
     DATA resumable TYPE abap_bool.
+    DATA raised TYPE abap_bool VALUE abap_true.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -31695,6 +31700,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CASE upper_text( dump = dump node = child ).
           WHEN `RESUMABLE`.
             resumable = abap_true.
+          WHEN `SHORTDUMP`.
+            " the object is always created
+            raised = abap_false.
           WHEN `MESSAGE`.
             message = |{ text }: THROW with MESSAGE is not compiled yet|.
         ENDCASE.
@@ -31723,7 +31731,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       context-throw = abap_true.
     ENDIF.
     statement_row-value = new_object( EXPORTING dump = dump statement = statement reference = reference actuals = actuals
-                                                target = 0 raised = abap_true resumable = resumable list = list text = text
+                                                target = 0 raised = raised resumable = resumable list = list text = text
                                       CHANGING ir = ir context = context ).
     context-throw = abap_false.
     IF statement_row-value = 0.
@@ -31734,6 +31742,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF has_constructor( dump = dump ir = ir reference = reference ) = abap_true.
         statement_row-options = ` resumable held`.
       ENDIF.
+    ENDIF.
+    IF raised = abap_false.
+      statement_row-options = ` shortdump`.
     ENDIF.
     READ TABLE ir-references INTO entry INDEX reference.
     statement_row-class = entry-class.
