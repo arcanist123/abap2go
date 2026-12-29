@@ -54,6 +54,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING dump TYPE zabap2g_dump=>ty_dump.
 
   PRIVATE SECTION.
+    "! Why an order of references is refused, behind what needs it.
+    CONSTANTS no_order TYPE string VALUE `references have no order in abap2go, which does not compile it`.
+
     TYPES ty_strings TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
     "! A key row of READ TABLE and itab[ ... ]: its variable, the paths of the references with an object of their own
@@ -315,6 +318,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       "! in the brackets of THROW, where the frontend resolves no name yet
       TYPES throw TYPE abap_bool.
       TYPES looped TYPE zabap2g_ir=>ty_ids.
+      " why the type looked at last is not compiled, where the reason is not its kind
+      TYPES reason TYPE string.
       TYPES loop_keys TYPE ty_loop_keys.
       "! the target a constructor expression is built in, a source, and its text in the program, lower case: BASE and the
       "! operand of CORRESPONDING know it by its name
@@ -933,7 +938,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The components of a key of the table type type, separated by blanks, name "" for the primary key or the name of a
     "! secondary one; table the row of the table type in the IR. Not ok for a key that is not compiled: a component
-    "! that is a table, a reference or a structure with a table, or a hashed key of type f.
+    "! that is a table, a reference or a structure with a table, a sorted key with a reference, which reason says, or a
+    "! hashed key of type f.
     CLASS-METHODS key_paths
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 ir        TYPE zabap2g_ir=>ty_ir
@@ -942,6 +948,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 table     TYPE i
                 access    TYPE string
       CHANGING  keys      TYPE string
+                reason    TYPE string
       RETURNING VALUE(ok) TYPE abap_bool.
 
     "! In a program with secondary keys a write through a field symbol or a data reference tells the indexes of the
@@ -3534,6 +3541,18 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
+
+    "! Whether the comparison of the sources a and b by op has an order where it needs one; refused where one of them is or
+    "! holds a reference: the keyword documentation leaves the order of references to the kernel, so abap2go gives them none.
+    CLASS-METHODS ordered
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                ir        TYPE zabap2g_ir=>ty_ir
+                op        TYPE string
+                a         TYPE i
+                b         TYPE i
+      CHANGING  context   TYPE ty_context
+      RETURNING VALUE(ok) TYPE abap_bool.
 
     "! The row of the tables of the IR of the table type at that row of the types of the dump, added when it is new;
     "! 0 when it is not compiled yet: a row type that is a reference or not compiled, or a primary or secondary key
@@ -6897,6 +6916,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
             IF bound_value = 0.
               RETURN.
             ENDIF.
+            IF ordered( EXPORTING dump = dump statement = statement ir = ir op = `>=` a = value b = bound_value
+                        CHANGING context = context ) = abap_false.
+              RETURN.
+            ENDIF.
             left = in_comparison( EXPORTING dump = dump statement = statement op = `>=` a = value b = bound_value
                                   CHANGING ir = ir context = context ).
             bound_value = whole_comparand( EXPORTING dump = dump statement = statement node = high
@@ -7080,15 +7103,32 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF a = 0 OR b = 0 OR condition-kind IS INITIAL.
       RETURN.
     ENDIF.
-    IF condition-kind = `compare_ref` AND op <> `=` AND op <> `<>`.
-      not_compiled( EXPORTING dump = dump node = statement message = |data references are compared only with = and <> yet|
-                    CHANGING context = context ).
+    IF condition-kind <> `compare_calc` AND ordered( EXPORTING dump = dump statement = statement ir = ir op = op a = a b = b
+                                                     CHANGING context = context ) = abap_false.
       RETURN.
     ENDIF.
     condition-op = op.
     condition-left = a.
     condition-right = b.
     id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD ordered.
+    DATA sa TYPE zabap2g_ir=>ty_source.
+    DATA sb TYPE zabap2g_ir=>ty_source.
+
+    ok = abap_true.
+    IF op = `=` OR op = `<>`.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO sa INDEX a.
+    READ TABLE ir-sources INTO sb INDEX b.
+    IF zabap2g_ir=>holds_reference( ir = ir type = sa-type structure = sa-structure table = sa-table ) = abap_true
+        OR zabap2g_ir=>holds_reference( ir = ir type = sb-type structure = sb-structure table = sb-table ) = abap_true.
+      not_compiled( EXPORTING dump = dump node = statement message = |{ op } of references: { no_order }|
+                    CHANGING context = context ).
+      ok = abap_false.
+    ENDIF.
   ENDMETHOD.
 
   METHOD in_condition.
@@ -13704,8 +13744,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA lines_source TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_table.
     DATA component TYPE zabap2g_ir=>ty_component.
-    DATA leaves TYPE zabap2g_ir=>ty_leaves.
-    DATA leaf TYPE zabap2g_ir=>ty_leaf.
     DATA token TYPE zabap2g_dump=>ty_token.
     DATA definition TYPE zabap2g_dump=>ty_definition.
     DATA size TYPE zabap2g_ir=>ty_source.
@@ -13824,15 +13862,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR message.
       IF component-structure = 0.
         message = |{ text }: SORTED BY this component is not compiled yet|.
-      ELSEIF component-type = `ref` OR component-type = `dref`.
-        message = |{ text }: SORTED BY a reference is not compiled|.
-      ELSEIF component-type = `structure`.
-        leaves = zabap2g_ir=>leaves( ir = ir structure = component-nested ).
-        LOOP AT leaves INTO leaf.
-          IF leaf-type = `ref` OR leaf-type = `dref`.
-            message = |{ text }: SORTED BY a structure with a reference is not compiled|.
-          ENDIF.
-        ENDLOOP.
+      ELSEIF zabap2g_ir=>holds_reference( ir = ir type = component-type structure = component-nested
+                                          table = component-table ) = abap_true.
+        message = |{ text }: { component-name }: { no_order }|.
       ENDIF.
       IF message IS NOT INITIAL.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
@@ -18988,6 +19020,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
           context-ahead = ahead.
           RETURN.
         ENDIF.
+        IF binary = abap_true AND zabap2g_ir=>holds_reference( ir = ir type = component-type
+            structure = component-nested table = component-table ) = abap_true.
+          message = |{ text }: BINARY SEARCH by { name }: { no_order }|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          context-ahead = ahead.
+          RETURN.
+        ENDIF.
         row_number = 1.
         IF find( val = path sub = `->*` ) > 0.
           row_number = 0.
@@ -20836,6 +20875,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA work TYPE i.
     DATA as_text TYPE abap_bool.
     DATA mark TYPE string.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA keys TYPE ty_strings.
+    DATA component TYPE zabap2g_ir=>ty_component.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -20913,6 +20955,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF as_text = abap_true.
       statement-options = |{ statement-options } text|.
     ENDIF.
+    IF names IS INITIAL.
+      " by the primary key
+      READ TABLE ir-tables INTO table INDEX table_source-table.
+      SPLIT table-keys AT ` ` INTO TABLE keys.
+      LOOP AT keys INTO name.
+        component = zabap2g_ir=>key_component( ir = ir table = table_source-table path = name ).
+        IF zabap2g_ir=>holds_reference( ir = ir type = component-type structure = component-nested
+                                        table = component-table ) = abap_true.
+          message = |{ text }: { name }: { no_order }|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
     position = 0.
     LOOP AT names INTO name.
       position = position + 1.
@@ -20971,6 +21027,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
           AND kind <> `ascending_text` AND kind <> `descending_text` AND kind <> `compare` AND kind <> `transport` AND ( component-type = `table` OR ( component-type = `structure`
           AND zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true ) ) ).
         message = |{ text }: the component { name } is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      IF ( find( val = kind sub = `ascending` ) = 0 OR find( val = kind sub = `descending` ) = 0 ) AND zabap2g_ir=>holds_reference( ir = ir type = component-type
+          structure = component-nested table = component-table ) = abap_true.
+        message = |{ text }: { name }: { no_order }|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
@@ -23608,6 +23670,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR source.
     ENDIF.
     READ TABLE dump-types INTO type INDEX definition-type.
+    CLEAR context-reason.
     IF type-kind = `structure`.
       IF whole = abap_false.
         message = |{ row-text }: a structure is compiled only as a whole in moves and CLEAR yet|.
@@ -23617,6 +23680,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       source-structure = structure_type( EXPORTING dump = dump type = definition-type CHANGING ir = ir context = context ).
       IF source-structure = 0.
         message = |{ row-text }: a structure with components of other than elementary types is not compiled yet|.
+        IF context-reason IS NOT INITIAL.
+          message = |{ row-text }: { context-reason }|.
+        ENDIF.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
@@ -23624,6 +23690,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       source-table = table_type( EXPORTING dump = dump type = definition-type CHANGING ir = ir context = context ).
       IF source-table = 0.
         message = |{ row-text }: type { type-text } is not compiled yet|.
+        IF context-reason IS NOT INITIAL.
+          message = |{ row-text }: { context-reason }|.
+        ENDIF.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
@@ -26582,7 +26651,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = lines( ir-tables ).
     keys = ``.
     IF key_paths( EXPORTING dump = dump ir = ir type = type name = `` table = id access = table-access
-                  CHANGING keys = keys ) = abap_false.
+                  CHANGING keys = keys reason = context-reason ) = abap_false.
       DELETE ir-tables INDEX id.
       id = 0.
       RETURN.
@@ -26598,7 +26667,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       keys = ``.
       IF key_paths( EXPORTING dump = dump ir = ir type = type name = secondary-name table = id
                               access = secondary-access
-                    CHANGING keys = keys ) = abap_false.
+                    CHANGING keys = keys reason = context-reason ) = abap_false.
         DELETE ir-tables FROM id.
         id = 0.
         RETURN.
@@ -26630,6 +26699,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT dump-keys INTO key.
       IF key-table = type AND key-key = name.
         component = zabap2g_ir=>key_component( ir = ir table = table path = key-component ).
+        IF access = `sorted` AND zabap2g_ir=>holds_reference( ir = ir type = component-type
+            structure = component-nested table = component-table ) = abap_true.
+          reason = |a sorted key with { key-component }: { no_order }|.
+          RETURN.
+        ENDIF.
         CASE component-type.
           WHEN `structure` OR `table` OR `ref` OR ``.
             " a key component is elementary or a structure without tables, the row (table_line) or a component of it:

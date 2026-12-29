@@ -1038,6 +1038,15 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 structure   TYPE i
       RETURNING VALUE(ends) TYPE abap_bool.
 
+    "! Whether a value of the type type is or holds a reference, whose order ABAP leaves open: a structure, by its row
+    "! structure, at any depth, a table, by its row table, in its rows.
+    CLASS-METHODS holds_reference
+      IMPORTING ir           TYPE ty_ir
+                type         TYPE string
+                structure    TYPE i
+                table        TYPE i
+      RETURNING VALUE(holds) TYPE abap_bool.
+
     "! Whether a structure has a table component, at any depth.
     CLASS-METHODS has_tables
       IMPORTING ir          TYPE ty_ir
@@ -1495,6 +1504,28 @@ CLASS zabap2g_ir IMPLEMENTATION.
         ENDIF.
       ENDLOOP.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD holds_reference.
+    DATA component TYPE ty_component.
+    DATA entry TYPE ty_table.
+
+    holds = abap_false.
+    CASE type.
+      WHEN `dref` OR `ref`.
+        holds = abap_true.
+      WHEN `structure`.
+        LOOP AT ir-components INTO component.
+          IF component-structure = structure AND holds_reference( ir = ir type = component-type
+              structure = component-nested table = component-table ) = abap_true.
+            holds = abap_true.
+            RETURN.
+          ENDIF.
+        ENDLOOP.
+      WHEN `table`.
+        READ TABLE ir-tables INTO entry INDEX table.
+        holds = holds_reference( ir = ir type = entry-row_type structure = entry-row_structure table = entry-row_table ).
+    ENDCASE.
   ENDMETHOD.
 
   METHOD has_tables.

@@ -160,7 +160,9 @@ are syntax errors, in layer 2.
 **The lowering** keeps only what it alone knows: whether it can compile a statement. A separate pass would repeat
 that knowledge and drift from it with every statement the lowering learns. It refuses with a finding that says
 "not compiled yet", and collects these and reports them all, as the checks before it do, rather than stop at the
-first: each part that does not depend on another is lowered whether or not the one before it could be. An internal
+first: each part that does not depend on another is lowered whether or not the one before it could be. One rule of scope is
+here since 2026-12-29, as it needs the type of every operand: the keyword documentation leaves the order of two references to the
+kernel, so what needs one (`<`, `SORT`, a sorted key, ...) is refused for references to data and to objects. An internal
 error has its own error class, so that it reads as a bug in abap2go, not as a limit, and ends the build at once.
 
 ## Goal and scope
