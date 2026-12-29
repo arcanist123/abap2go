@@ -1,0 +1,90 @@
+* The ABAP snippets of test/types/decfloat16.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 2dfc90c3), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** a quotient is rounded to 16 digits
+DATA zout TYPE string.
+DATA lv_a TYPE decfloat16.
+DATA lv_b TYPE decfloat16.
+DATA lv_r TYPE decfloat16.
+lv_a = 1.
+lv_b = 3.
+lv_r = lv_a / lv_b.
+zout = |{ zout }\n{ lv_r }|.
+lv_r = lv_r * lv_b.
+zout = |{ zout }\n{ lv_r }|.
+ASSERT zout = |\n0.3333333333333333\n0.9999999999999999|.
+
+*** an expression is calculated in decfloat34, only the result is rounded
+DATA zout TYPE string.
+DATA lv_a TYPE decfloat16.
+DATA lv_b TYPE decfloat16.
+DATA lv_r TYPE decfloat16.
+DATA lv_34 TYPE decfloat34.
+lv_a = 1.
+lv_b = 3.
+lv_r = lv_a / lv_b * lv_b.
+zout = |{ zout }\n{ lv_r }|.
+lv_34 = lv_a / lv_b.
+zout = |{ zout }\n{ lv_34 }|.
+lv_r = 1.
+lv_r = lv_r + '0.00000000000000001'.
+zout = |{ zout }\n{ lv_r }|.
+lv_r = 1.
+ADD '0.00000000000000001' TO lv_r.
+zout = |{ zout }\n{ lv_r }|.
+ASSERT zout = |\n1\n0.3333333333333333333333333333333333\n1\n1|.
+
+*** sqrt( ) into decfloat16
+DATA zout TYPE string.
+DATA lv_a TYPE decfloat16.
+DATA lv_r TYPE decfloat16.
+lv_a = 2.
+lv_r = sqrt( lv_a ).
+zout = |{ zout }\n{ lv_r }|.
+ASSERT zout = |\n1.414213562373095|.
+
+*** text into decfloat16 is rounded half away from zero
+DATA zout TYPE string.
+DATA lv TYPE decfloat16.
+DATA lt_in TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lv_in TYPE string.
+APPEND `1234567890123456789` TO lt_in.
+APPEND `1.0000000000000005` TO lt_in.
+APPEND `1.0000000000000015` TO lt_in.
+APPEND `1.0000000000000025` TO lt_in.
+APPEND `-1.0000000000000025` TO lt_in.
+APPEND `1.00000000000000049` TO lt_in.
+APPEND `0.1234567890123456789E-10` TO lt_in.
+APPEND `9999999999999999.5` TO lt_in.
+LOOP AT lt_in INTO lv_in.
+  lv = lv_in.
+  zout = |{ zout }\n{ lv }|.
+ENDLOOP.
+ASSERT zout = |\n1234567890123457000\n1.000000000000001\n1.000000000000002\n1.000000000000003\n-1.000000000000003\n1\n0.00000000001234567890123457\n10000000000000000|.
+
+*** int8, p, f and decfloat34 into decfloat16
+DATA zout TYPE string.
+DATA lv TYPE decfloat16.
+DATA lv_i8 TYPE int8.
+DATA lv_p TYPE p LENGTH 16 DECIMALS 10.
+DATA lv_f TYPE f.
+DATA lv_34 TYPE decfloat34.
+lv_i8 = 1234567890123456789.
+lv = lv_i8.
+zout = |{ zout }\n{ lv }|.
+lv_p = '123456.1234567890'.
+lv = lv_p.
+zout = |{ zout }\n{ lv }|.
+lv_f = 1 / 3.
+lv = lv_f.
+zout = |{ zout }\n{ lv }|.
+lv_34 = '1.234567890123456789012345678901234'.
+lv = lv_34.
+zout = |{ zout }\n{ lv }|.
+lv_34 = lv.
+zout = |{ zout }\n{ lv_34 }|.
+lv = CONV decfloat16( '2.718281828459045235' ).
+zout = |{ zout }\n{ lv }|.
+ASSERT zout = |\n1234567890123457000\n123456.123456789\n0.3333333333333333\n1.234567890123457\n1.234567890123457\n2.718281828459045|.

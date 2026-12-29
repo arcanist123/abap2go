@@ -18,3 +18,14 @@
       lv_n = 1.
     ENDIF.
     ASSERT lv_n = 1.
+*** empty_ranges
+DATA lo_a TYPE REF TO zcl_osd_demo_random.
+DATA lt_none TYPE zcl_osd_demo_random=>ty_ints.
+DATA lv_k TYPE i.
+CREATE OBJECT lo_a EXPORTING iv_seed = 0.
+lv_k = lo_a->draw( 0 ).
+ASSERT lv_k = 0.
+lv_k = lo_a->draw( -3 ).
+ASSERT lv_k = 0.
+lv_k = lo_a->pick( lt_none ).
+ASSERT lv_k = 0.

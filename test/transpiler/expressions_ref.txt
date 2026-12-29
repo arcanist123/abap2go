@@ -28,3 +28,11 @@ zout = |{ zout }\n{ lr->a }|.
 lr_tab = REF #( lt ).
 zout = |{ zout }\n{ lines( lr_tab->* ) }|.
 ASSERT zout = |\n2\n1|.
+
+*** REF data( ) into an inline declaration
+DATA zout TYPE string.
+DATA lv_int TYPE i VALUE 7.
+DATA(lo_ref) = REF data( lv_int ).
+ASSIGN lo_ref->* TO FIELD-SYMBOL(<lv_any>).
+zout = |{ zout }{ <lv_any> }|.
+ASSERT zout = `7`.

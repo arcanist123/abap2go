@@ -924,3 +924,96 @@ START-OF-SELECTION.
   APPEND lo TO tab.
   READ TABLE tab WITH KEY table_line->foo = 'bar' TRANSPORTING NO FIELDS.
   ASSERT sy-subrc = 0.
+
+*** READ TABLE WITH KEY, components with a namespace
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_sub,
+         /foo/comp TYPE i,
+       END OF ty_sub.
+TYPES: BEGIN OF ty_row,
+         /foo/comp TYPE i,
+         /foo/two  TYPE i,
+         plain     TYPE i,
+         sub       TYPE ty_sub,
+       END OF ty_row.
+DATA lt TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA ls TYPE ty_row.
+DATA lv TYPE i VALUE 2.
+ls-/foo/comp = 1. ls-/foo/two = 10. ls-plain = 100. ls-sub-/foo/comp = 7. APPEND ls TO lt.
+ls-/foo/comp = 2. ls-/foo/two = 20. ls-plain = 200. ls-sub-/foo/comp = 8. APPEND ls TO lt.
+ls-/foo/comp = 3. ls-/foo/two = 30. ls-plain = 300. ls-sub-/foo/comp = 9. APPEND ls TO lt.
+CLEAR ls.
+READ TABLE lt INTO ls WITH KEY /foo/comp = lv.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ ls-plain }|.
+READ TABLE lt INTO ls WITH KEY /foo/comp = 3 /foo/two = 30.
+zout = |{ zout }\n{ ls-plain }|.
+READ TABLE lt INTO ls WITH KEY sub-/foo/comp = 7.
+zout = |{ zout }\n{ ls-plain }|.
+READ TABLE lt TRANSPORTING NO FIELDS WITH KEY /foo/comp = lv BINARY SEARCH.
+zout = |{ zout }\n{ sy-tabix }|.
+READ TABLE lt INTO ls WITH KEY /foo/comp = 4.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n0\n200\n300\n100\n2\n4|.
+
+*** READ TABLE, sorted table with a namespaced key component
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         /foo/comp TYPE i,
+         plain     TYPE i,
+       END OF ty_row.
+DATA lt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY /foo/comp.
+DATA ls TYPE ty_row.
+DATA lv TYPE i VALUE 2.
+ls-/foo/comp = 3. ls-plain = 300. INSERT ls INTO TABLE lt.
+ls-/foo/comp = 1. ls-plain = 100. INSERT ls INTO TABLE lt.
+ls-/foo/comp = 2. ls-plain = 200. INSERT ls INTO TABLE lt.
+CLEAR ls.
+READ TABLE lt INTO ls WITH TABLE KEY /foo/comp = lv.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ ls-plain }|.
+READ TABLE lt INTO ls WITH KEY /foo/comp = 3.
+zout = |{ zout }\n{ ls-plain }|.
+ASSERT zout = |\n0\n200\n300|.
+
+*** READ TABLE, secondary sorted key, another testcase
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_result,
+    obj_type TYPE string,
+    obj_name TYPE string,
+  END OF ty_result .
+TYPES ty_results_tt TYPE STANDARD TABLE OF ty_result WITH DEFAULT KEY
+  WITH NON-UNIQUE SORTED KEY sec_key
+  COMPONENTS obj_type obj_name.
+DATA it_results TYPE ty_results_tt.
+DATA ls_row     LIKE LINE OF it_results.
+DATA ls_item    LIKE LINE OF it_results.
+DATA ls_result  LIKE LINE OF it_results.
+ls_row-obj_type = 'INTF'.
+ls_row-obj_name = '0'.
+INSERT ls_row INTO TABLE it_results.
+ls_row-obj_type = 'CLAS'.
+ls_row-obj_name = '1'.
+INSERT ls_row INTO TABLE it_results.
+ls_row-obj_type = 'XSLT'.
+ls_row-obj_name = '2'.
+INSERT ls_row INTO TABLE it_results.
+ls_row-obj_type = 'INTF'.
+ls_row-obj_name = '3'.
+INSERT ls_row INTO TABLE it_results.
+ls_row-obj_type = 'CLAS'.
+ls_row-obj_name = '4'.
+INSERT ls_row INTO TABLE it_results.
+ls_row-obj_type = 'XSLT'.
+ls_row-obj_name = '5'.
+INSERT ls_row INTO TABLE it_results.
+LOOP AT it_results INTO ls_item.
+  READ TABLE it_results INTO ls_result WITH KEY sec_key COMPONENTS
+    obj_name = ls_item-obj_name
+    obj_type = ls_item-obj_type.
+  ASSERT sy-subrc = 0.
+  zout = |{ zout }\n{ ls_result-obj_name }|.
+  zout = |{ zout }{ ls_result-obj_type }|.
+ENDLOOP.
+ASSERT zout = |\n0INTF\n1CLAS\n2XSLT\n3INTF\n4CLAS\n5XSLT|.

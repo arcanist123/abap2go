@@ -111,3 +111,30 @@ DATA small TYPE p LENGTH 2.
 small = 999.
 zout = |{ zout }{ small }|.
 ASSERT zout = `999`.
+
+*** test convert
+TYPES: BEGIN OF ty_delivery_line,
+         qty  TYPE string,
+       END OF ty_delivery_line.
+DATA lt_input TYPE STANDARD TABLE OF ty_delivery_line WITH EMPTY KEY.
+DATA ls_line TYPE ty_delivery_line.
+APPEND VALUE #( qty = '1' ) TO lt_input.
+ls_line-qty = 0.
+field-symbols <ls_input> like line of lt_input.
+LOOP AT lt_input ASSIGNING <ls_input>.
+  ls_line-qty = ls_line-qty + <ls_input>-qty.
+ENDLOOP.
+TYPES lfimg TYPE p LENGTH 10 DECIMALS 2.
+data lv_qty type lfimg.
+lv_qty = CONV lfimg( ls_line-qty ).
+ASSERT |Converted quantity: { lv_qty }| = `Converted quantity: 1.00`.
+
+*** throw, bad format
+* fails: CX_SY_CONVERSION_NO_NUMBER
+DATA tdecimal TYPE p LENGTH 13 DECIMALS 2.
+tdecimal = '1 234.12'.
+
+*** packed, a number that does not fit
+* fails: CX_SY_CONVERSION_OVERFLOW
+DATA small TYPE p LENGTH 2 DECIMALS 1.
+small = 100.

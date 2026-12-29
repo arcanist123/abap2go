@@ -322,3 +322,50 @@ zout = |{ zout }\n{ sy-subrc }|.
 zout = |{ zout }\n{ sy-tabix }|.
 zout = |{ zout }\n{ ls_read-size }|.
 ASSERT zout = |\n0\n2\n2|.
+
+*** MODIFY WHERE, components with a namespace
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_sub,
+         /foo/comp TYPE i,
+       END OF ty_sub.
+TYPES: BEGIN OF ty_row,
+         /foo/comp TYPE i,
+         /foo/two  TYPE i,
+         plain     TYPE i,
+         sub       TYPE ty_sub,
+       END OF ty_row.
+DATA lt TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA ls TYPE ty_row.
+DATA lv TYPE i VALUE 2.
+ls-/foo/comp = 1. ls-/foo/two = 10. ls-plain = 100. ls-sub-/foo/comp = 7. APPEND ls TO lt.
+ls-/foo/comp = 2. ls-/foo/two = 20. ls-plain = 200. ls-sub-/foo/comp = 8. APPEND ls TO lt.
+ls-/foo/comp = 3. ls-/foo/two = 30. ls-plain = 300. ls-sub-/foo/comp = 9. APPEND ls TO lt.
+CLEAR ls.
+ls-/foo/two = 55.
+MODIFY lt FROM ls TRANSPORTING /foo/two WHERE /foo/comp = lv.
+zout = |{ zout }\n{ sy-subrc }|.
+READ TABLE lt INTO ls INDEX 2.
+zout = |{ zout }\n{ ls-/foo/two }|.
+zout = |{ zout }\n{ ls-plain }|.
+ASSERT zout = |\n0\n55\n200|.
+
+*** MODIFY changes a component of a sorted secondary key, the key finds the row by its new value
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         a TYPE i,
+         b TYPE i,
+       END OF ty_row.
+DATA tab TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY WITH NON-UNIQUE SORTED KEY k COMPONENTS b.
+DATA row TYPE ty_row.
+row-a = 1. row-b = 10. APPEND row TO tab.
+row-a = 2. row-b = 20. APPEND row TO tab.
+row-a = 3. row-b = 30. APPEND row TO tab.
+READ TABLE tab INTO row WITH KEY k COMPONENTS b = 20.
+row-b = 25.
+MODIFY tab FROM row INDEX 1 TRANSPORTING b.
+READ TABLE tab TRANSPORTING NO FIELDS WITH KEY k COMPONENTS b = 25.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT tab INTO row USING KEY k.
+  zout = |{ zout }\n{ row-a }|.
+ENDLOOP.
+ASSERT zout = |\n0\n2\n1\n3|.

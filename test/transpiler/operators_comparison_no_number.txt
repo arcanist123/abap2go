@@ -1,0 +1,22 @@
+* The ABAP snippets of test/operators/comparison_no_number.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 2dfc90c3), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** two character-like operands are compared as text
+DATA txt TYPE string VALUE 'LH'.
+DATA chr TYPE c LENGTH 5 VALUE 'LH'.
+ASSERT txt = chr.
+ASSERT chr <> 'XY'.
+ASSERT txt < 'XY'.
+
+*** the move stays the catchable exception
+DATA zout TYPE string.
+DATA num TYPE i.
+DATA txt TYPE string VALUE 'LH'.
+TRY.
+    num = txt.
+  CATCH cx_sy_conversion_no_number.
+    zout = |{ zout }caught|.
+ENDTRY.
+ASSERT zout = `caught`.

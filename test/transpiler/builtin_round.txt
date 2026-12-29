@@ -75,3 +75,18 @@ DATA zout TYPE string.
 zout = |{ zout }\n{ round( val = '1234.5678' prec = 6 ) }|.
 zout = |{ zout }\n{ round( val = '0.00012345' prec = 3 ) }|.
 ASSERT zout = |\n1234.57\n0.000123|.
+
+*** dec, all rounding modes
+DATA zout TYPE string.
+DATA p TYPE p LENGTH 10 DECIMALS 2.
+DATA mode TYPE i.
+DATA line TYPE string.
+DO 7 TIMES.
+  mode = sy-index - 1.
+  p = '2.25'.
+  line = |{ mode }: { round( val = p dec = 1 mode = mode ) }|.
+  p = '-2.25'.
+  line = |{ line } { round( val = p dec = 1 mode = mode ) }|.
+  zout = |{ zout }\n{ line }|.
+ENDDO.
+ASSERT zout = |\n0: 2.3 -2.2\n1: 2.3 -2.3\n2: 2.3 -2.3\n3: 2.2 -2.2\n4: 2.2 -2.2\n5: 2.2 -2.2\n6: 2.2 -2.3|.

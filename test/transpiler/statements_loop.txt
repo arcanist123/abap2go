@@ -793,3 +793,167 @@ LOOP AT foo ASSIGNING <foo>.
   ENDLOOP.
 ENDLOOP.
 ASSERT zout = `foobarmeh`.
+
+*** LOOP WHERE, components with a namespace
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_sub,
+         /foo/comp TYPE i,
+       END OF ty_sub.
+TYPES: BEGIN OF ty_row,
+         /foo/comp TYPE i,
+         /foo/two  TYPE i,
+         plain     TYPE i,
+         sub       TYPE ty_sub,
+       END OF ty_row.
+DATA lt TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA ls TYPE ty_row.
+DATA lv TYPE i VALUE 2.
+ls-/foo/comp = 1. ls-/foo/two = 10. ls-plain = 100. ls-sub-/foo/comp = 7. APPEND ls TO lt.
+ls-/foo/comp = 2. ls-/foo/two = 20. ls-plain = 200. ls-sub-/foo/comp = 8. APPEND ls TO lt.
+ls-/foo/comp = 3. ls-/foo/two = 30. ls-plain = 300. ls-sub-/foo/comp = 9. APPEND ls TO lt.
+CLEAR ls.
+LOOP AT lt INTO ls WHERE /foo/comp = lv.
+  zout = |{ zout }\n{ ls-plain }|.
+ENDLOOP.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT lt INTO ls WHERE /foo/comp >= lv AND /foo/two < 30 OR sub-/foo/comp = 9.
+  zout = |{ zout }\n{ ls-plain }|.
+ENDLOOP.
+LOOP AT lt INTO ls WHERE /foo/comp IS INITIAL.
+  zout = |{ zout }\n{ ls-plain }|.
+ENDLOOP.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n200\n0\n200\n300\n4|.
+
+*** LOOP WHERE, sorted table with a namespaced key component
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         /foo/comp TYPE i,
+         plain     TYPE i,
+       END OF ty_row.
+DATA lt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY /foo/comp.
+DATA ls TYPE ty_row.
+DATA lv TYPE i VALUE 2.
+ls-/foo/comp = 3. ls-plain = 300. INSERT ls INTO TABLE lt.
+ls-/foo/comp = 1. ls-plain = 100. INSERT ls INTO TABLE lt.
+ls-/foo/comp = 2. ls-plain = 200. INSERT ls INTO TABLE lt.
+CLEAR ls.
+LOOP AT lt INTO ls WHERE /foo/comp = lv.
+  zout = |{ zout }\n{ ls-plain }|.
+ENDLOOP.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n200\n0|.
+
+*** sy-tabix is restored when an inner loop ends
+DATA zout TYPE string.
+DATA lt_outer TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA lt_inner TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA lv_out TYPE string.
+APPEND 'a' TO lt_outer.
+APPEND 'b' TO lt_outer.
+APPEND 'c' TO lt_outer.
+APPEND 'x' TO lt_inner.
+APPEND 'y' TO lt_inner.
+APPEND 'z' TO lt_inner.
+LOOP AT lt_outer INTO DATA(lv_o).
+  LOOP AT lt_inner INTO DATA(lv_i).
+  ENDLOOP.
+  lv_out = lv_out && |{ sy-tabix }|.
+ENDLOOP.
+zout = |{ zout }\n{ lv_out }|.
+ASSERT zout = |\n123|.
+
+*** sy-tabix is restored when an inner loop is left with EXIT
+DATA zout TYPE string.
+DATA lt_outer TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA lt_inner TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA lv_out TYPE string.
+APPEND 'a' TO lt_outer.
+APPEND 'b' TO lt_outer.
+APPEND 'x' TO lt_inner.
+APPEND 'y' TO lt_inner.
+APPEND 'z' TO lt_inner.
+LOOP AT lt_outer INTO DATA(lv_o).
+  LOOP AT lt_inner INTO DATA(lv_i).
+    IF lv_i = 'z'.
+      EXIT.
+    ENDIF.
+  ENDLOOP.
+  lv_out = lv_out && |{ sy-tabix }|.
+ENDLOOP.
+zout = |{ zout }\n{ lv_out }|.
+ASSERT zout = |\n12|.
+
+*** sy-tabix survives a method that loops, called from a loop
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-DATA gt TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+    CLASS-METHODS class_constructor.
+    CLASS-METHODS find IMPORTING iv TYPE string RETURNING VALUE(rv) TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD class_constructor.
+    APPEND 'p' TO gt.
+    APPEND 'q' TO gt.
+    APPEND 'r' TO gt.
+  ENDMETHOD.
+  METHOD find.
+    LOOP AT gt INTO DATA(lv).
+      IF lv = 'r'.
+        rv = lv.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+DATA lt_ids TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA lv_parts TYPE string.
+" the registry is filled by a class constructor, and when that runs relative
+" to this program is a separate question from the one under test: warm it
+" first, so the only thing the loop below can read is its own row number
+lcl=>find( 'warm' ).
+APPEND 'a' TO lt_ids.
+APPEND 'b' TO lt_ids.
+APPEND 'c' TO lt_ids.
+LOOP AT lt_ids INTO DATA(lv_id).
+  DATA(lv_found) = lcl=>find( lv_id ).
+  IF sy-tabix > 1.
+    lv_parts = lv_parts && |,|.
+  ENDIF.
+  lv_parts = lv_parts && lv_id.
+ENDLOOP.
+zout = |{ zout }\n{ lv_parts }|.
+ASSERT zout = |\na,b,c|.
+
+*** sy-tabix is 0 in a loop over a hashed table
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         id TYPE string,
+       END OF ty.
+DATA lt TYPE HASHED TABLE OF ty WITH UNIQUE KEY id.
+DATA lv_out TYPE string.
+INSERT VALUE #( id = 'a' ) INTO TABLE lt.
+INSERT VALUE #( id = 'b' ) INTO TABLE lt.
+INSERT VALUE #( id = 'c' ) INTO TABLE lt.
+LOOP AT lt INTO DATA(ls).
+  lv_out = lv_out && |{ sy-tabix }|.
+ENDLOOP.
+zout = |{ zout }\n{ lv_out }|.
+ASSERT zout = |\n000|.
+
+*** sy-tabix is still the row number in a loop over a sorted table
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         id TYPE string,
+       END OF ty.
+DATA lt TYPE SORTED TABLE OF ty WITH UNIQUE KEY id.
+DATA lv_out TYPE string.
+INSERT VALUE #( id = 'a' ) INTO TABLE lt.
+INSERT VALUE #( id = 'b' ) INTO TABLE lt.
+LOOP AT lt INTO DATA(ls).
+  lv_out = lv_out && |{ sy-tabix }|.
+ENDLOOP.
+zout = |{ zout }\n{ lv_out }|.
+ASSERT zout = |\n12|.

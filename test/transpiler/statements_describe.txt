@@ -235,3 +235,29 @@ DATA ref TYPE REF TO object.
 DESCRIBE FIELD ref TYPE lv_type.
 zout = |{ zout }\n{ lv_type }|.
 ASSERT zout = |\nC\ng\nh\nr|.
+
+*** DESCRIBE FIELD, decfloat16
+DATA zout TYPE string.
+DATA foo TYPE decfloat16.
+DATA lv_bar TYPE c LENGTH 1.
+DESCRIBE FIELD foo TYPE lv_bar.
+zout = |{ zout }{ lv_bar }|.
+ASSERT zout = `a`.
+
+*** DESCRIBE FIELD LENGTH IN BYTE MODE, decfloat16 and decfloat34
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_dec16,
+         x TYPE x LENGTH 1,
+         d TYPE decfloat16,
+       END OF ty_dec16.
+DATA d16 TYPE decfloat16.
+DATA d34 TYPE decfloat34.
+DATA dec16 TYPE ty_dec16.
+DATA len TYPE i.
+DESCRIBE FIELD d16 LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD d34 LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD dec16 LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+ASSERT zout = |\n8\n16\n16|.

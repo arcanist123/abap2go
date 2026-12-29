@@ -365,3 +365,14 @@ ENDCLASS.
 START-OF-SELECTION.
   lcl=>run( ).
 ASSERT zout = `hello world`.
+
+*** int8 DECIMALS preserves all integer digits
+DATA zout TYPE string.
+DATA n TYPE int8 VALUE -1234.
+DATA places TYPE i VALUE 2.
+zout = |{ zout }\n{ n DECIMALS = places }|.
+zout = |{ zout }\n{ n DECIMALS = 0 }|.
+n = '9007199254740993'.
+zout = |{ zout }\n{ n DECIMALS = 14 }|.
+zout = |{ zout }\n{ n STYLE = SCIENTIFIC DECIMALS = 2 }|.
+ASSERT zout = |\n-1234.00\n-1234\n9007199254740993.00000000000000\n9.01E+15|.

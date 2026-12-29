@@ -21,3 +21,17 @@ ASSERT zout = |\n12\n12\n12\n-43|.
 DATA lv_eleven TYPE i VALUE 11.
 ASSERT trunc( lv_eleven / 16 ) = 1.
 ASSERT trunc( 3 / 2 ) = 2.
+
+*** test string template with packed number
+DATA zout TYPE string.
+FORM run.
+  DATA qty TYPE p LENGTH 10 DECIMALS 3.
+  qty = 10.
+  DATA(mat_qty) = |{ trunc( qty ) }|.
+  CONDENSE mat_qty.
+  zout = |{ zout }{ mat_qty }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = `10`.

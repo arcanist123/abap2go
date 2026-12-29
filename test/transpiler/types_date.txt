@@ -160,3 +160,49 @@ DATA lv_days TYPE i.
 lv_days = CONV i( lv_date ).
 zout = |{ zout }\n{ lv_days }|.
 ASSERT zout = |\n1|.
+
+*** Date, assignment from int8, as from i
+DATA zout TYPE string.
+DATA date TYPE d.
+DATA days TYPE int8.
+days = 738000.
+date = days.
+zout = |{ zout }\n{ date }|.
+days = 0.
+date = days.
+zout = |{ zout }\n{ date }|.
+days = 3652061.
+date = days.
+zout = |{ zout }\n{ date }|.
+ASSERT zout = |\n20210728\n00000000\n00000000|.
+
+*** Date, assignment from int8 beyond the i range, lower 4 bytes
+DATA zout TYPE string.
+DATA date TYPE d.
+DATA days TYPE int8.
+days = 4295705296.
+date = days.
+zout = |{ zout }\n{ date }|.
+days = 9007199254740993.
+date = days.
+zout = |{ zout }\n{ date }|.
+days = -4294967291.
+date = days.
+zout = |{ zout }\n{ date }|.
+days = 2147483653.
+date = days.
+zout = |{ zout }\n{ date }|.
+days = 9223372036854775807.
+date = days.
+zout = |{ zout }\n{ date }|.
+ASSERT zout = |\n20210728\n00010102\n00010106\n00000000\n00000000|.
+
+*** Date, sum of d and int8
+DATA zout TYPE string.
+CONSTANTS epoch TYPE d VALUE '19700101'.
+DATA date TYPE d.
+DATA days TYPE int8.
+days = 19782.
+date = epoch + days.
+zout = |{ zout }{ date }|.
+ASSERT zout = `20240229`.

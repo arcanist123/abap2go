@@ -616,3 +616,125 @@ lv_a = 123456.
 lv_c = lv_a.
 zout = |{ zout }\n[{ lv_c }]|.
 ASSERT zout = |\n[*93-]\n[*456]|.
+
+*** VALUE literals above 2^53, exact
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS c_max TYPE int8 VALUE 9223372036854775807.
+    CLASS-DATA s_neg TYPE int8 VALUE -9007199254740993.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+FORM value_literal.
+  DATA lv_neg TYPE int8 VALUE -9223372036854775807.
+  CONSTANTS lc TYPE int8 VALUE 9007199254740993.
+  DATA lv_p TYPE p LENGTH 16 VALUE 12345678901234567891.
+  zout = |{ zout }\n{ lcl=>c_max }|.
+  zout = |{ zout }\n{ lcl=>s_neg }|.
+  zout = |{ zout }\n{ lv_neg }|.
+  zout = |{ zout }\n{ lc }|.
+  zout = |{ zout }\n{ lv_p }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM value_literal.
+START-OF-SELECTION.
+ASSERT zout = |\n9223372036854775807\n-9007199254740993\n-9223372036854775807\n9007199254740993\n12345678901234567891|.
+
+*** int8 to x, right aligned: a short target keeps the last bytes, a long one is zero padded on the left
+DATA lv_int8 TYPE int8.
+DATA lv_x2 TYPE x LENGTH 2.
+DATA lv_x4 TYPE x LENGTH 4.
+DATA lv_x8 TYPE x LENGTH 8.
+DATA lv_x16 TYPE x LENGTH 16.
+lv_int8 = 72623859790382856.
+lv_x2 = lv_int8.
+lv_x4 = lv_int8.
+lv_x8 = lv_int8.
+lv_x16 = lv_int8.
+ASSERT lv_x2 = '0708'.
+ASSERT lv_x4 = '05060708'.
+ASSERT lv_x8 = '0102030405060708'.
+ASSERT lv_x16 = '00000000000000000102030405060708'.
+lv_int8 = 9223372036854775807.
+lv_x2 = lv_int8.
+lv_x4 = lv_int8.
+lv_x16 = lv_int8.
+ASSERT lv_x2 = 'FFFF'.
+ASSERT lv_x4 = 'FFFFFFFF'.
+ASSERT lv_x16 = '00000000000000007FFFFFFFFFFFFFFF'.
+lv_int8 = -2.
+lv_x2 = lv_int8.
+lv_x4 = lv_int8.
+lv_x8 = lv_int8.
+lv_x16 = lv_int8.
+ASSERT lv_x2 = 'FFFE'.
+ASSERT lv_x4 = 'FFFFFFFE'.
+ASSERT lv_x8 = 'FFFFFFFFFFFFFFFE'.
+ASSERT lv_x16 = '0000000000000000FFFFFFFFFFFFFFFE'.
+lv_int8 = -9223372036854775808.
+lv_x2 = lv_int8.
+lv_x16 = lv_int8.
+ASSERT lv_x2 = '0000'.
+ASSERT lv_x16 = '00000000000000008000000000000000'.
+
+*** int8 to string and c, sign last as for i
+DATA zout TYPE string.
+DATA i8 TYPE int8.
+DATA s TYPE string.
+DATA c10 TYPE c LENGTH 10.
+DATA c20 TYPE c LENGTH 20.
+i8 = -3.
+s = i8.
+zout = |{ zout }\n[{ s }]|.
+c10 = i8.
+zout = |{ zout }\n[{ c10 }]|.
+i8 = 3.
+s = i8.
+zout = |{ zout }\n[{ s }]|.
+c10 = i8.
+zout = |{ zout }\n[{ c10 }]|.
+zout = |{ zout }\n[{ strlen( c10 ) }]|.
+i8 = 0.
+s = i8.
+zout = |{ zout }\n[{ s }]|.
+i8 = '-9223372036854775808'.
+s = i8.
+zout = |{ zout }\n[{ s }]|.
+c20 = i8.
+zout = |{ zout }\n[{ c20 }]|.
+i8 = '9223372036854775807'.
+s = i8.
+zout = |{ zout }\n[{ s }]|.
+c20 = i8.
+zout = |{ zout }\n[{ c20 }]|.
+i8 = -3.
+zout = |{ zout }\n[{ i8 }]|.
+ASSERT zout = |\n[3-]\n[        3-]\n[3 ]\n[        3]\n[9]\n[0 ]\n[9223372036854775808-]\n[9223372036854775808-]\n[9223372036854775807 ]\n[9223372036854775807]\n[-3]|.
+
+*** int8 compared with f and p with decimals: the fraction counts
+DATA zout TYPE string.
+DATA i8 TYPE int8 VALUE 1.
+DATA f TYPE f VALUE '1.5'.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '1.5'.
+DATA whole TYPE p LENGTH 8 DECIMALS 2 VALUE '1.00'.
+IF i8 = f. zout = |{ zout }\neq f|. ENDIF.
+IF i8 < f. zout = |{ zout }\nlt f|. ENDIF.
+IF f > i8. zout = |{ zout }\nf gt|. ENDIF.
+IF i8 >= f. zout = |{ zout }\nge f|. ENDIF.
+IF i8 = p. zout = |{ zout }\neq p|. ENDIF.
+IF i8 < p. zout = |{ zout }\nlt p|. ENDIF.
+IF p > i8. zout = |{ zout }\np gt|. ENDIF.
+IF i8 = whole. zout = |{ zout }\neq whole|. ENDIF.
+ASSERT zout = |\nlt f\nf gt\nlt p\np gt\neq whole|.
+
+*** int8 compared with c with decimals: the c is rounded to int8
+DATA zout TYPE string.
+DATA i8 TYPE int8 VALUE 1.
+DATA i8two TYPE int8 VALUE 2.
+DATA c15 TYPE c LENGTH 4 VALUE '1.5'.
+DATA c14 TYPE c LENGTH 4 VALUE '1.4'.
+IF i8two = c15. zout = |{ zout }\neq 1.5|. ENDIF.
+IF i8two > c15. zout = |{ zout }\ngt 1.5|. ENDIF.
+IF i8 = c14. zout = |{ zout }\neq 1.4|. ENDIF.
+ASSERT zout = |\neq 1.5\neq 1.4|.

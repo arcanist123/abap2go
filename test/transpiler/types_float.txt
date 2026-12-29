@@ -69,3 +69,8 @@ DATA str TYPE string.
 float = '100'.
 str = float.
 ASSERT str = '1.0000000000000000E+02'.
+
+*** Float, a comma is a separator and not a licence for anything else
+* fails: CX_SY_CONVERSION_NO_NUMBER
+DATA float TYPE f.
+float = CONV f( '1,2,3' ).

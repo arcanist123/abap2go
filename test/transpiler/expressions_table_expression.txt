@@ -240,3 +240,33 @@ START-OF-SELECTION.
   INSERT VALUE #( ) INTO TABLE tab.
   zout = |{ zout }\n{ tab[ field = lcl=>get( ) ]-field }|.
 ASSERT zout = |\n0|.
+
+*** components with a namespace
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_sub,
+         /foo/comp TYPE i,
+       END OF ty_sub.
+TYPES: BEGIN OF ty_row,
+         /foo/comp TYPE i,
+         /foo/two  TYPE i,
+         plain     TYPE i,
+         sub       TYPE ty_sub,
+       END OF ty_row.
+DATA lt TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA ls TYPE ty_row.
+DATA lv TYPE i VALUE 2.
+ls-/foo/comp = 1. ls-/foo/two = 10. ls-plain = 100. ls-sub-/foo/comp = 7. APPEND ls TO lt.
+ls-/foo/comp = 2. ls-/foo/two = 20. ls-plain = 200. ls-sub-/foo/comp = 8. APPEND ls TO lt.
+ls-/foo/comp = 3. ls-/foo/two = 30. ls-plain = 300. ls-sub-/foo/comp = 9. APPEND ls TO lt.
+CLEAR ls.
+ls = lt[ /foo/comp = lv ].
+zout = |{ zout }\n{ ls-plain }|.
+ls = lt[ /foo/comp = 3 /foo/two = 30 ].
+zout = |{ zout }\n{ ls-plain }|.
+IF line_exists( lt[ sub-/foo/comp = 7 ] ).
+  zout = |{ zout }\nyes|.
+ENDIF.
+IF line_exists( lt[ /foo/comp = 4 ] ).
+  zout = |{ zout }\nno|.
+ENDIF.
+ASSERT zout = |\n200\n300\nyes|.

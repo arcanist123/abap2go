@@ -282,3 +282,117 @@ ENDCLASS.
 START-OF-SELECTION.
   stat=>raise( ).
 ASSERT zout = `handled`.
+
+*** SET HANDLER twice: registered once, sy-subrc 4, taking out one not registered sy-subrc 8
+DATA zout TYPE string.
+CLASS lcl_raiser DEFINITION.
+  PUBLIC SECTION.
+    EVENTS ping.
+    METHODS raise.
+ENDCLASS.
+CLASS lcl_raiser IMPLEMENTATION.
+  METHOD raise.
+    RAISE EVENT ping.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_handler DEFINITION.
+  PUBLIC SECTION.
+    METHODS on_ping FOR EVENT ping OF lcl_raiser.
+ENDCLASS.
+CLASS lcl_handler IMPLEMENTATION.
+  METHOD on_ping.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo_raiser TYPE REF TO lcl_raiser.
+  DATA lo_handler TYPE REF TO lcl_handler.
+  CREATE OBJECT lo_raiser.
+  CREATE OBJECT lo_handler.
+  SET HANDLER lo_handler->on_ping FOR lo_raiser.
+  zout = |{ zout }\n{ sy-subrc }|.
+  SET HANDLER lo_handler->on_ping FOR lo_raiser.
+  zout = |{ zout }\n{ sy-subrc }|.
+  lo_raiser->raise( ).
+  SET HANDLER lo_handler->on_ping FOR lo_raiser ACTIVATION space.
+  zout = |{ zout }\n{ sy-subrc }|.
+  SET HANDLER lo_handler->on_ping FOR lo_raiser ACTIVATION space.
+  zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n0\n4\nhandled\n0\n8|.
+
+*** handler for a subclass: a static event raised in the superclass is not handled
+DATA zout TYPE string.
+CLASS lcl_super DEFINITION.
+  PUBLIC SECTION.
+    CLASS-EVENTS ping.
+    CLASS-METHODS raise_super.
+ENDCLASS.
+CLASS lcl_super IMPLEMENTATION.
+  METHOD raise_super.
+    RAISE EVENT ping.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_super.
+  PUBLIC SECTION.
+    CLASS-METHODS raise_sub.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+  METHOD raise_sub.
+    RAISE EVENT ping.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_handler DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS on_ping FOR EVENT ping OF lcl_sub.
+ENDCLASS.
+CLASS lcl_handler IMPLEMENTATION.
+  METHOD on_ping.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  SET HANDLER lcl_handler=>on_ping.
+  lcl_sub=>raise_super( ).
+  zout = |{ zout }\nafter super|.
+  lcl_sub=>raise_sub( ).
+  zout = |{ zout }\nafter sub|.
+ASSERT zout = |\nafter super\nhandled\nafter sub|.
+
+*** handler for a subclass, FOR ALL INSTANCES: objects of the superclass are not handled
+DATA zout TYPE string.
+CLASS lcl_super DEFINITION.
+  PUBLIC SECTION.
+    EVENTS ping.
+    METHODS raise.
+ENDCLASS.
+CLASS lcl_super IMPLEMENTATION.
+  METHOD raise.
+    RAISE EVENT ping.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_super.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl_handler DEFINITION.
+  PUBLIC SECTION.
+    METHODS on_ping FOR EVENT ping OF lcl_sub.
+ENDCLASS.
+CLASS lcl_handler IMPLEMENTATION.
+  METHOD on_ping.
+    zout = |{ zout }\nhandled|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo_super TYPE REF TO lcl_super.
+  DATA lo_sub TYPE REF TO lcl_sub.
+  DATA lo_handler TYPE REF TO lcl_handler.
+  CREATE OBJECT lo_super.
+  CREATE OBJECT lo_sub.
+  CREATE OBJECT lo_handler.
+  SET HANDLER lo_handler->on_ping FOR ALL INSTANCES.
+  lo_super->raise( ).
+  zout = |{ zout }\nafter super|.
+  lo_sub->raise( ).
+  zout = |{ zout }\nafter sub|.
+ASSERT zout = |\nafter super\nhandled\nafter sub|.

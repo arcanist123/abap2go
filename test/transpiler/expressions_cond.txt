@@ -71,3 +71,13 @@ FORM foo.
 ENDFORM.
 START-OF-SELECTION.
   PERFORM foo.
+
+*** COND with LET, a field symbol
+DATA zout TYPE string.
+TYPES ty_t TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA lt TYPE ty_t.
+DATA lv TYPE string.
+lt = VALUE #( ( 7 ) ).
+lv = COND #( LET <c> = lt[ 1 ] IN WHEN <c> > 5 THEN `big` ELSE `small` ).
+zout = |{ zout }\n{ lv }|.
+ASSERT zout = |\nbig|.

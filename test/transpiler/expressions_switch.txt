@@ -98,3 +98,46 @@ START-OF-SELECTION.
   lo_bar->mv_value = 'HELLO'.
   zout = |{ zout }\n{ lo_bar->run( ) }|.
 ASSERT zout = |\nDEFAULT\nHELLO|.
+
+*** evaluates the operand once across WHEN and OR comparisons
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-DATA calls TYPE i.
+    CLASS-METHODS next RETURNING VALUE(result) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD next.
+    calls = calls + 1.
+    result = calls.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA(result) = SWITCH string( lcl=>next( )
+    WHEN 0 THEN 'zero'
+    WHEN 3 OR 1 THEN 'match'
+    ELSE 'other' ).
+  zout = |{ zout }\n{ result }|.
+  zout = |{ zout }\n{ lcl=>calls }|.
+ASSERT zout = |\nmatch\n1|.
+
+*** SWITCH with LET, the binding in the operand and in a result
+DATA zout TYPE string.
+DATA lv_in TYPE i VALUE 2.
+DATA lv TYPE string.
+lv = SWITCH #( LET x = lv_in * 10 t = `twenty` IN x
+  WHEN 10 THEN `ten`
+  WHEN 20 THEN t
+  ELSE `other` ).
+zout = |{ zout }\n{ lv }|.
+ASSERT zout = |\ntwenty|.
+
+*** SWITCH with LET, a field symbol
+DATA zout TYPE string.
+TYPES ty_t TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA lt TYPE ty_t.
+DATA lv TYPE string.
+lt = VALUE #( ( 1 ) ( 3 ) ).
+lv = SWITCH #( LET <c> = lt[ 2 ] IN <c> WHEN 3 THEN `three` ELSE `other` ).
+zout = |{ zout }\n{ lv }|.
+ASSERT zout = |\nthree|.

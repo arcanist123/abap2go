@@ -288,3 +288,50 @@ START-OF-SELECTION.
 
   SET HANDLER receiver->on_ping FOR sender ACTIVATION abap_false.
   ASSERT sy-subrc = 0.
+
+*** SET HANDLER FOR a field symbol that points to the object
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    EVENTS ping.
+    METHODS fire.
+    METHODS on_ping FOR EVENT ping OF lcl.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD fire.
+    RAISE EVENT ping.
+  ENDMETHOD.
+  METHOD on_ping.
+    zout = |{ zout }ping|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA obj TYPE REF TO lcl.
+  FIELD-SYMBOLS <obj> TYPE REF TO lcl.
+  obj = NEW lcl( ).
+  ASSIGN obj TO <obj>.
+  SET HANDLER obj->on_ping FOR <obj>.
+  obj->fire( ).
+ASSERT zout = `ping`.
+
+*** SET HANDLER FOR an unassigned field symbol, GETWA_NOT_ASSIGNED
+* fails: GETWA_NOT_ASSIGNED
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    EVENTS ping.
+    METHODS fire.
+    METHODS on_ping FOR EVENT ping OF lcl.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD fire.
+    RAISE EVENT ping.
+  ENDMETHOD.
+  METHOD on_ping.
+    WRITE 'ping'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA obj TYPE REF TO lcl.
+  FIELD-SYMBOLS <obj> TYPE REF TO lcl.
+  obj = NEW lcl( ).
+  SET HANDLER obj->on_ping FOR <obj>.

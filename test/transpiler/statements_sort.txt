@@ -213,3 +213,45 @@ ENDCLASS.
 
 START-OF-SELECTION.
   lcl=>run( ).
+
+*** SORT without BY, a table WITH EMPTY KEY keeps its order
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, k TYPE c LENGTH 1, v TYPE i, END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA def TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA strings TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA out TYPE string.
+tab = VALUE #( ( k = 'b' v = 1 ) ( k = 'c' v = 2 ) ( k = 'a' v = 3 ) ).
+SORT tab.
+CLEAR out.
+LOOP AT tab INTO DATA(l1).
+  out = out && l1-k.
+ENDLOOP.
+zout = |{ zout }\n{ out }|.
+SORT tab DESCENDING.
+CLEAR out.
+LOOP AT tab INTO DATA(l2).
+  out = out && l2-k.
+ENDLOOP.
+zout = |{ zout }\n{ out }|.
+SORT tab BY k.
+CLEAR out.
+LOOP AT tab INTO DATA(l3).
+  out = out && l3-k.
+ENDLOOP.
+zout = |{ zout }\n{ out }|.
+strings = VALUE #( ( `b` ) ( `c` ) ( `a` ) ).
+SORT strings.
+CLEAR out.
+LOOP AT strings INTO DATA(l4).
+  out = out && l4.
+ENDLOOP.
+zout = |{ zout }\n{ out }|.
+def = VALUE #( ( k = 'b' v = 1 ) ( k = 'c' v = 2 ) ( k = 'a' v = 3 ) ).
+SORT def.
+CLEAR out.
+LOOP AT def INTO DATA(l5).
+  out = out && l5-k.
+ENDLOOP.
+zout = |{ zout }\n{ out }|.
+ASSERT zout = |\nbca\nbca\nabc\nbca\nabc|.

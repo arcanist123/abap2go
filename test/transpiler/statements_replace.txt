@@ -93,3 +93,10 @@ REPLACE FIRST OCCURRENCE OF foo IN str WITH |hello|.
 ASSERT sy-subrc = 0.
 zout = |{ zout }{ str }|.
 ASSERT zout = `hellode`.
+
+*** REPLACE, dump/throw exception
+* fails: CX_SY_REPLACE_INFINITE_LOOP
+DATA lv_string TYPE string.
+lv_string = 'foobar'.
+REPLACE ALL OCCURRENCES OF || IN lv_string WITH 'sdfs'.
+ASSERT lv_string = 'foobar'.

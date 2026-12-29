@@ -49,3 +49,37 @@ DATA lv TYPE i.
 lv = CONV i( LET a = `4` b = 3 IN a + b ).
 zout = |{ zout }\n{ lv }|.
 ASSERT zout = |\n7|.
+
+*** CONV with LET, a field symbol on a table row
+DATA zout TYPE string.
+TYPES ty_t TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA lt TYPE ty_t.
+DATA lv TYPE i.
+lt = VALUE #( ( 2 ) ( 5 ) ).
+lv = CONV i( LET <c> = lt[ 2 ] IN <c> + 1 ).
+zout = |{ zout }\n{ lv }|.
+ASSERT zout = |\n6|.
+
+*** CONV with LET, a field symbol and a field, a component of the row
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_s,
+         name TYPE string,
+         num  TYPE i,
+       END OF ty_s.
+TYPES ty_t TYPE STANDARD TABLE OF ty_s WITH EMPTY KEY.
+DATA lt TYPE ty_t.
+DATA lv TYPE string.
+lt = VALUE #( ( name = `a` num = 1 ) ( name = `b` num = 2 ) ).
+lv = CONV string( LET <r> = lt[ name = `b` ] n = <r>-num * 10 IN |{ <r>-name }{ n }| ).
+zout = |{ zout }\n{ lv }|.
+ASSERT zout = |\nb20|.
+
+*** invalid float conversion raises
+* fails: CX_SY_CONVERSION_NO_NUMBER
+DATA value TYPE f.
+value = CONV f( 'abc' ).
+
+*** partial float conversion raises
+* fails: CX_SY_CONVERSION_NO_NUMBER
+DATA value TYPE f.
+value = CONV f( '12abc' ).

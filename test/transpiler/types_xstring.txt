@@ -59,3 +59,24 @@ flo = 10.
 xstr = flo.
 zout = |{ zout }\n{ xstr }|.
 ASSERT zout = |\n0A|.
+
+*** negative i to xstring, the four bytes in two's complement
+DATA zout TYPE string.
+DATA lv_int TYPE i.
+DATA lv_xstr TYPE xstring.
+lv_int = -1.
+lv_xstr = lv_int.
+zout = |{ zout }\n{ lv_xstr }|.
+lv_int = -129.
+lv_xstr = lv_int.
+zout = |{ zout }\n{ lv_xstr }|.
+lv_int = -2147483648.
+lv_xstr = lv_int.
+zout = |{ zout }\n{ lv_xstr }|.
+lv_int = 255.
+lv_xstr = lv_int.
+zout = |{ zout }\n{ lv_xstr }|.
+lv_int = 2147483647.
+lv_xstr = lv_int.
+zout = |{ zout }\n{ lv_xstr }|.
+ASSERT zout = |\nFFFFFFFF\nFFFFFF7F\n80000000\nFF\n7FFFFFFF|.
