@@ -2004,7 +2004,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(ids) TYPE zabap2g_ir=>ty_ids.
 
     "! RETURN, EXIT, CONTINUE and CHECK. In a loop, the last three refer to the innermost one. Outside a loop, EXIT
-    "! and CHECK leave the processing block, as RETURN does everywhere.
+    "! and CHECK leave the processing block, as RETURN does everywhere. RETURN source assigns the source to the RETURNING
+    "! parameter first.
     CLASS-METHODS leave_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -6411,9 +6412,28 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA cond TYPE i.
     DATA text TYPE string.
     DATA message TYPE string.
+    DATA value TYPE i.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA returning TYPE zabap2g_ir=>ty_source.
 
     READ TABLE dump-nodes INTO row INDEX node.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    IF row-kind = `Return`.
+      value = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Source` ).
+      IF value <> 0.
+        READ TABLE ir-methods INTO entry INDEX context-procedure.
+        READ TABLE ir-sources INTO returning INDEX entry-returning.
+        " RETURN r assigns nothing
+        IF upper_text( dump = dump node = value ) <> parameter_name( returning ).
+          assign( EXPORTING dump = dump node = node target_node = 0 target_id = entry-returning source_node = value
+                            inline_node = 0 operator = `=` exact = abap_false calculation = abap_false list = list
+                  CHANGING ir = ir context = context ).
+        ENDIF.
+        statement-kind = `return`.
+        zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     IF row-kind = `Check`.
       cond = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Cond` ).
       IF cond = 0.

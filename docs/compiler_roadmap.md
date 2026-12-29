@@ -165,7 +165,7 @@ Steps, each with the runtime before the compiler:
     - [x] `IS SUPPLIED` of a `RETURNING` parameter, true where the call uses the result, and of a table parameter written `t[]`
       (2026-12-29)
     - [x] a table written `t[]` as an actual parameter and at every other position of an operand (2026-12-29)
-    - [ ] `RETURN` with an expression
+    - [x] `RETURN` with an expression (2026-12-29): the assignment to the `RETURNING` parameter, then `RETURN`
     - [ ] `RAISE SHORTDUMP`. `THROW SHORTDUMP` waits for abaplint
       ([arcanist123/abaplint#577](https://github.com/arcanist123/abaplint/issues/577))
     - [ ] `CLASSNAME` and `METHODNAME` of the exceptions the runtime raises, as far as their classes have them
