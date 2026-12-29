@@ -24721,14 +24721,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA other_formal TYPE zabap2g_ir=>ty_argument.
     DATA next TYPE i.
     DATA next_other TYPE i.
+    DATA index TYPE i.
 
     LOOP AT ir-methods INTO entry.
       IF entry-object = 0 AND find( val = entry-name sub = `~` ) < 0.
         CONTINUE.
       ENDIF.
       LOOP AT ir-methods INTO other WHERE name = entry-name AND class <> entry-class.
+        index = sy-tabix.
         IF same_method( a = entry b = other ) = abap_false.
           CONTINUE.
+        ENDIF.
+        IF entry-asked = abap_true AND other-asked = abap_false.
+          other-asked = abap_true.
+          MODIFY ir-methods FROM other INDEX index.
         ENDIF.
         next = entry-parameters.
         next_other = other-parameters.
@@ -27581,6 +27587,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     result-kind = `call`.
     result-method = method.
+    result-requested = value.
     IF entry-object <> 0.
       " me for m( ) alone
       result-receiver = receiver.
@@ -28401,9 +28408,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     name = upper_text( dump = dump node = node ).
     name = replace( val = name sub = `!` with = `` ).
+    " t[] is the parameter t
+    name = replace( val = name sub = `[]` with = `` ).
     IF context-procedure <> 0.
       READ TABLE ir-methods INTO entry INDEX context-procedure.
       next = entry-parameters.
+    ENDIF.
+    IF entry-returning <> 0.
+      READ TABLE ir-sources INTO source INDEX entry-returning.
+      IF parameter_name( source ) = name.
+        entry-asked = abap_true.
+        MODIFY ir-methods FROM entry INDEX context-procedure.
+        condition-kind = `requested`.
+        condition-left = entry-returning.
+        id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+        RETURN.
+      ENDIF.
     ENDIF.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO formal INDEX next.
@@ -28418,7 +28438,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       next = formal-next.
     ENDWHILE.
-    message = |{ text }: IS SUPPLIED is compiled only of a parameter for IMPORTING, EXPORTING or CHANGING yet|.
+    message = |{ text }: IS SUPPLIED is compiled only of a parameter of the method|.
     not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
   ENDMETHOD.
 

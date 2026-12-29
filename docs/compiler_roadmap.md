@@ -162,7 +162,9 @@ Steps, each with the runtime before the compiler:
     - [x] `PERFORM` with a literal or a constant for a parameter the subroutine only reads (2026-12-29): the compiler knows of
       each statement which operands it writes. Still refused where a field symbol or a reference points at the parameter, even if
       nothing is written through it
-    - [ ] `IS SUPPLIED` of a `RETURNING` parameter and of a table parameter written `t[]`
+    - [x] `IS SUPPLIED` of a `RETURNING` parameter, true where the call uses the result, and of a table parameter written `t[]`
+      (2026-12-29)
+    - [ ] a table written `t[]` as an actual parameter (found 2026-12-29)
     - [ ] `RETURN` with an expression
     - [ ] `RAISE SHORTDUMP`. `THROW SHORTDUMP` waits for abaplint
       ([arcanist123/abaplint#577](https://github.com/arcanist123/abaplint/issues/577))

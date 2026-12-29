@@ -1,5 +1,5 @@
 * The ABAP snippets of test/operators/supplied.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
-* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* commit 642042ba, the one with a body suffix of 7c97afc2), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
 * LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
 * test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
 
@@ -28,6 +28,36 @@ START-OF-SELECTION.
   PERFORM run.
 START-OF-SELECTION.
 ASSERT zout = |\nno\nyes\nyes|.
+
+*** IS SUPPLIED, a table parameter named with its body suffix
+DATA zout TYPE string.
+TYPES ty_tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS moo
+      IMPORTING it_opt TYPE ty_tab OPTIONAL.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD moo.
+    IF it_opt[] IS SUPPLIED.
+      zout = |{ zout }\nyes|.
+    ELSE.
+      zout = |{ zout }\nno|.
+    ENDIF.
+    IF boolc( it_opt[] IS NOT SUPPLIED ) = abap_true.
+      zout = |{ zout }\nnot|.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+FORM run.
+  DATA lt_tab TYPE ty_tab.
+  lcl_bar=>moo( ).
+  lcl_bar=>moo( lt_tab ).
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\nno\nnot\nyes|.
 
 *** IS SUPPLIED with boolc()
 DATA zout TYPE string.
@@ -86,6 +116,104 @@ START-OF-SELECTION.
   CREATE OBJECT ref.
   ref->foo( ).
 ASSERT zout = |\nmoo|.
+
+*** RETURNING IS SUPPLIED, functional call vs. standalone call
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS wire
+      IMPORTING val           TYPE string
+      RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD wire.
+    IF result IS SUPPLIED.
+      result = |wired:{ val }|.
+      RETURN.
+    ENDIF.
+    zout = |{ zout }\nqueued:{ val }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  DATA lv TYPE string.
+  CREATE OBJECT ref.
+  lv = ref->wire( 'a' ).
+  zout = |{ zout }\n{ lv }|.
+  ref->wire( 'b' ).
+START-OF-SELECTION.
+ASSERT zout = |\nwired:a\nqueued:b|.
+
+*** RETURNING IS SUPPLIED, no parameters
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS run RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    IF result IS SUPPLIED.
+      zout = |{ zout }\nyes|.
+    ELSE.
+      zout = |{ zout }\nno|.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  DATA lv TYPE string.
+  CREATE OBJECT ref.
+  lv = ref->run( ).
+  ref->run( ).
+START-OF-SELECTION.
+ASSERT zout = |\nyes\nno|.
+
+*** RETURNING IS NOT SUPPLIED
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS run RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    IF result IS NOT SUPPLIED.
+      zout = |{ zout }\nnot supplied|.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  DATA lv TYPE string.
+  CREATE OBJECT ref.
+  lv = ref->run( ).
+  ref->run( ).
+START-OF-SELECTION.
+ASSERT zout = |\nnot supplied|.
+
+*** RETURNING IS SUPPLIED, nested call is consumed
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS run
+      IMPORTING val           TYPE string OPTIONAL
+      RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    IF result IS SUPPLIED.
+      zout = |{ zout }\nyes|.
+    ELSE.
+      zout = |{ zout }\nno|.
+    ENDIF.
+    result = 'x'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->run( ref->run( ) ).
+START-OF-SELECTION.
+ASSERT zout = |\nyes\nno|.
 
 *** IS NOT SUPPLIED, completely empty
 DATA zout TYPE string.
