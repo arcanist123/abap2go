@@ -77,7 +77,7 @@ Only the ABAP source files are listed.
 | `file` | a file id |
 | `row` | from 1 |
 | `col` | from 1 |
-| `text` | the token as written |
+| `text` | the token as written, but a name without the escape character `!` in front; `col` is where the name itself starts |
 
 The tokens of a file are listed in the order of the source, and ids grow in that order. A token ends on its row at
 `col` plus the length of `text`. Two tokens are written next to each other when the second starts where the first

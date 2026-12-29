@@ -1626,3 +1626,42 @@ START-OF-SELECTION.
   CREATE OBJECT ref.
   lcl=>run( ref ).
 ASSERT zout = |\n0|.
+
+*** escaped preferred parameter, check valid JS syntax
+INTERFACE zif_abaplint_code_inspector.
+  METHODS run
+    IMPORTING
+      in1 TYPE string optional
+      in2 type string optional
+      PREFERRED PARAMETER !in1.
+endinterface.
+FORM bar.
+  DATA li_code_inspector TYPE REF TO zif_abaplint_code_inspector.
+  li_code_inspector->run( |sdf| ).
+ENDFORM.
+
+*** escaped parameter name and escaped variable in method call
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS run
+      IMPORTING !foo TYPE abap_bool.
+    METHODS create_2040
+      IMPORTING !bar TYPE abap_bool
+      RETURNING VALUE(ro_reply) TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    DATA ro_reply TYPE string.
+    ro_reply = create_2040( !bar = !foo ).
+    zout = |{ zout }{ ro_reply }|.
+  ENDMETHOD.
+  METHOD create_2040.
+    ro_reply = |hello{ bar }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo_obj TYPE REF TO lcl.
+  CREATE OBJECT lo_obj.
+  lo_obj->run( abap_true ).
+ASSERT zout = `helloX`.

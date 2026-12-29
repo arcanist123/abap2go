@@ -173,7 +173,7 @@ Steps, each with the runtime before the compiler:
       a procedure does not declare
     - [x] a component of a structured constant behind `VALUE` (2026-12-29), and `sy-uname`, `sy-langu`, `sy-abcde` and `sy-msg*`
       behind `DEFAULT` and as operands. They are read only, and `sy-msg*` stay initial, as no message is sent yet
-    - [ ] `!name` as an actual parameter
+    - [x] `!name` as an actual parameter and at every other position of an operand (2026-12-29)
     - [ ] an attribute of a new object as a target, `NEW cls( )->attr = …`, and an attribute behind a reference in a structured
       result, `m( )-oref->attr`
     - [ ] a move between tables whose structured rows hold references to a superclass and to a subclass
