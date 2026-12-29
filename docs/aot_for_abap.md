@@ -956,7 +956,8 @@ from the program.
   - *`RETURNING`* is the result of the Go function and is moved into its target after the call, one copy. Writing directly
     into the target would show a half-built value when an exception leaves the method.
   - *What the call converts or computes* is evaluated into variables of the caller before the call, in the order written.
-    A condition `IS SUPPLIED` costs one additional `bool` argument, only for the parameters that are asked.
+    A condition `IS SUPPLIED` costs one additional `bool` argument, only for the parameters that are asked. For a `RETURNING`
+    parameter it says whether the call uses the result.
   - *Refused:* parameters of generic types and without a type, `TABLES`, an actual parameter that could only end the program
     (a literal for a parameter that the subroutine changes), and, by reference, a subfield other than one with a constant
     offset and length of a local variable, as Go has no pointer to a part of a string.

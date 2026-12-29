@@ -119,7 +119,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A cast (kind cast) is the reference base as one of the type of the source: with class, a row of the object_classes, it
     "! raises CX_SY_MOVE_CAST_ERROR where base points at an object of another class. late: a call without a method
     "! whose list finds an object, and whose value is an attribute of it that is read where the operand is, behind the
-    "! calls that follow it.
+    "! calls that follow it. requested: the result of a call of a method is used, as an operand or by RECEIVING.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -148,6 +148,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES dispatch TYPE i.
       TYPES late TYPE abap_bool.
       TYPES handled TYPE i.
+      TYPES requested TYPE abap_bool.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -407,6 +408,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   comparison in the length of the longest of its operands.
     "! - compare_padded: left op right, both rows of the sources, byte strings, the shorter padded with zero bytes.
     "! - supplied: left IS SUPPLIED, left the parameter, a row of the arguments.
+    "! - requested: left IS SUPPLIED, left the RETURNING parameter, a row of the sources.
     "! - assigned: left IS ASSIGNED, left a field symbol; bound: left IS BOUND, left a data reference.
     "! - instance: left IS INSTANCE OF right, left an object reference, right a row of the object_classes; op initial
     "!   where the initial reference is one, too, by its static type.
@@ -743,7 +745,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! upper case, separated by commas. event: the method stands for RAISE EVENT of the event at that row of the events, with the
     "! parameters of the event, and calls its handlers; its name is RAISE and that of the event. raiser: of a static event the row
     "! of the object_classes whose methods raise it, for each such class there is a method. handlers: the number of rows of the
-    "! handlers that its body knows already.
+    "! handlers that its body knows already. asked: IS SUPPLIED asks for the RETURNING parameter, so that a call tells whether
+    "! its result is requested.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
@@ -765,6 +768,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES event TYPE i.
       TYPES raiser TYPE i.
       TYPES handlers TYPE i.
+      TYPES asked TYPE abap_bool.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 

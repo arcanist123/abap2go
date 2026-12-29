@@ -9666,6 +9666,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         READ TABLE ir-arguments INTO parameter INDEX row-left.
         READ TABLE ir-sources INTO left INDEX parameter-source.
         go = supplied_name( left ).
+      WHEN `requested`.
+        READ TABLE ir-sources INTO left INDEX row-left.
+        go = supplied_name( left ).
       WHEN `assigned`.
         READ TABLE ir-sources INTO left INDEX row-left.
         a = symbol_name( left ).
@@ -11806,6 +11809,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       next = argument-next.
       next_formal = formal-next.
     ENDWHILE.
+    IF entry-asked = abap_true.
+      value = `false`.
+      IF source-requested = abap_true.
+        value = `true`.
+      ENDIF.
+      go = |{ go }, { value }|.
+    ENDIF.
     " the object behind the actual parameters, as ABAP reads and checks the reference last; a static method takes none, but
     " its reference is checked
     IF source-dispatch <> 0 AND entry-object = 0.
@@ -11973,6 +11983,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       next = argument-next.
     ENDWHILE.
+    IF entry-asked = abap_true.
+      READ TABLE ir-sources INTO returning INDEX entry-returning.
+      name = supplied_name( returning ).
+      head = |{ head }, { name } bool|.
+      arguments = |{ arguments }, { name }|.
+    ENDIF.
     IF entry-object <> 0.
       head = |{ head }, v__me r{ entry-object }|.
       arguments = |{ arguments }, v__me|.
