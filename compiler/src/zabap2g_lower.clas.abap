@@ -28907,7 +28907,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     CASE statement-kind.
       WHEN `data` OR `parameter` OR `line_function` OR `line_check` OR `check` OR `assert` OR `while` OR `do` OR `exit`
           OR `continue` OR `return` OR `retry` OR `resume` OR `raise_classic` OR `handled` OR `try` OR `list_write` OR `console_write` OR `call` OR `raise`
-          OR `raise_check` OR `describe_table`.
+          OR `raise_check` OR `describe_table` OR `open_dataset` OR `close_dataset` OR `transfer` OR `set_country`
+          OR `corresponding_self` OR `line_once`.
         RETURN.
       WHEN `read` OR `loop` OR `members`.
         APPEND statement-target TO ids.
@@ -28919,9 +28920,27 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
         ENDIF.
       WHEN `move` OR `calculate` OR `clear` OR `append` OR `insert` OR `modify` OR `delete` OR `collect` OR `move_rows`
-          OR `convert_rows` OR `corresponding` OR `if` OR `case`.
+          OR `convert_rows` OR `corresponding` OR `if` OR `case` OR `filter` OR `lookup` OR `take` OR `line_value`
+          OR `concatenate` OR `concat_lines` OR `convert_text` OR `condense` OR `translate_using` OR `overlay`
+          OR `shift` OR `set_bit` OR `get_bit` OR `read_dataset`.
         APPEND statement-variable TO ids.
+      WHEN `split` OR `describe` OR `find` OR `replace` OR `replace_section`.
+        " the data object of FIND is only searched; of the operands the results are written
+        IF statement-kind <> `find`.
+          APPEND statement-variable TO ids.
+        ENDIF.
+        next = statement-arguments.
+        WHILE next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          next = argument-next.
+          CASE argument-kind.
+            WHEN `sub` OR `with` OR `object` OR `off` OR `len` OR `from` OR `from_off` OR `to` OR `to_off`.
+            WHEN OTHERS.
+              APPEND argument-source TO ids.
+          ENDCASE.
+        ENDWHILE.
       WHEN OTHERS.
+        " a pointer to an operand, through which it can be written, and what is not told apart above
         APPEND statement-variable TO ids.
         APPEND statement-value TO ids.
         APPEND statement-target TO ids.
