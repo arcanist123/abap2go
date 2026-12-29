@@ -158,7 +158,7 @@ Steps, each with the runtime before the compiler:
 - [ ] 8. close
   - [x] a. an inventory of the refusals (2026-12-28), from the compiler's messages, small programs for each feature and for
     features together, and the upstream tests that are not imported
-  - [ ] b. what the inventory found missing:
+  - [x] b. what the inventory found missing (2026-12-29):
     - [x] `PERFORM` with a literal or a constant for a parameter the subroutine only reads (2026-12-29): the compiler knows of
       each statement which operands it writes. Still refused where a field symbol or a reference points at the parameter, even if
       nothing is written through it
@@ -178,8 +178,10 @@ Steps, each with the runtime before the compiler:
       structured result, `m( )-oref->attr`, and `m( )-dref->*` (2026-12-29)
     - [x] a move between tables whose structured rows hold references to a superclass and to a subclass, and a row of the one as the
       work area of `MODIFY TABLE`, `DELETE TABLE` and `READ TABLE` of the other (2026-12-29)
-    - [ ] an attribute behind `COMPARING`, `TRANSPORTING` and `SORTED BY`, and a reference together with an attribute of its
-      object in one key
+    - [x] an attribute behind `COMPARING` of `DELETE ADJACENT DUPLICATES`, and a reference together with an attribute of its
+      object in one key (2026-12-29). `COMPARING` of `READ TABLE` waits for abaplint
+      ([arcanist123/abaplint#659](https://github.com/arcanist123/abaplint/issues/659)). Behind `TRANSPORTING` and `SORTED BY`
+      the keyword documentation allows no attribute
   - [ ] c. every criterion below checked
 
 Reached when:
