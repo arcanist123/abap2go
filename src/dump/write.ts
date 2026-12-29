@@ -4,6 +4,37 @@ import { Row, writeTable } from "./tsv";
 
 const { BasicTypes } = abaplint;
 
+/** Whether a structure of the code is a declaration in which INCLUDE is possible: TYPES, DATA, CLASS-DATA or STATICS BEGIN OF. */
+function isDeclaration(kind: unknown): boolean {
+  const { Structures } = abaplint;
+  return kind instanceof Structures.Types || kind instanceof Structures.Data
+    || kind instanceof Structures.ClassData || kind instanceof Structures.Statics;
+}
+
+/**
+ * The type of the data object behind INCLUDE STRUCTURE: a name, class=>attr or a field symbol, then any number of -comp,
+ * ->attr and ->*. at gives the type of what the name at a node refers to. Undefined where a part of it is not found.
+ */
+function chainType(parts: readonly abaplint.INode[], at: (node: abaplint.INode) => abaplint.AbstractType | undefined): abaplint.AbstractType | undefined {
+  const { Expressions } = abaplint;
+  let type: abaplint.AbstractType | undefined;
+  for (const part of parts) {
+    const kind = part.get();
+    if (kind instanceof Expressions.SourceField || kind instanceof Expressions.SourceFieldSymbol) {
+      type = at(part);
+    } else if (kind instanceof Expressions.Dereference) {
+      type = type instanceof BasicTypes.DataReference ? type.getType() : undefined;
+    } else if (kind instanceof Expressions.ComponentName) {
+      type = type instanceof BasicTypes.StructureType ? type.getComponentByName(part.getFirstToken().getStr()) : undefined;
+    } else if (kind instanceof Expressions.AttributeName) {
+      // dref->comp is a component of the structure behind the reference
+      const row = type instanceof BasicTypes.DataReference ? type.getType() : undefined;
+      type = row instanceof BasicTypes.StructureType ? row.getComponentByName(part.getFirstToken().getStr()) : at(part);
+    }
+  }
+  return type;
+}
+
 /**
  * Writes the dump of a world that passed the frontend (docs/dump_format.md). This and the frontend before it are the
  * only parts of abap2go that read abaplint's objects; the compiler reads the files.
@@ -81,8 +112,8 @@ class Writer {
   /**
    * The plain includes (INCLUDE TYPE | STRUCTURE without AS name, a dictionary .INCLUDE without a group name) of the
    * structured types the object declares, which abaplint's type of a structure keeps no trace of: its components are
-   * those of the include in place. They are read from the declaration, TYPES or DATA BEGIN OF and its nested
-   * structures, or a dictionary structure's fields.
+   * those of the include in place. They are read from the declaration, TYPES, DATA, CLASS-DATA or STATICS BEGIN OF and
+   * its nested structures, or a dictionary structure's fields.
    */
   includes(obj: abaplint.IObject): void {
     if (obj instanceof abaplint.Objects.Table) {
@@ -120,10 +151,19 @@ class Writer {
     for (const file of obj.getABAPFiles()) {
       const filename = file.getFilename();
       const included = (statement: abaplint.Nodes.StatementNode): abaplint.BasicTypes.StructureType => {
-        const name = statement.findFirstExpression(abaplint.Expressions.TypeName);
-        const token = name?.getFirstToken();
-        let type: abaplint.AbstractType | undefined = token === undefined ? undefined
-          : referred.get(`${filename}|${token.getRow()}|${token.getCol()}`)?.getType();
+        // TYPE names a type, STRUCTURE a data object
+        const name = statement.findDirectExpression(abaplint.Expressions.TypeName)
+          ?? statement.findDirectExpression(abaplint.Expressions.IncludeStructureName);
+        const at = (node: abaplint.INode) => {
+          const token = node.getFirstToken();
+          return referred.get(`${filename}|${token.getRow()}|${token.getCol()}`)?.getType();
+        };
+        let type: abaplint.AbstractType | undefined;
+        if (name?.get() instanceof abaplint.Expressions.IncludeStructureName) {
+          type = chainType(name.getChildren(), at);
+        } else if (name !== undefined) {
+          type = at(name);
+        }
         if (type === undefined && name !== undefined) {
           const text = name.concatTokens();
           const scope = spaghetti.lookupPosition(statement.getStart(), filename);
@@ -140,10 +180,10 @@ class Writer {
         return type;
       };
       const visit = (node: abaplint.INode) => {
-        if (node instanceof abaplint.Nodes.StructureNode
-            && (node.get() instanceof abaplint.Structures.Types || node.get() instanceof abaplint.Structures.Data)) {
-          const name = node.findFirstExpression(node.get() instanceof abaplint.Structures.Types
-            ? abaplint.Expressions.NamespaceSimpleName : abaplint.Expressions.DefinitionName)?.getFirstToken();
+        if (node instanceof abaplint.Nodes.StructureNode && isDeclaration(node.get())) {
+          const begin = node.getFirstStatement();
+          const name = (begin?.findFirstExpression(abaplint.Expressions.DefinitionName)
+            ?? begin?.findFirstExpression(abaplint.Expressions.NamespaceSimpleName))?.getFirstToken();
           const type = name === undefined ? undefined
             : declared.get(`${filename}|${name.getRow()}|${name.getCol()}`)?.getType();
           if (type instanceof BasicTypes.StructureType) {
@@ -161,7 +201,7 @@ class Writer {
   }
 
   /**
-   * The plain includes of the structured type a TYPES or DATA BEGIN OF declares, and of its nested structures: the
+   * The plain includes of the structured type a declaration (isDeclaration) declares, and of its nested structures: the
    * statements of the declaration in order, each component one, each include as many as its type has.
    */
   private declaration(node: abaplint.Nodes.StructureNode, type: abaplint.BasicTypes.StructureType,
@@ -171,15 +211,15 @@ class Writer {
     let at = 0;
     for (const child of node.getChildren()) {
       const kind = child.get();
-      if (child instanceof abaplint.Nodes.StructureNode
-          && (kind instanceof abaplint.Structures.Types || kind instanceof abaplint.Structures.Data)) {
+      if (child instanceof abaplint.Nodes.StructureNode && isDeclaration(kind)) {
         const nested = storage[at]?.type;
         if (nested instanceof BasicTypes.StructureType) {
           this.declaration(child, nested, included, filename);
         }
         at++;
       } else if (child instanceof abaplint.Nodes.StatementNode
-          && (kind instanceof abaplint.Statements.Type || kind instanceof abaplint.Statements.Data)) {
+          && (kind instanceof abaplint.Statements.Type || kind instanceof abaplint.Statements.Data
+            || kind instanceof abaplint.Statements.ClassData || kind instanceof abaplint.Statements.Static)) {
         at++;
       } else if (child instanceof abaplint.Nodes.StatementNode && kind instanceof abaplint.Statements.IncludeType) {
         const inner = included(child);

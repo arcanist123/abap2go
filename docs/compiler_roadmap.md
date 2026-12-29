@@ -166,8 +166,7 @@ Steps, each with the runtime before the compiler:
       (2026-12-29)
     - [x] a table written `t[]` as an actual parameter and at every other position of an operand (2026-12-29)
     - [x] `RETURN` with an expression (2026-12-29): the assignment to the `RETURNING` parameter, then `RETURN`
-    - [x] `RAISE SHORTDUMP` (2026-12-29): a runtime error that nothing catches. `THROW SHORTDUMP` waits for abaplint
-      ([arcanist123/abaplint#577](https://github.com/arcanist123/abaplint/issues/577))
+    - [x] `RAISE SHORTDUMP` (2026-12-29): a runtime error that nothing catches, and `THROW SHORTDUMP` in `COND` and `SWITCH`
     - [x] `CLASSNAME` and `METHODNAME` of the exceptions the runtime raises, as far as their classes have them (2026-12-29): of a
       method without an implementation, of an actual parameter that the method cannot write, and `CLASSNAME` of an exception that
       a procedure does not declare
