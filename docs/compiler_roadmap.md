@@ -159,8 +159,9 @@ Steps, each with the runtime before the compiler:
   - [x] a. an inventory of the refusals (2026-12-28), from the compiler's messages, small programs for each feature and for
     features together, and the upstream tests that are not imported
   - [ ] b. what the inventory found missing:
-    - [ ] `PERFORM` with a literal for a parameter the subroutine only reads: refused in some cases, as some statements
-      count every operand as written
+    - [x] `PERFORM` with a literal or a constant for a parameter the subroutine only reads (2026-12-29): the compiler knows of
+      each statement which operands it writes. Still refused where a field symbol or a reference points at the parameter, even if
+      nothing is written through it
     - [ ] `IS SUPPLIED` of a `RETURNING` parameter and of a table parameter written `t[]`
     - [ ] `RETURN` with an expression
     - [ ] `RAISE SHORTDUMP`. `THROW SHORTDUMP` waits for abaplint
