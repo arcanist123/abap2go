@@ -171,7 +171,8 @@ Steps, each with the runtime before the compiler:
     - [x] `CLASSNAME` and `METHODNAME` of the exceptions the runtime raises, as far as their classes have them (2026-12-29): of a
       method without an implementation, of an actual parameter that the method cannot write, and `CLASSNAME` of an exception that
       a procedure does not declare
-    - [ ] a component of a structured constant behind `VALUE`, and a `sy` field that is not compiled yet behind `DEFAULT`
+    - [x] a component of a structured constant behind `VALUE` (2026-12-29), and `sy-uname`, `sy-langu`, `sy-abcde` and `sy-msg*`
+      behind `DEFAULT` and as operands. They are read only, and `sy-msg*` stay initial, as no message is sent yet
     - [ ] `!name` as an actual parameter
     - [ ] an attribute of a new object as a target, `NEW cls( )->attr = …`, and an attribute behind a reference in a structured
       result, `m( )-oref->attr`

@@ -374,3 +374,16 @@ START-OF-SELECTION.
       zout = |{ zout }\n{ lx->methodname }|.
   ENDTRY.
 ASSERT zout = |\nown\n0\n0\n7\nLIF~MUST|.
+
+*** default uname
+INTERFACE lif.
+  METHODS foo IMPORTING u LIKE sy-uname DEFAULT sy-uname.
+ENDINTERFACE.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD lif~foo.
+  ENDMETHOD.
+ENDCLASS.

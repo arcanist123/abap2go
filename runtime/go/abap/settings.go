@@ -119,6 +119,28 @@ type Sy struct {
 	// program starts (see setClock) and not changed after, as GET TIME is not compiled. The system time zone is UTC.
 	Datum string
 	Uzeit string
+	// Uname is sy-uname, the user name as a c of length 12, and Langu is sy-langu, the logon language as one of length 1.
+	Uname string
+	Langu string
+	// Abcde is sy-abcde, the letters A to Z.
+	Abcde string
+	// Msgid, Msgty, Msgno and Msgv1 to Msgv4 are the fields of the last message. They stay initial, as the statements
+	// that send messages are not compiled.
+	Msgid, Msgty, Msgno        string
+	Msgv1, Msgv2, Msgv3, Msgv4 string
+}
+
+// start sets the system fields that a session begins with.
+func (sy *Sy) start(settings Settings, t time.Time) {
+	sy.setClock(t)
+	sy.Uname = MustConvert[string](TypeString, FromUTF8(settings.User), TypeC(12))
+	sy.Langu = MustConvert[string](TypeString, FromUTF8(settings.Language), TypeC(1))
+	sy.Abcde = FromUTF8("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+	sy.Msgid = Initial(TypeC(20)).(string)
+	sy.Msgty = Initial(TypeC(1)).(string)
+	sy.Msgno = Initial(TypeN(3)).(string)
+	v := Initial(TypeC(50)).(string)
+	sy.Msgv1, sy.Msgv2, sy.Msgv3, sy.Msgv4 = v, v, v, v
 }
 
 // setClock sets sy-datum and sy-uzeit to the system date and time of one moment, in the system time zone UTC. Go's

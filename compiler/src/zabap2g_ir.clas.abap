@@ -9,9 +9,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     TYPES ty_ids TYPE STANDARD TABLE OF i WITH EMPTY KEY.
 
-    "! An operand. kind: literal, variable, system_field (sy-index, sy-subrc, sy-fdpos, sy-datum of type d, sy-uzeit
-    "! of type t; for DESCRIBE FIELD also sy-langu and sy-mandt, by their type only), component or substring. type: the kind of its
-    "! ABAP type (c, string, i, p, ..., structure), as types.tsv names it; length: that of a c, n, x or p, 0 for the
+    "! An operand. kind: literal, variable, system_field (those of zabap2g_lower=>known_system_field; for DESCRIBE FIELD
+    "! also sy-mandt, by its type only), component or substring. type: the kind of its ABAP type (c, string, i, p, ..., structure), as types.tsv names it; length: that of a c, n, x or p, 0 for the
     "! others; decimals: those of a p; structure: of a structure, its row of the structures, numbered from 1 (the
     "! components of the IR name it). value: the characters of a text literal, the decimal digits of an integer, with its sign.
     "! empty: the text field literal '', which holds one blank. name: a variable's ABAP name, lower case;
