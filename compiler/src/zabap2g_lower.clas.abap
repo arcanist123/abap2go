@@ -3535,8 +3535,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! Marks the table type deleted, a row of the tables of the IR, for slots when a DELETE of one row of it stands in
     "! a LOOP AT over a table of a compatible type: each such delete moves the rows behind it, again and again, where
     "! rows lie next to each other. Table types that moves and parameters
-    "! connect have one form; they are one row of the tables already, as the dump writes equal types once and moves
-    "! between compatible types of two declarations are not compiled yet.
+    "! connect have one form (compatible_slots).
     CLASS-METHODS delete_in_loop
       IMPORTING deleted TYPE i
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
@@ -3946,6 +3945,11 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir           TYPE zabap2g_ir=>ty_ir
                 value        TYPE i
       RETURNING VALUE(table) TYPE i.
+
+    "! Gives slots to every table type compatible with one that has them: a structure is taken as one of a compatible
+    "! type in place, with the tables it holds, which therefore need one form.
+    CLASS-METHODS compatible_slots
+      CHANGING ir TYPE zabap2g_ir=>ty_ir.
 
     "! Gives rows in pages to the sorted table types without slots that the root, or a method it calls, inserts single
     "! rows into by the key, into a table of a compatible type: INSERT … INTO TABLE, a row of VALUE and COLLECT. Rows
@@ -4985,6 +4989,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     flow_close( EXPORTING ir = ir CHANGING context = context ).
     parameter_checks( EXPORTING dump = dump CHANGING ir = ir context = context ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
+    compatible_slots( CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
     slotted_structures( CHANGING ir = ir ).
     enumerations( EXPORTING dump = dump CHANGING ir = ir context = context ).
@@ -5097,6 +5102,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     flow_close( EXPORTING ir = ir CHANGING context = context ).
     parameter_checks( EXPORTING dump = dump CHANGING ir = ir context = context ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
+    compatible_slots( CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
     slotted_structures( CHANGING ir = ir ).
     enumerations( EXPORTING dump = dump CHANGING ir = ir context = context ).
@@ -21571,6 +21577,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA number TYPE i.
     DATA checked TYPE zabap2g_ir=>ty_source.
     DATA row_move TYPE zabap2g_ir=>ty_statement.
+    DATA same TYPE abap_bool.
 
     message = ``.
     READ TABLE ir-tables INTO target_table_row INDEX target_table.
@@ -21600,14 +21607,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
                             CHANGING ir = ir ).
     ELSEIF target_row-type = `table` OR value_row-type = `table`.
       message = `a table of tables is moved only into one`.
-    ELSEIF target_row-type = `structure` AND value_row-type = `structure`
-        AND zabap2g_ir=>is_flat( ir = ir structure = target_row-structure ) = abap_false
-        AND compatible( ir = ir a = target_row-structure b = value_row-structure ) = abap_true.
-      " compatible rows of two Go types that hold strings, tables or references, which the move between flat structures
-      " does not copy
-      message = `rows of compatible structured types of two declarations are not moved yet`.
     ELSE.
-      IF target_row-type = `structure` OR value_row-type = `structure`.
+      " rows of compatible structured types are moved whole, with their strings, tables and references
+      IF target_row-type = `structure` AND value_row-type = `structure`.
+        same = compatible( ir = ir a = target_row-structure b = value_row-structure ).
+      ENDIF.
+      IF same = abap_false AND ( target_row-type = `structure` OR value_row-type = `structure` ).
         message = structure_move( ir = ir target = target_row value = value_row ).
       ENDIF.
       row_move-kind = `move`.
@@ -26306,6 +26311,38 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX symbol_node.
     READ TABLE dump-tokens INTO token INDEX row-first.
     id = token-definition.
+  ENDMETHOD.
+
+  METHOD compatible_slots.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA slotted TYPE zabap2g_ir=>ty_ids.
+    DATA other TYPE i.
+    DATA index TYPE i.
+
+    LOOP AT ir-tables INTO table.
+      index = index + 1.
+      " a hashed table has slots always, and so has a table with secondary keys, whose keys are compared
+      IF table-slots = abap_true AND table-base = 0 AND table-kind <> `hashed` AND table-secondary IS INITIAL.
+        APPEND index TO slotted.
+      ENDIF.
+    ENDLOOP.
+    IF slotted IS INITIAL.
+      RETURN.
+    ENDIF.
+    index = 0.
+    LOOP AT ir-tables INTO table.
+      index = index + 1.
+      IF table-slots = abap_true OR table-base <> 0.
+        CONTINUE.
+      ENDIF.
+      LOOP AT slotted INTO other.
+        IF compatible_tables( ir = ir a = index b = other ) = abap_true.
+          table-slots = abap_true.
+          MODIFY ir-tables FROM table INDEX index.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD paged_rows.

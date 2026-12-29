@@ -176,7 +176,8 @@ Steps, each with the runtime before the compiler:
     - [x] `!name` as an actual parameter and at every other position of an operand (2026-12-29)
     - [x] an attribute of a new object as a target, `NEW cls( )->attr = …`, and behind `ASSIGN`; an attribute behind a reference in a
       structured result, `m( )-oref->attr`, and `m( )-dref->*` (2026-12-29)
-    - [ ] a move between tables whose structured rows hold references to a superclass and to a subclass
+    - [x] a move between tables whose structured rows hold references to a superclass and to a subclass, and a row of the one as the
+      work area of `MODIFY TABLE`, `DELETE TABLE` and `READ TABLE` of the other (2026-12-29)
     - [ ] an attribute behind `COMPARING`, `TRANSPORTING` and `SORTED BY`, and a reference together with an attribute of its
       object in one key
   - [ ] c. every criterion below checked

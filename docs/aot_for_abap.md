@@ -1246,6 +1246,7 @@ from the program.
     moved into. A table type where it may, a hashed table, and one whose rows are deleted one by one in a loop hold
     their rows in slots that never move (`abap.SlotTableOf`); every other keeps them next to each other
     (`abap.TableOf`), with plain Go pointers into them. Both forms have the same methods, which compiled code calls.
+    Compatible table types have one form, as a structure is taken as one of a compatible type in place, with its tables.
 
 - **Integer operands: a floating point value is converted where it is written (2026-12-10).** Where ABAP expects an
   integer, an operand whose type is `f`, `decfloat16` or `decfloat34` at build time is out of scope: abap2go wants the

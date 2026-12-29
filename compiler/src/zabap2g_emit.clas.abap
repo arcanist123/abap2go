@@ -6340,6 +6340,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
         line = |\tkey := &keyValue|.
       ENDIF.
+      " a work area compatible with the row type, of another structure type, as one of the row type
+      IF key_source-type = `structure` AND key_source-structure <> table_type-row_structure.
+        position = find( val = line sub = `&` ).
+        line = |\tkey := abap.Cast[s{ table_type-row_structure }]({ substring( val = line off = position ) })|.
+      ENDIF.
       APPEND line TO lines.
       line = |\t_ = key|.
       APPEND line TO lines.
@@ -6813,10 +6818,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
         line = |\tkey := &keyValue|.
       ENDIF.
-      " the work area of MODIFY … TRANSPORTING, compatible with the row type, of another structure type as one of the
-      " row type
-      IF statement-kind = `modify` AND transported IS NOT INITIAL AND work-type = `structure`
-          AND work-structure <> table_type-row_structure.
+      " a work area compatible with the row type, of another structure type, as one of the row type
+      IF work-type = `structure` AND work-structure <> table_type-row_structure.
         position = find( val = line sub = `&` ).
         x = line+position.
         line = |\tkey := abap.Cast[s{ table_type-row_structure }]({ x })|.
