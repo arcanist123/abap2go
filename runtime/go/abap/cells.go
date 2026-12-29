@@ -34,7 +34,7 @@ type CellData struct {
 // RunCell runs the statements of one cell. The session starts as that of a new program, so no cell sees another.
 func RunCell(session *Session, statements func()) (end CellEnd) {
 	session.Sy, session.handlers, session.loops = Sy{}, nil, nil
-	session.Sy.setClock(now())
+	session.Sy.start(session.Settings, now())
 	checkPointers = true
 	defer func() {
 		switch r := recover().(type) {

@@ -623,9 +623,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 token       TYPE i
       RETURNING VALUE(size) TYPE i.
 
-    "! The data object node of DESCRIBE FIELD where it is sy-tabix, sy-datum, sy-uzeit, sy-langu or sy-mandt, which are
-    "! not compiled as operands: a source of kind system_field with the field's type, which
-    "! DESCRIBE FIELD needs alone, its value never read. Of any other node a source of no kind.
+    "! The system field name, upper case with SY-, as an operand: a source of kind system_field with its type; of no kind
+    "! where its value is not known yet.
+    CLASS-METHODS known_system_field
+      IMPORTING name         TYPE string
+      RETURNING VALUE(field) TYPE zabap2g_ir=>ty_source.
+
+    "! The data object node of DESCRIBE FIELD where it is sy-tabix, sy-datum, sy-uzeit, sy-langu or sy-mandt: a source of kind
+    "! system_field with the field's type, which DESCRIBE FIELD needs alone, so that sy-mandt is taken too, whose value is not
+    "! known. Of any other node a source of no kind.
     CLASS-METHODS described_system_field
       IMPORTING dump         TYPE zabap2g_dump=>ty_dump
                 node         TYPE i
@@ -2640,7 +2646,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The start value of the Value node of a DATA or CONSTANTS statement other than VALUE IS INITIAL, or of the Source of
     "! DATA VALUES: a literal, or
-    "! the literal or variable of the constant it names; 0 with a finding at the statement otherwise.
+    "! the literal or variable of the constant it names, or the literal of the component of a structured one; 0 with a finding at the
+    "! statement otherwise.
     CLASS-METHODS declared_value
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
                 statement  TYPE i
@@ -4841,9 +4848,32 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context    TYPE ty_context
       RETURNING VALUE(id)  TYPE i.
 
+    "! The literal that stands for an initial constant of the type at that row of the types behind VALUE: one blank for type c,
+    "! an empty string for string and xstring, else 0. 0 as the id for any other type.
+    CLASS-METHODS initial_literal
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                type      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! The chain struct-comp behind VALUE in node, 0 where it names something else.
+    CLASS-METHODS component_chain
+      IMPORTING dump         TYPE zabap2g_dump=>ty_dump
+                node         TYPE i
+      RETURNING VALUE(chain) TYPE i.
+
+    "! The literal of the component of a structured constant that chain names, as constant_literal gives it for a constant.
+    CLASS-METHODS component_literal
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                chain     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The literal after VALUE of the CONSTANTS statement that declares a constant, as it is written; for VALUE of
-    "! another constant, that constant's. 0, without a finding, for VALUE IS INITIAL and what CONSTANTS does not
-    "! declare.
+    "! another constant or of a component of one, that one's; for VALUE IS INITIAL initial_literal. 0, without a finding, for
+    "! what CONSTANTS does not declare.
     CLASS-METHODS constant_literal
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
                 statement  TYPE i
@@ -12581,6 +12611,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD declared_value.
+    DATA chain TYPE i.
+    DATA token TYPE i.
     DATA constant_node TYPE i.
     DATA value_row TYPE zabap2g_dump=>ty_node.
     DATA value_token TYPE zabap2g_dump=>ty_token.
@@ -12602,6 +12634,18 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF id <> 0.
       RETURN.
     ENDIF.
+    " VALUE struct-comp, also of a class or an interface: the literal of the component
+    chain = component_chain( dump = dump node = value_node ).
+    IF chain <> 0.
+      id = component_literal( EXPORTING dump = dump statement = statement chain = chain
+                              CHANGING ir = ir context = context ).
+      IF id = 0.
+        text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+        message = |{ text }: only a component that CONSTANTS BEGIN OF declares is compiled as VALUE yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      ENDIF.
+      RETURN.
+    ENDIF.
     " VALUE name or VALUE class=>name of a constant (VALUE abap_true) works as the literal after VALUE of the
     " constant (the keyword documentation of DATA, "VALUE"); the constant's value where it has none (VALUE IS
     " INITIAL, a built-in constant)
@@ -12618,7 +12662,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
         value_tokens = 1.
       ENDIF.
     ENDIF.
-    READ TABLE dump-tokens INTO value_token INDEX value_row-last.
+    token = value_row-last.
+    READ TABLE dump-tokens INTO value_token INDEX token.
+    IF value_tokens = 1 AND value_token-definition = 0 AND value_row-last - value_row-first > 1.
+      " of a constant named with the class that is being defined, the class has the definition
+      token = value_row-last - 2.
+      READ TABLE dump-tokens INTO value_token INDEX token.
+    ENDIF.
     IF value_tokens = 1 AND value_token-definition <> 0.
       READ TABLE dump-definitions INTO value_definition INDEX value_token-definition.
       id = constant_value( EXPORTING dump = dump statement = statement definition = value_definition
@@ -12628,7 +12678,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                CHANGING ir = ir context = context ).
       ENDIF.
       IF id = 0.
-        id = variable( EXPORTING dump = dump statement = statement token = value_row-last
+        id = variable( EXPORTING dump = dump statement = statement token = token
                        CHANGING ir = ir context = context ).
       ENDIF.
       IF id = 0.
@@ -15166,24 +15216,50 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     text = to_upper( text ).
-    CASE text.
-      WHEN `SY-TABIX`.
+    IF text = `SY-MANDT`.
+      field-kind = `system_field`.
+      field-type = `c`.
+      field-length = 3.
+      field-name = `mandt`.
+      RETURN.
+    ENDIF.
+    IF text = `SY-TABIX` OR text = `SY-DATUM` OR text = `SY-UZEIT` OR text = `SY-LANGU`.
+      field = known_system_field( text ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD known_system_field.
+    CASE name.
+      WHEN `SY-INDEX` OR `SY-SUBRC` OR `SY-FDPOS` OR `SY-TABIX` OR `SY-TFILL` OR `SY-TLENG`.
         field-type = `i`.
       WHEN `SY-DATUM`.
+        " the system date and time, set when the program starts
         field-type = `d`.
       WHEN `SY-UZEIT`.
         field-type = `t`.
-      WHEN `SY-LANGU`.
+      WHEN `SY-LANGU` OR `SY-MSGTY`.
         field-type = `c`.
         field-length = 1.
-      WHEN `SY-MANDT`.
+      WHEN `SY-UNAME`.
         field-type = `c`.
+        field-length = 12.
+      WHEN `SY-ABCDE`.
+        field-type = `c`.
+        field-length = 26.
+      WHEN `SY-MSGID`.
+        field-type = `c`.
+        field-length = 20.
+      WHEN `SY-MSGNO`.
+        field-type = `n`.
         field-length = 3.
+      WHEN `SY-MSGV1` OR `SY-MSGV2` OR `SY-MSGV3` OR `SY-MSGV4`.
+        field-type = `c`.
+        field-length = 50.
       WHEN OTHERS.
         RETURN.
     ENDCASE.
     field-kind = `system_field`.
-    field-name = to_lower( text+3 ).
+    field-name = to_lower( name+3 ).
   ENDMETHOD.
 
   METHOD dataset_statement.
@@ -21844,23 +21920,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
     text = to_upper( text ).
-    IF text = `SY-INDEX` OR text = `SY-SUBRC` OR text = `SY-FDPOS` OR text = `SY-TABIX` OR text = `SY-TFILL`
-        OR text = `SY-TLENG`.
-      system_field-kind = `system_field`.
-      system_field-type = `i`.
-      system_field-name = to_lower( text+3 ).
-      id = zabap2g_ir=>add_source( EXPORTING source = system_field CHANGING ir = ir ).
-      RETURN.
-    ENDIF.
-    " the system date and time, set when the program starts
-    IF text = `SY-DATUM` OR text = `SY-UZEIT`.
-      system_field-kind = `system_field`.
-      IF text = `SY-DATUM`.
-        system_field-type = `d`.
-      ELSE.
-        system_field-type = `t`.
-      ENDIF.
-      system_field-name = to_lower( text+3 ).
+    system_field = known_system_field( text ).
+    IF system_field-kind IS NOT INITIAL.
       id = zabap2g_ir=>add_source( EXPORTING source = system_field CHANGING ir = ir ).
       RETURN.
     ENDIF.
@@ -31954,6 +32015,136 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD initial_literal.
+    DATA type_row TYPE zabap2g_dump=>ty_type.
+    DATA literal TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    READ TABLE dump-types INTO type_row INDEX type.
+    CASE type_row-kind.
+      WHEN `c`.
+        literal-kind = `literal`.
+        literal-type = `c`.
+        literal-length = 1.
+        literal-value = ` `.
+      WHEN `string` OR `xstring`.
+        literal-kind = `literal`.
+        literal-type = `string`.
+      WHEN `i` OR `int8` OR `n` OR `d` OR `t` OR `x` OR `p` OR `f` OR `decfloat16` OR `decfloat34`.
+        literal = integer_literal( `0` ).
+      WHEN OTHERS.
+        RETURN.
+    ENDCASE.
+    id = zabap2g_ir=>add_source( EXPORTING source = literal CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD component_chain.
+    chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `SimpleFieldChain` ).
+    IF chain <> 0 AND zabap2g_cst=>direct_child( dump = dump node = chain level = `expression` kind = `ComponentName` ) = 0.
+      chain = 0.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD component_literal.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA part TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA component TYPE zabap2g_dump=>ty_component.
+    DATA place TYPE i.
+    DATA found TYPE i.
+    DATA child TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA begin TYPE i.
+    DATA name TYPE string.
+
+    id = 0.
+    parts = zabap2g_cst=>children( dump = dump node = chain ).
+    LOOP AT parts INTO part.
+      READ TABLE dump-nodes INTO row INDEX part.
+      IF row-level <> `expression`.
+        CONTINUE.
+      ENDIF.
+      IF row-kind <> `ComponentName`.
+        " of a constant named with the class that is being defined, the class has the definition
+        READ TABLE dump-tokens INTO token INDEX row-last.
+        IF token-definition <> 0.
+          READ TABLE dump-definitions INTO definition INDEX token-definition.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      IF place = 0.
+        IF definition-token = 0.
+          RETURN.
+        ENDIF.
+        " the statement that declares the constant: BEGIN OF in its structure, or one with a structured type
+        found = zabap2g_cst=>token_node( dump = dump token = definition-token ).
+        WHILE found <> 0.
+          READ TABLE dump-nodes INTO row INDEX found.
+          IF row-level = `statement`.
+            EXIT.
+          ENDIF.
+          found = row-parent.
+        ENDWHILE.
+        IF row-kind = `ConstantBegin`.
+          found = row-parent.
+        ELSEIF row-kind <> `Constant`.
+          RETURN.
+        ENDIF.
+      ENDIF.
+      place = found.
+      " the type of the component, and the statement that declares it
+      name = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = part ) ).
+      CLEAR component.
+      LOOP AT dump-components INTO component WHERE structure = definition-type.
+        IF to_lower( component-name ) = name.
+          EXIT.
+        ENDIF.
+        CLEAR component.
+      ENDLOOP.
+      IF component-type = 0.
+        RETURN.
+      ENDIF.
+      definition-type = component-type.
+      READ TABLE dump-nodes INTO row INDEX place.
+      IF row-level = `statement`.
+        " VALUE IS INITIAL of the whole
+        CONTINUE.
+      ENDIF.
+      found = 0.
+      children = zabap2g_cst=>children( dump = dump node = place ).
+      LOOP AT children INTO child.
+        READ TABLE dump-nodes INTO row INDEX child.
+        begin = 0.
+        IF row-kind = `Constant` AND row-level = `statement`.
+          begin = child.
+        ELSEIF row-kind = `Constants` AND row-level = `structure`.
+          begin = zabap2g_cst=>direct_child( dump = dump node = child level = `statement` kind = `ConstantBegin` ).
+        ENDIF.
+        IF begin = 0.
+          CONTINUE.
+        ENDIF.
+        begin = zabap2g_cst=>first_expression( dump = dump node = begin kind = `DefinitionName` ).
+        IF begin <> 0 AND to_lower( zabap2g_cst=>concat_tokens( dump = dump node = begin ) ) = name.
+          found = child.
+          READ TABLE dump-nodes INTO row INDEX begin.
+          definition-token = row-first.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+      IF found = 0.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    READ TABLE dump-nodes INTO row INDEX found.
+    IF row-level <> `statement`.
+      RETURN.
+    ENDIF.
+    id = constant_literal( EXPORTING dump = dump statement = statement definition = definition
+                           CHANGING ir = ir context = context ).
+  ENDMETHOD.
+
   METHOD constant_literal.
     DATA node TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
@@ -31990,6 +32181,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
                      CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
+    IF to_upper( zabap2g_cst=>concat_tokens( dump = dump node = value_node ) ) = `VALUE IS INITIAL`.
+      id = initial_literal( EXPORTING dump = dump type = definition-type CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    constant_node = component_chain( dump = dump node = value_node ).
+    IF constant_node <> 0.
+      id = component_literal( EXPORTING dump = dump statement = statement chain = constant_node
+                              CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     " VALUE name or VALUE class=>name of another constant: its literal
     READ TABLE dump-nodes INTO value_row INDEX value_node.
     value_tokens = value_row-last - value_row-first.
@@ -32001,6 +32202,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     READ TABLE dump-tokens INTO value_token INDEX value_row-last.
+    IF value_tokens = 1 AND value_token-definition = 0 AND value_row-last - value_row-first > 1.
+      " of a constant named with the class that is being defined, the class has the definition
+      arrow = value_row-last - 2.
+      READ TABLE dump-tokens INTO value_token INDEX arrow.
+    ENDIF.
     IF value_tokens = 1 AND value_token-definition <> 0.
       READ TABLE dump-definitions INTO value_definition INDEX value_token-definition.
       id = constant_literal( EXPORTING dump = dump statement = statement definition = value_definition

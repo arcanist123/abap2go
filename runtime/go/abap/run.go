@@ -46,7 +46,7 @@ func run(root func(), session *Session) (err error) {
 			panic(r)
 		}
 	}()
-	session.Sy.setClock(now())
+	session.Sy.start(session.Settings, now())
 	root()
 	return nil
 }

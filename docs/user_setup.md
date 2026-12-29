@@ -134,3 +134,7 @@ of the client (`TTZCU`). abap2go has no such customizing: its system time zone i
 has. Both fields are set from one reading of the clock when the program starts, as the keyword documentation says
 they are (`abentime_system_fields`), and keep that value: `GET TIME`, which sets them again, is not compiled. The user
 date and time (`sy-datlo`, `sy-timlo`, `sy-zonlo`) are not compiled yet.
+
+## The user in the system fields
+
+`sy-uname` holds the user name of the session in upper case, blank without a user, and `sy-langu` the user's language.

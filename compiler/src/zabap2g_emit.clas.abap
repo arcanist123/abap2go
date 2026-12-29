@@ -13247,6 +13247,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = `session.Sy.Datum`.
         ELSEIF source-name = `uzeit`.
           go = `session.Sy.Uzeit`.
+        ELSEIF source-name <> `mandt`.
+          go = |session.Sy.{ to_upper( source-name+0(1) ) }{ source-name+1 }|.
         ELSE.
           " the system fields DESCRIBE FIELD describes by their type only
           internal_error( |the value of sy-{ source-name } is not compiled| ).
