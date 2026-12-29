@@ -193,7 +193,7 @@ the writer moves it, the side it spans checked by the types of the components.
 A plain include, `INCLUDE TYPE | STRUCTURE` without `AS name` or a dictionary `.INCLUDE` without a group name, gives a
 row without a name after the components it spans (added 2026-12-18): its type is the included structure's and `group`
 says how many components it spans. abaplint's type of the structure has the included components in place and keeps no
-trace of the include, so the writer reads it from the declaration, `TYPES` or `DATA BEGIN OF` and the nested structures
+trace of the include, so the writer reads it from the declaration, `TYPES`, `DATA`, `CLASS-DATA` or `STATICS BEGIN OF` and the nested structures
 in it, or from the fields of the dictionary structure; a type declared as a copy of another, `TYPES t TYPE s`, has the
 includes of `s`. An include is laid out as a substructure, so its row tells a type from one of the same components without it.
 
