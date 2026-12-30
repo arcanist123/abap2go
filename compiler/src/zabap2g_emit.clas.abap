@@ -899,15 +899,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The lines that give the row at the position at of the table place, a Go expression, to the target of the loop or
     "! members statement: copied or converted into a work area, or a field symbol or reference that points at it. reload:
-    "! those that copy it into a work area of the row type. before: the lines in front of the loop name.
+    "! those that copy it into a work area of the row type. lock: that
+    "! of the row, for the latter.
     CLASS-METHODS bind_row
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
                 place     TYPE string
                 at        TYPE string
-                name      TYPE string
+                lock      TYPE string
       CHANGING  state     TYPE ty_state
-                before    TYPE ty_strings
                 reload    TYPE ty_strings
                 lines     TYPE ty_strings.
 
@@ -933,6 +933,19 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS group_table
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 number    TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The lock of the rows that the grouping number groups: a Go variable beside that of group_table where only the start of
+    "! the loop tells it, as the body can point what leads to the table elsewhere.
+    CLASS-METHODS group_lock
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                number    TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The lock of the rows of the table of a grouping as the loop over the groups starts.
+    CLASS-METHODS table_lock
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                grouping  TYPE zabap2g_ir=>ty_grouping
       RETURNING VALUE(go) TYPE string.
 
     "! LOOP AT GROUP over the abap.Members of the current group of its grouping.
@@ -7608,6 +7621,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD loop_at.
+    DATA lock TYPE string.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
     DATA to_source TYPE zabap2g_ir=>ty_source.
@@ -7789,8 +7803,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       APPEND line TO start.
     ENDIF.
-    bind_row( EXPORTING ir = ir statement = statement place = go at = at name = loop_name
-              CHANGING state = state before = before reload = reload lines = start ).
+    IF find( val = statement-options sub = ` assigning` ) >= 0.
+      lock = lock_name( ir = ir table = table-table ).
+      lock = row_lock( ir = ir table = statement-variable lock = lock ).
+      IF find( val = lock sub = `.RowLock(` ) >= 0.
+        " once, as the body can point what leads to the table elsewhere
+        line = |{ loop_name }Lock := { lock }|.
+        APPEND line TO before.
+        lock = |{ loop_name }Lock|.
+      ENDIF.
+    ENDIF.
+    bind_row( EXPORTING ir = ir statement = statement place = go at = at lock = lock
+              CHANGING state = state reload = reload lines = start ).
     IF find( val = statement-options sub = ` assigning` ) >= 0.
       " the loop holds the row the field symbol or the reference points at
       line = |{ loop_name }.HoldRow()|.
@@ -7863,7 +7887,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA body TYPE ty_strings.
     DATA row TYPE string.
     DATA pointer TYPE string.
-    DATA lock TYPE string.
     DATA value TYPE string.
     DATA line TYPE string.
 
@@ -7880,14 +7903,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSEIF find( val = statement-options sub = ` assigning` ) >= 0.
       " ASSIGNING <fs> or REFERENCE INTO: the target points at the row
       READ TABLE ir-sources INTO target INDEX statement-target.
-      lock = lock_name( ir = ir table = table-table ).
-      lock = row_lock( ir = ir table = statement-variable lock = lock ).
-      IF find( val = lock sub = `.RowLock(` ) >= 0.
-        " once, as the body can point what leads to the table elsewhere
-        line = |{ name }Lock := { lock }|.
-        APPEND line TO before.
-        lock = |{ name }Lock|.
-      ENDIF.
       pointer = pointer_name( target ).
       value = row_reference( ir = ir table = statement-variable place = place target = statement-target
                              fn = `RefRow` at = at lock = lock ).
@@ -7907,6 +7922,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD group_loop.
+    DATA lock TYPE string.
     DATA grouping TYPE zabap2g_ir=>ty_grouping.
     DATA rows TYPE zabap2g_ir=>ty_statement.
     DATA table TYPE zabap2g_ir=>ty_source.
@@ -7968,6 +7984,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |{ place } = { go }|.
       ENDIF.
       APPEND line TO before.
+      lock = table_lock( ir = ir grouping = grouping ).
+      IF find( val = lock sub = `.RowLock(` ) >= 0.
+        " and its lock, for the rows of the groups and for the members
+        value = group_lock( ir = ir number = statement-index ).
+        line = |{ value } := { lock }|.
+        IF grouping-shared = abap_true.
+          line = |{ value } = { lock }|.
+        ENDIF.
+        APPEND line TO before.
+        line = |_ = { value }|.
+        APPEND line TO before.
+      ENDIF.
     ENDIF.
     value = key_value( ir = ir table = grouping-keys type = type ).
     members = go_bool( grouping-members ).
@@ -8056,8 +8084,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO start.
       ENDIF.
       value = |{ name }.First()|.
-      bind_row( EXPORTING ir = ir statement = rows place = place at = value name = name
-                CHANGING state = state before = before reload = reload lines = start ).
+      lock = group_lock( ir = ir number = statement-index ).
+      bind_row( EXPORTING ir = ir statement = rows place = place at = value lock = lock
+                CHANGING state = state reload = reload lines = start ).
     ELSE.
       line = |session.Sy.Tabix = { name }.Pass()|.
       IF iteration = abap_false.
@@ -8148,6 +8177,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
       line = |_ = g{ number }Table|.
       APPEND line TO lines.
+      type = table_lock( ir = ir grouping = grouping ).
+      IF find( val = type sub = `.RowLock(` ) >= 0.
+        line = |var g{ number }Lock *abap.Lock|.
+        APPEND line TO lines.
+        line = |_ = g{ number }Lock|.
+        APPEND line TO lines.
+      ENDIF.
     ENDIF.
     line = |var g{ number }Members *abap.Members|.
     APPEND line TO lines.
@@ -8194,7 +8230,32 @@ CLASS zabap2g_emit IMPLEMENTATION.
     go = |g{ index }Table|.
   ENDMETHOD.
 
+  METHOD group_lock.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA index TYPE i.
+
+    index = number.
+    READ TABLE ir-groupings INTO grouping INDEX index.
+    WHILE grouping-outer <> 0.
+      index = grouping-outer.
+      READ TABLE ir-groupings INTO grouping INDEX index.
+    ENDWHILE.
+    go = table_lock( ir = ir grouping = grouping ).
+    IF find( val = go sub = `.RowLock(` ) >= 0.
+      go = |g{ index }Lock|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD table_lock.
+    DATA table TYPE zabap2g_ir=>ty_source.
+
+    READ TABLE ir-sources INTO table INDEX grouping-table.
+    go = lock_name( ir = ir table = table-table ).
+    go = row_lock( ir = ir table = grouping-table lock = go ).
+  ENDMETHOD.
+
   METHOD members.
+    DATA lock TYPE string.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
     DATA before TYPE ty_strings.
@@ -8268,8 +8329,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO start.
     ENDIF.
     line = |{ name }.Current|.
-    bind_row( EXPORTING ir = ir statement = statement place = place at = line name = name
-              CHANGING state = state before = before reload = reload lines = start ).
+    lock = group_lock( ir = ir number = statement-index ).
+    bind_row( EXPORTING ir = ir statement = statement place = place at = line lock = lock
+              CHANGING state = state reload = reload lines = start ).
     IF iteration = abap_false.
       " an exception that leaves the loop restores sy-tabix
       line = |{ name }Loop := session.StartGroups(nil)|.
