@@ -57,17 +57,18 @@ In the examples, `zshop_` stands for the prefix of the project.
 - **A closed set of values is an enumerated type**, not a string: a misspelt name is then a syntax error.
 - **Two structures are the same if they are defined the same way**: the same names and types in the same order. The name of the type does not matter.
 - **Structures that are not the same are never assigned to or compared with each other.** ABAP does both by position, not by name, and may cut off
-  or move values without a word. The conversion names every component, with `VALUE`, and is in one place:
+  or move values without a word.
+- **A conversion of a structure gives every component of the target a value.** `CORRESPONDING` alone is enough where each of them has a component of the
+  same name and type in the source, in whatever order. Otherwise `VALUE` names the rest, and those whose types differ:
 
 ```abap
-l_range = VALUE zshop_range=>t_range(
-  low = l_size-width
-  high = l_size-height
+l_order = CORRESPONDING #( l_line ).
+l_line = VALUE #(
+  BASE CORRESPONDING #( l_order )
+  position = 1
 ).
 ```
 
-- **No `CORRESPONDING`**, `MOVE-CORRESPONDING` or `INTO CORRESPONDING FIELDS`, except where a framework demands it. A component that only one side has is
-  left out without a word, also after it was renamed. A structure with all fields of another one and some more holds that one as a component.
 - **A property is a component**, not a word looked for in a string of options.
 - No setting that changes how a later call works. It is a parameter of that call, or a method with a name of its own.
 
