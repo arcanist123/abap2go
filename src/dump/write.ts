@@ -441,6 +441,12 @@ class Writer {
         id, name: variable.getName().toLowerCase(), token: this.tokenAt.get(key(variable)) ?? "",
         meta: meta ?? variable.getMeta().join(","), type,
       });
+    } else if (meta === undefined && variable.getMeta().includes(abaplint.IdentifierMeta.AttributeReadOnly)) {
+      // abaplint declares an attribute in the scope of its class without READ-ONLY, and the walk may see that first
+      const row = this.definitions[Number(id) - 1];
+      if (!row.meta.split(",").includes(abaplint.IdentifierMeta.AttributeReadOnly)) {
+        row.meta = variable.getMeta().join(",");
+      }
     }
     return id;
   }

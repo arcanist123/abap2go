@@ -7857,8 +7857,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     bind_row( EXPORTING ir = ir statement = statement place = go at = at lock = lock owner = owner
               CHANGING state = state reload = reload lines = start ).
-    IF find( val = statement-options sub = ` assigning` ) >= 0.
-      " the loop holds the row the field symbol or the reference points at
+    IF iteration = abap_true OR find( val = statement-options sub = ` assigning` ) >= 0.
+      " the loop holds the row the field symbol or the reference points at; FOR holds its table with a work area too
       line = |{ loop_name }.HoldRow()|.
       APPEND line TO before.
     ENDIF.
@@ -13477,28 +13477,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `component` OR `group`.
         go = go_name( source ).
       WHEN `system_field`.
-        IF source-name = `subrc`.
-          go = `session.Sy.Subrc`.
-        ELSEIF source-name = `fdpos`.
-          go = `session.Sy.Fdpos`.
-        ELSEIF source-name = `index`.
-          go = `session.Sy.Index`.
-        ELSEIF source-name = `tabix`.
-          go = `session.Sy.Tabix`.
-        ELSEIF source-name = `tfill`.
-          go = `session.Sy.Tfill`.
-        ELSEIF source-name = `tleng`.
-          go = `session.Sy.Tleng`.
-        ELSEIF source-name = `datum`.
-          go = `session.Sy.Datum`.
-        ELSEIF source-name = `uzeit`.
-          go = `session.Sy.Uzeit`.
-        ELSEIF source-name <> `mandt`.
-          go = |session.Sy.{ to_upper( source-name+0(1) ) }{ source-name+1 }|.
-        ELSE.
-          " the system fields DESCRIBE FIELD describes by their type only
-          internal_error( |the value of sy-{ source-name } is not compiled| ).
-        ENDIF.
+        go = go_name( source ).
       WHEN OTHERS.
         IF source-type = `i`.
           go = |int32({ source-value })|.
@@ -14422,13 +14401,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       RETURN.
     ENDIF.
-    " sy-subrc and sy-tabix as targets: the fields of the session
-    IF source-kind = `system_field` AND source-name = `subrc`.
-      go = `session.Sy.Subrc`.
-      RETURN.
-    ENDIF.
-    IF source-kind = `system_field` AND source-name = `tabix`.
-      go = `session.Sy.Tabix`.
+    " a system field: a field of the session
+    IF source-kind = `system_field`.
+      IF source-name = `mandt`.
+        " the system fields DESCRIBE FIELD describes by their type only
+        internal_error( |the value of sy-{ source-name } is not compiled| ).
+      ENDIF.
+      go = |session.Sy.{ to_upper( source-name+0(1) ) }{ source-name+1 }|.
       RETURN.
     ENDIF.
     " the row of a table expression or VALUE, what its function returns, and the components of it; the row that

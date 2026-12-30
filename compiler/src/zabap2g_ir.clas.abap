@@ -504,6 +504,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES table TYPE i.
       TYPES nested TYPE i.
       TYPES hidden TYPE abap_bool.
+      "! the definition of a READ-ONLY attribute, a row of the dump; 0 for any other component
+      TYPES read_only TYPE i.
     TYPES END OF ty_component.
     TYPES ty_components TYPE STANDARD TABLE OF ty_component WITH EMPTY KEY.
 

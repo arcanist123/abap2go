@@ -187,6 +187,10 @@ Steps, each with the runtime before the compiler:
       ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapmethods_parameters.htm)), a variable
       of `FINAL`, a structured constant and a constant table, with their components and rows. `IMPORTING REFERENCE( )` compiles too,
       and so does an elementary constant named behind an object reference in `ASSIGN` and `REF`
+    - [x] the same for `READ-ONLY` attributes outside of their class, its subclasses and
+      [friends](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenfriends.htm), for `me` and for enumerated constants
+      (2026-12-30); a [`FOR w IN itab`](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenfor_itab.htm) ends the program
+      where its table is cleared, sorted or replaced meanwhile; `ASSIGN` and `REF` take every compiled system field
     - [x] a data reference to local data of a procedure that has ended is not bound any more (2026-12-30). Per the
       [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenheap_stack_reference.htm) it is no
       longer valid, so `IS BOUND` is expected to be false and a use to end the program. A procedure that such a
