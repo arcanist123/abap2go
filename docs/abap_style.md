@@ -69,6 +69,15 @@ l_line = VALUE #(
 ).
 ```
 
+- **A `VALUE` of a structure names all components or has a `BASE`**, so that a component added to the type later is noticed wherever one is built. That the
+  rest stays initial is written, too, like `..Default::default()` in Rust. `VALUE #( )` alone is the initial structure.
+
+```abap
+l_order = VALUE #( id = 1 price = 2 ).
+l_order = VALUE #( BASE VALUE #( ) id = 1 ).
+l_order = VALUE #( BASE l_other id = 1 ).
+```
+
 - **A property is a component**, not a word looked for in a string of options.
 - No setting that changes how a later call works. It is a parameter of that call, or a method with a name of its own.
 
