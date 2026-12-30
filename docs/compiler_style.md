@@ -35,7 +35,8 @@ The code from before does not follow the guide yet. New code does, and old code 
   objects that a class gets once, in its constructor. A method takes only what is special to the call.
 - **One class for each family of statements.** A new statement is a new class and one line where statements are told apart, not a branch in a
   method that knows all of them.
-- An interface where callers treat several classes alike. Inheritance only where a subclass really is its superclass.
+- **No inheritance.** Every class is `FINAL` and has no superclass. Where callers treat several classes alike, these implement an interface, and what
+  they share is an object they hold.
 - **Static attributes are always written with their class**, also inside it: `zabap2g_tree=>count`, never `count` or `me->count`. What one
   compilation knows is in objects made for it. No `STATICS`.
 - A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object, but
@@ -79,6 +80,7 @@ The code from before does not follow the guide yet. New code does, and old code 
 | method of the same object | `me->child( … )` |
 | static method | `zabap2g_text=>quoted( … )`, always with the class, also inside it |
 
+- **No attribute or constant of a class starts with one of these prefixes**, so that nothing local can hide it.
 - A parameter is named like the attribute it fills, with its prefix: `me->tree = i_tree`.
 - ABAP ignores case, so case carries no meaning: words are separated by underscores, and the source is in lower case except for keywords.
 - **The namespace first, then what it is**: `zabap2g_tree`. Nothing says that a class is a class. Interfaces and classes share their names, so
