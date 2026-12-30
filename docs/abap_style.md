@@ -23,6 +23,8 @@ In the examples, `zshop_` stands for the prefix of the project.
 - **No implicit conversions.** Where the types of source and target differ, the conversion is written: `EXACT` where a value could be lost,
   `CONV` where that is impossible or intended. This holds for assignments, components in `VALUE`, parameters, comparisons and calculations.
   Not written are a literal that fits its target, a value in a string template, and `abap_true` and `abap_false`.
+- **Dates and times are calculated with as they are**: `l_date + 1`, `l_date - 7` and `l_end - l_start`, in days or seconds, also assigned to a date or
+  time again. ABAP converts them for this purpose. A time starts again at midnight, and the day that has passed is lost.
 - **No chained statements**: no colon, one statement for each declaration (`TYPES BEGIN OF t_item.`, `TYPES price TYPE i.`).
 - `abap_bool`, `abap_true` and `abap_false` are the built-in ones. A class does not declare its own.
 - A flag is tested by itself where it can be: `IF me->order->has_items( ).`, not `= abap_true`.
