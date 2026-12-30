@@ -82,6 +82,39 @@ func textLen(t string) int { return len(t) / 2 }
 // repeatText is n times the ASCII character c.
 func repeatText(c byte, n int) string { return strings.Repeat(unit(c), n) }
 
+// sharedText is the length up to which initial values share one text, so that they allocate nothing.
+const sharedText = 1024
+
+var (
+	sharedBlanks = repeatText(' ', sharedText)
+	sharedZeros  = repeatText('0', sharedText)
+	sharedNulls  = string(make([]byte, sharedText))
+)
+
+// Blanks is the initial value of c LENGTH n.
+func Blanks(n int) string {
+	if n <= sharedText {
+		return sharedBlanks[:2*n]
+	}
+	return repeatText(' ', n)
+}
+
+// Zeros is the initial value of n LENGTH n, and with 8 and 6 that of d and t.
+func Zeros(n int) string {
+	if n <= sharedText {
+		return sharedZeros[:2*n]
+	}
+	return repeatText('0', n)
+}
+
+// NullBytes is the initial value of x LENGTH n.
+func NullBytes(n int) string {
+	if n <= sharedText {
+		return sharedNulls[:n]
+	}
+	return string(make([]byte, n))
+}
+
 // textLeft places t left-aligned in n code units: cut on the right, or padded with pad.
 func textLeft(t string, n int, pad byte) string {
 	if len(t) >= 2*n {
