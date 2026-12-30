@@ -66,8 +66,8 @@ l_range = VALUE zshop_range=>t_range(
 ).
 ```
 
-- `CORRESPONDING` is only for wide structures whose components have the same names on purpose, such as the row of a database table and a selection of
-  its fields. A component that is renamed on one side stays empty without an error.
+- **No `CORRESPONDING`**, `MOVE-CORRESPONDING` or `INTO CORRESPONDING FIELDS`, except where a framework demands it. A component that only one side has is
+  left out without a word, also after it was renamed. A structure with all fields of another one and some more holds that one as a component.
 - **A property is a component**, not a word looked for in a string of options.
 - No setting that changes how a later call works. It is a parameter of that call, or a method with a name of its own.
 
