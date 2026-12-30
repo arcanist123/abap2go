@@ -90,7 +90,31 @@ a plan for new ones.
 runs abaplint, the checks of `src/check/` and the scope pass, and writes the syntax tree, the resolved names, their
 types and the object attributes as TSV files ([dump_format.md](dump_format.md)). The lowering and the emitter read
 only the dump, so the compiler written in ABAP can take over the same input without abaplint having to run in ABAP.
-abaplint can be translated to ABAP later, when that is needed.
+abaplint can be translated to ABAP later, when that is needed (next item).
+
+**Later: abaplint compiled by abap2go (assessed 2026-12-30, not decided).** [abapiti](https://github.com/oisee/abapiti)
+translates abaplint core from TypeScript to ABAP. abap2go could compile that ABAP together with the compiler into one
+executable, so that a build needs no Node. abaplint stays the source, changed only upstream; the ABAP and the seed are
+generated from it, so their size and style matter for build time, not for maintenance. Until then the frontend stays
+TypeScript.
+
+- **First, abap2go must be able to compile it.** The ABAP of abapiti v0.5.2 is 1.55 million lines (61 MB) in 2,335
+  classes and interfaces that depend on each other, so there is no small part to start with. Mostly it is classes, casts
+  and exceptions. Known to be missing: regular expressions with patterns computed at run time, which the roadmap makes a
+  build error today; `CREATE OBJECT … TYPE (name)`, in one class; `cl_abap_conv_in_ce`, `cl_abap_conv_out_ce` and
+  `cl_abap_message_digest`. Whether abaplint accepts all of the generated code is not known yet.
+- **abapiti must follow abaplint's releases.** v0.5.2 translates 2.120.56 only and refuses any other source, while abap2go
+  uses the latest release.
+- **abap2go's own part of the frontend** must be ABAP too: `src/check/`, `src/scope/`, the dump writer and the build driver,
+  about 3,000 lines.
+- **The seed** would grow from 2.9 MB of Go to an estimated 80 MB, at today's ratio of Go to ABAP. How long `go build` takes
+  for it decides whether this is practical.
+- **Speed is the open question: is it faster than abaplint in Node?** abapiti publishes, for a check of abapGit, 14.0 s in
+  Node, 14.3 to 17.2 s through ABAP on open-steamgate's Go runtime, and 7.9 s translated to Go without ABAP. These are of a
+  build reduced to that check, and of one very large file, so they say little about abap2go's inputs. One process could
+  also pass the tree in memory: writing and reading the dump took 3.2 s for the largest report measured, as much as abaplint
+  ([compiler_performance.md](performance/compiler_performance.md)). Timing both with abap2go's own inputs, the same
+  release and the same rules comes before a decision.
 
 **The scope pass is part of the compiler written in ABAP (2026-12-12).** Code has to be valid before abap2go can
 say anything about it, since abaplint must parse it first, so the frontend reports the syntax errors, and the
