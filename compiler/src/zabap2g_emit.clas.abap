@@ -7495,15 +7495,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA last TYPE i.
 
     LOOP AT items INTO item.
+      other = b.
+      IF find( val = item sub = `@` ) = 0.
+        " cut off before the SPLIT: a DELETE in this LOOP would put every table of strings of the compiler into slots
+        first = find( val = item sub = ` ` ).
+        other = substring( val = item off = 1 len = first - 1 ).
+        item = substring( val = item off = first + 1 ).
+      ENDIF.
       CLEAR parts.
       SPLIT item AT ` ` INTO TABLE parts.
       READ TABLE parts INTO path INDEX 1.
-      other = b.
-      IF find( val = path sub = `@` ) = 0.
-        other = substring( val = path off = 1 ).
-        DELETE parts INDEX 1.
-        READ TABLE parts INTO path INDEX 1.
-      ENDIF.
       component = zabap2g_ir=>key_component( ir = ir table = table path = path ).
       IF lines( parts ) = 3.
         " a subfield of a flat character-like component: its characters, two bytes each
