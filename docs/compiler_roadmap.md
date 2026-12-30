@@ -233,6 +233,8 @@ Decided 2026-12-30. The source is still written in the subset it was bootstrappe
 - [ ] `ASSERT` with a comparison that does not hold shows the values of both operands in the text of the runtime error, for every program. The
   source ends with `ASSERT |message| = ||.` where it raises an internal error today, so this comes before the first of them is replaced. It
   changes the Go that is written, and costs nothing where the condition holds
+- [ ] `VALUE #( BASE VALUE #( ) id = 1 )` compiles, and to the same Go as `VALUE #( id = 1 )`, without building the initial structure first. The
+  style asks for it wherever components stay initial ([abap_style.md](abap_style.md), "Data"), so it must cost nothing
 - [ ] `READ TABLE` from the tree to the Go in the new style, its compile time compared with the old code
 - [ ] the other statements, one at a time
 - [ ] references to rows that stay in their method and are only read as plain Go pointers (compiler_style.md, "Speed")
