@@ -187,6 +187,10 @@ Steps, each with the runtime before the compiler:
       ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapmethods_parameters.htm)), a variable
       of `FINAL`, a structured constant and a constant table, with their components and rows. `IMPORTING REFERENCE( )` compiles too,
       and so does an elementary constant named behind an object reference in `ASSIGN` and `REF`
+    - [x] the same for `READ-ONLY` attributes outside of their class, its subclasses and
+      [friends](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenfriends.htm), for `me` and for enumerated constants
+      (2026-12-30); a [`FOR w IN itab`](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenfor_itab.htm) ends the program
+      where its table is cleared, sorted or replaced meanwhile; `ASSIGN` and `REF` take every compiled system field
     - [x] a data reference to local data of a procedure that has ended is not bound any more (2026-12-30). Per the
       [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenheap_stack_reference.htm) it is no
       longer valid, so `IS BOUND` is expected to be false and a use to end the program. A procedure that such a
@@ -230,10 +234,6 @@ Reached when:
   [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))
 - [ ] `WRITE` of a template that is one string variable alone, `WRITE |{ s }|`, and of `CONV string( … )` is refused, though both
   are strings (found 2026-12-28)
-- [ ] through a field symbol or a data reference, `READ-ONLY` attributes can be written from outside of their class, and so
-  can `me` and enumerated constants (found 2026-12-30)
-- [ ] `FOR w IN itab` runs on when a method it calls clears, sorts or replaces `itab` (found 2026-12-30)
-- [ ] `ASSIGN sy-index` and `REF #( sy-index )` end in Go code that does not build (found 2026-12-30)
 - [ ] a bit expression with `CONV` as an operand ends in an internal error of the compiler (found 2026-12-28)
 - [ ] a bit expression as the operand of `CASE`, in a string template and in `CONV` or `EXACT` is refused
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one

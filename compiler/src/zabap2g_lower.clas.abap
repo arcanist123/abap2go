@@ -3920,6 +3920,37 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! Whether the class of the context can change the READ-ONLY attribute definition, named through class, the key of the
+    "! class or the interface of the reference or in front of =>: the class that declares the attribute, or has the interface that
+    "! does, its subclasses and the friends of class. A pointer made anywhere else is locked.
+    CLASS-METHODS can_change
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                context    TYPE ty_context
+                definition TYPE i
+                class      TYPE string
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! Whether class grants friendship to friend, one of its superclasses or an interface of these.
+    CLASS-METHODS is_friend
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                class      TYPE string
+                friend     TYPE string
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! The keys of the classes and interfaces that class names behind FRIENDS and LOCAL FRIENDS.
+    CLASS-METHODS friends_of
+      IMPORTING dump           TYPE zabap2g_dump=>ty_dump
+                class          TYPE string
+      RETURNING VALUE(friends) TYPE ty_strings.
+
+    "! The key of the class a static attribute is named through: that in front of =>, that of the reference in front of ->, or
+    "! else that of the context.
+    CLASS-METHODS named_class
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                context    TYPE ty_context
+                token      TYPE i
+      RETURNING VALUE(key) TYPE string.
+
     "! The reference in front of the last -> of a method call, of the parts of its chain; 0 when it is not compiled. list
     "! gets the calls in front of it; 0 where there is none.
     CLASS-METHODS receiver
@@ -21996,6 +22027,153 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD can_change.
+    DATA row TYPE zabap2g_dump=>ty_definition.
+    DATA owner TYPE string.
+    DATA key TYPE string.
+    DATA steps TYPE i.
+
+    yes = abap_false.
+    IF context-class IS INITIAL.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-definitions INTO row INDEX definition.
+    enclosing_class( EXPORTING dump = dump node = zabap2g_cst=>token_node( dump = dump token = row-token )
+                     IMPORTING key = owner ).
+    READ TABLE dump-interfaces WITH KEY key = owner TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      " an attribute of an interface belongs to the class that has it; through the interface itself nobody changes it
+      key = owner.
+      owner = class.
+      WHILE owner IS NOT INITIAL AND steps < 1000 AND implements( dump = dump key = owner interface = key ) = abap_false.
+        owner = superclass_key( dump = dump key = owner ).
+        steps = steps + 1.
+      ENDWHILE.
+      READ TABLE dump-interfaces WITH KEY key = class TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0 OR owner IS INITIAL.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    key = context-class.
+    steps = 0.
+    WHILE key IS NOT INITIAL AND steps < 1000.
+      IF key = owner.
+        yes = abap_true.
+        RETURN.
+      ENDIF.
+      key = superclass_key( dump = dump key = key ).
+      steps = steps + 1.
+    ENDWHILE.
+    yes = is_friend( dump = dump class = class friend = context-class ).
+  ENDMETHOD.
+
+  METHOD is_friend.
+    DATA friends TYPE ty_strings.
+    DATA granted TYPE string.
+    DATA key TYPE string.
+    DATA steps TYPE i.
+
+    yes = abap_false.
+    friends = friends_of( dump = dump class = class ).
+    IF lines( friends ) = 0.
+      RETURN.
+    ENDIF.
+    key = friend.
+    WHILE key IS NOT INITIAL AND steps < 1000.
+      LOOP AT friends INTO granted.
+        IF granted = key OR implements( dump = dump key = key interface = granted ) = abap_true.
+          yes = abap_true.
+          RETURN.
+        ENDIF.
+      ENDLOOP.
+      key = superclass_key( dump = dump key = key ).
+      steps = steps + 1.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD friends_of.
+    DATA context TYPE ty_context.
+    DATA source TYPE zabap2g_dump=>ty_source.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA object TYPE i.
+    DATA part TYPE i.
+    DATA child TYPE i.
+    DATA node TYPE i.
+    DATA name TYPE string.
+
+    class_place( EXPORTING dump = dump key = class kind = `ClassDefinition` IMPORTING node = node file = context-file ).
+    node = class_structure( dump = dump node = node kind = `ClassDefinition` name = key_name( class ) ).
+    IF node = 0.
+      RETURN.
+    ENDIF.
+    node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `ClassDefinition` ).
+    IF node <> 0.
+      node = zabap2g_cst=>first_expression( dump = dump node = node kind = `ClassFriends` ).
+    ENDIF.
+    IF node <> 0.
+      APPEND node TO parts.
+    ENDIF.
+    " CLASS class DEFINITION LOCAL FRIENDS, anywhere in the object
+    READ TABLE dump-sources INTO source INDEX context-file.
+    object = source-object.
+    LOOP AT dump-sources INTO source WHERE object = object.
+      IF source-root = 0.
+        CONTINUE.
+      ENDIF.
+      children = zabap2g_cst=>children( dump = dump node = source-root ).
+      APPEND source-root TO children.
+      LOOP AT children INTO child.
+        READ TABLE dump-nodes INTO row INDEX child.
+        IF row-level <> `statement` OR row-kind <> `ClassLocalFriends`.
+          CONTINUE.
+        ENDIF.
+        node = zabap2g_cst=>first_expression( dump = dump node = child kind = `ClassName` ).
+        IF to_upper( zabap2g_cst=>concat_tokens( dump = dump node = node ) ) = key_name( class ).
+          APPEND child TO parts.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+    LOOP AT parts INTO part.
+      children = zabap2g_cst=>children( dump = dump node = part ).
+      LOOP AT children INTO child.
+        READ TABLE dump-nodes INTO row INDEX child.
+        IF row-level = `expression` AND row-kind = `ClassName`.
+          name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+          " LOCAL FRIENDS starts with the class itself, which changes nothing
+          APPEND class_key( dump = dump context = context name = name ) TO friends.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD named_class.
+    DATA row TYPE zabap2g_dump=>ty_token.
+    DATA before TYPE zabap2g_dump=>ty_token.
+    DATA position TYPE i.
+    DATA name TYPE string.
+
+    READ TABLE dump-tokens INTO row INDEX token.
+    position = find( val = row-text sub = `=>` ).
+    IF position > 0.
+      name = row-text+0(position).
+    ELSEIF token > 2.
+      READ TABLE dump-tokens INTO before INDEX token - 1.
+      IF before-text = `=>` AND before-file = row-file.
+        READ TABLE dump-tokens INTO before INDEX token - 2.
+        name = before-text.
+      ENDIF.
+    ENDIF.
+    IF name IS NOT INITIAL.
+      key = class_key( dump = dump context = context name = to_upper( name ) ).
+    ELSEIF context-static_class IS NOT INITIAL.
+      key = context-static_class.
+    ELSE.
+      key = context-class.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD group_source.
     DATA base_source TYPE zabap2g_ir=>ty_source.
     DATA source TYPE zabap2g_ir=>ty_source.
@@ -23755,6 +23933,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF program_data = abap_true OR ( attribute = abap_true AND is_static( definition ) = abap_true ).
       " held by the session, whatever source declares it
+      IF find( val = definition-meta sub = `attribute_read_only` ) >= 0
+          AND can_change( dump = dump context = context definition = row-definition
+                          class = named_class( dump = dump context = context token = token ) ) = abap_false.
+        locked = abap_true.
+      ENDIF.
       part = class_part( EXPORTING dump = dump statement = statement definition = row-definition token_id = token
                                    constant = constant
                          CHANGING ir = ir context = context ).
@@ -23960,6 +24143,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
             RETURN.
           ENDIF.
           id = component_source( EXPORTING base = base component = row position = position CHANGING ir = ir ).
+          IF row-read_only <> 0.
+            READ TABLE ir-object_classes INTO class WITH KEY structure = base_source-structure.
+            IF can_change( dump = dump context = context definition = row-read_only class = class-key ) = abap_false.
+              READ TABLE ir-sources INTO base_source INDEX id.
+              base_source-locked = abap_true.
+              MODIFY ir-sources FROM base_source INDEX id.
+            ENDIF.
+          ENDIF.
           RETURN.
         ENDIF.
       ENDIF.
@@ -25439,6 +25630,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF class-interface = abap_true.
         component-name = replace( val = component-name sub = `%` with = `%i` ).
       ENDIF.
+      IF find( val = definition-meta sub = `attribute_read_only` ) >= 0.
+        component-read_only = token-definition.
+      ENDIF.
       APPEND component TO components.
     ENDLOOP.
     LOOP AT components INTO component.
@@ -25882,6 +26076,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     source-name = `%me`.
     source-type = `dref`.
     source-table = context-object.
+    source-locked = abap_true.
     id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -33269,6 +33464,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       colon = find( val = type-kind sub = `:` ).
       source-kind = `variable`.
       source-type = `structure`.
+      source-locked = abap_true.
       source-name = |%enums{ substring( val = type-kind off = 4 len = colon - 4 ) }|.
       structure-type = type-kind.
       structure-structure = source-structure.
@@ -33293,6 +33489,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         source-type = type-kind.
         source-length = type-length.
         source-decimals = type-decimals.
+        source-locked = abap_true.
         source-name = |%{ substring( val = type-kind len = colon ) }_{ number }|.
         id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
         RETURN.
