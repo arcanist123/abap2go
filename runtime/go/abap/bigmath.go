@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 const powPrec = 640 // bits, about 190 decimal digits
@@ -39,16 +40,10 @@ func decimalOfBigFloat(f *big.Float, digits int) decimal {
 
 func newFloat() *big.Float { return new(big.Float).SetPrec(powPrec) }
 
-var ln2Cache *big.Float
-
-// ln2 = 2 atanh(1/3).
-func ln2() *big.Float {
-	if ln2Cache == nil {
-		third := newFloat().Quo(newFloat().SetInt64(1), newFloat().SetInt64(3))
-		ln2Cache = atanh2(third)
-	}
-	return ln2Cache
-}
+// ln2 = 2 atanh(1/3), calculated once. The result must not be modified.
+var ln2 = sync.OnceValue(func() *big.Float {
+	return atanh2(newFloat().Quo(newFloat().SetInt64(1), newFloat().SetInt64(3)))
+})
 
 // atanh2 is 2 atanh(z) = ln((1+z)/(1-z)) for a small |z|, by its series.
 func atanh2(z *big.Float) *big.Float {

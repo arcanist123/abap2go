@@ -1885,8 +1885,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The structured types and the table types of the IR. Each structured type is a package-level variable named
     "! struct and its number, so that every data object of the type shares one abap.Type, and the Go struct s and its
     "! number of compiled code, one field per component (docs/aot_for_abap.md, "Typed structures in compiled code"),
-    "! with its initial value initS, its copy copyS, which copies the table components, and moveS and clearS, a move
-    "! into a structure and its CLEAR, which keep the tables of its table components.
+    "! with its initial value initS, its copy copyS, which copies the table components, its CLEAR clearS and, where it
+    "! holds tables, moveS, a move into it: both keep the tables of its table components.
     "! Each table type as table_type_lines writes it.
     CLASS-METHODS structure_variables
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
@@ -2006,7 +2006,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING name      TYPE string
       RETURNING VALUE(go) TYPE string.
 
-    "! The initial value of the operand's type, a new one for a structure or a table.
+    "! The initial value of the operand's type, a new one for a structure or a table, and a Go constant where it is the
+    "! zero value of the Go type: Go inlines a small method only without a call of the runtime for it.
     CLASS-METHODS go_initial
       IMPORTING source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
@@ -3991,7 +3992,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
           from = go_type( target ).
           value = |*abap.As[{ from }](abap.Ref({ value }))|.
         ENDIF.
-        go = |moveS{ target-structure }(&{ name }, { value })|.
+        go = |{ name } = { value }|.
+        " one that holds tables keeps them and takes copies of the rows
+        IF zabap2g_ir=>has_tables( ir = ir structure = target-structure ) = abap_true.
+          go = |moveS{ target-structure }(&{ name }, { value })|.
+        ENDIF.
       ELSEIF source-type = `structure`.
         " a flat structure of another type, or an elementary data object
         text = structure_from_structure( ir = ir target = target source = source ).
@@ -7495,15 +7500,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA last TYPE i.
 
     LOOP AT items INTO item.
+      other = b.
+      IF find( val = item sub = `@` ) = 0.
+        " cut off before the SPLIT: a DELETE in this LOOP would put every table of strings of the compiler into slots
+        first = find( val = item sub = ` ` ).
+        other = substring( val = item off = 1 len = first - 1 ).
+        item = substring( val = item off = first + 1 ).
+      ENDIF.
       CLEAR parts.
       SPLIT item AT ` ` INTO TABLE parts.
       READ TABLE parts INTO path INDEX 1.
-      other = b.
-      IF find( val = path sub = `@` ) = 0.
-        other = substring( val = path off = 1 ).
-        DELETE parts INDEX 1.
-        READ TABLE parts INTO path INDEX 1.
-      ENDIF.
       component = zabap2g_ir=>key_component( ir = ir table = table path = path ).
       IF lines( parts ) = 3.
         " a subfield of a flat character-like component: its characters, two bytes each
@@ -14439,6 +14445,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA clear TYPE ty_strings.
     DATA free TYPE ty_strings.
     DATA ends TYPE abap_bool.
+    DATA tables TYPE abap_bool.
     DATA span_groups TYPE ty_strings.
     DATA span_includes TYPE ty_strings.
     DATA span TYPE string.
@@ -14486,10 +14493,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO copy.
       line = |func copyS{ number }(v s{ number }) s{ number } \{|.
       APPEND line TO copy.
-      line = ``.
-      APPEND line TO move.
-      line = |func moveS{ number }(dst *s{ number }, src s{ number }) \{|.
-      APPEND line TO move.
+      tables = zabap2g_ir=>has_tables( ir = ir structure = number ).
+      IF tables = abap_true.
+        line = ``.
+        APPEND line TO move.
+        line = |func moveS{ number }(dst *s{ number }, src s{ number }) \{|.
+        APPEND line TO move.
+      ENDIF.
       line = ``.
       APPEND line TO clear.
       line = |func clearS{ number }(v *s{ number }) \{|.
@@ -14618,14 +14628,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |\treturn v|.
       APPEND line TO init.
       APPEND line TO copy.
-      line = |\t*dst = src|.
-      APPEND line TO move.
+      IF tables = abap_true.
+        line = |\t*dst = src|.
+        APPEND line TO move.
+      ENDIF.
       line = |\t*v = w|.
       APPEND line TO clear.
       line = `}`.
       APPEND line TO init.
       APPEND line TO copy.
-      APPEND line TO move.
+      IF tables = abap_true.
+        APPEND line TO move.
+      ENDIF.
       APPEND line TO clear.
       IF ends = abap_true.
         APPEND line TO free.
@@ -15287,7 +15301,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |newT{ source-table }()|.
       WHEN `dref`.
         go = |r{ source-table }\{\}|.
+      WHEN `string` OR `xstring`.
+        go = `""`.
+      WHEN `i` OR `int8` OR `b` OR `s` OR `f` OR `utclong`.
+        type = go_type( source ).
+        go = |{ type }(0)|.
+      WHEN `p` OR `decfloat16` OR `decfloat34`.
+        type = go_type( source ).
+        go = |{ type }\{\}|.
       WHEN OTHERS.
+        " flat text and bytes, whose initial value is blanks or zeros, and enumerated types
         type_value = go_type_value( source ).
         type = go_type( source ).
         go = |abap.Initial({ type_value }).({ type })|.

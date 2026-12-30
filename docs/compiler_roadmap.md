@@ -182,11 +182,16 @@ Steps, each with the runtime before the compiler:
       ([arcanist123/abaplint#659](https://github.com/arcanist123/abaplint/issues/659)). Behind `TRANSPORTING` and `SORTED BY`
       the keyword documentation allows no attribute
   - [ ] c. every criterion below checked
+    - [ ] a write to an `IMPORTING` parameter passed by reference, through a field symbol or a data reference (found 2026-12-30):
+      the program goes on and changes the actual parameter. Per the
+      [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapmethods_parameters.htm) such a
+      parameter cannot be changed in the method, so the write is expected to end the program, as one into a constant does.
+      The same holds for its components and rows. A direct write is refused already, and one passed by value can be changed
 
 Reached when:
 - [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one
 - [ ] the upstream tests within the milestone are imported and run end to end
-- [ ] no state of a session is held in a Go global
+- [x] no state of a session is held in a Go global (2026-12-30)
 - [ ] the cost of a call is measured, with elementary parameters and with a structure of 500 fields, as wide database
   tables have: passed by reference, passed by value, returned, as a local work area and as a static attribute; and the
   build time of the compiler has not become worse
