@@ -67,7 +67,10 @@ The code from before does not follow the guide yet. New code does, and old code 
 | method of the same object | `me->child( … )` |
 
 - A parameter is named like the attribute it fills, with its prefix: `me->tree = i_tree`.
-- Global classes begin with `zabap2g_`, exceptions with `zabap2g_cx_`.
+- ABAP ignores case, so case carries no meaning: words are separated by underscores, and the source is in lower case except for keywords.
+- Classes and interfaces share their names with each other and with dictionary types, so a prefix tells them apart: `zcl_abap2go_tree`,
+  `zif_abap2go_statement`, `zcx_abap2go_not_compiled`, and `lcl_`, `lif_`, `lcx_` for local ones. A class is a noun, an interface what
+  its classes can do, an exception what went wrong. The old classes keep their names (`zabap2g_lower`) until they are replaced.
 
 ## Writing Go
 
