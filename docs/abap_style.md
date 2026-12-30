@@ -55,6 +55,18 @@ In the examples, `zshop_` stands for the prefix of the project.
 
 - **A field means one thing.** Where the meaning of a component depends on a kind, each kind has a type of its own.
 - **A closed set of values is an enumerated type**, not a string: a misspelt name is then a syntax error.
+- **Structures of different types are never assigned to or compared with each other.** ABAP does both by position, not by name, and may cut off or
+  move values without a word. The conversion names every component, with `VALUE`, and is in one place:
+
+```abap
+l_range = VALUE zshop_range=>t_range(
+  low = l_size-width
+  high = l_size-height
+).
+```
+
+- `CORRESPONDING` is only for wide structures whose components have the same names on purpose, such as the row of a database table and a selection of
+  its fields. A component that is renamed on one side stays empty without an error.
 - **A property is a component**, not a word looked for in a string of options.
 - No setting that changes how a later call works. It is a parameter of that call, or a method with a name of its own.
 
