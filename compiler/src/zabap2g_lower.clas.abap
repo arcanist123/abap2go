@@ -209,6 +209,24 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_flow_use.
     TYPES ty_flow_uses TYPE STANDARD TABLE OF ty_flow_use WITH EMPTY KEY.
 
+    "! A pointer of a procedure, by its name (call_frames); taken by the pointer to, "" for one that leaves the procedure.
+    TYPES BEGIN OF ty_own_pointer.
+      TYPES procedure TYPE i.
+      TYPES name TYPE string.
+    TYPES END OF ty_own_pointer.
+    TYPES BEGIN OF ty_pointer_move.
+      TYPES procedure TYPE i.
+      TYPES from TYPE string.
+      TYPES to TYPE string.
+    TYPES END OF ty_pointer_move.
+
+    "! A pointer at the data object source of the procedure that the pointer to takes.
+    TYPES BEGIN OF ty_own_data.
+      TYPES procedure TYPE i.
+      TYPES source TYPE i.
+      TYPES to TYPE string.
+    TYPES END OF ty_own_data.
+
     "! A pointer into the rows of a table that READ TABLE … ASSIGNING | REFERENCE INTO or ASSIGN itab[ … ] gives a field
     "! symbol or a data reference variable (pointer_slots): symbol, its definition; name, its name; table, the table
     "! type, a row of the tables of the IR; unit, the unit of the statement; reference, whether it is a data reference.
@@ -3965,6 +3983,34 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING context TYPE ty_context
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
 
+    "! Gives a frame to the procedures whose own data objects a pointer may outlive (framed of ty_method), and marks what
+    "! such a pointer is taken from (framed of ty_source). A pointer, a field symbol or a data reference variable of the
+    "! procedure, leaves it where it is used for anything but being set, dereferenced, compared and asked for, or where
+    "! another pointer that leaves takes its value. What the analysis does not know leaves.
+    CLASS-METHODS call_frames
+      IMPORTING context TYPE ty_context
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
+
+    "! The name of the field symbol or data reference variable of the procedure that target sets, "" where it is anything
+    "! else: a parameter by reference, a component, a data object of the session, what another pointer points at or a
+    "! variable of the compiler, which an operand is held in.
+    CLASS-METHODS own_pointer
+      IMPORTING target      TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(name) TYPE string.
+
+    "! Whether a read-only data object is declared with CONSTANTS, not with FINAL.
+    CLASS-METHODS is_constant
+      IMPORTING dump            TYPE zabap2g_dump=>ty_dump
+                definition      TYPE zabap2g_dump=>ty_definition
+      RETURNING VALUE(constant) TYPE abap_bool.
+
+    "! Whether a source is a variable of the procedure or a part of it: no constant, no parameter by reference, no row of a table
+    "! and nothing reached through a pointer.
+    CLASS-METHODS is_own_data
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                id         TYPE i
+      RETURNING VALUE(own) TYPE abap_bool.
+
     "! Gives 8-byte slots to the structured types whose groups a pointer may point at:
     "! those with a group, the types of groups, and every type compatible with one of them, as a
     "! structure is taken as one of a compatible type in place.
@@ -5020,6 +5066,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     attribute_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     flow_close( EXPORTING ir = ir CHANGING context = context ).
     parameter_checks( EXPORTING dump = dump CHANGING ir = ir context = context ).
+    call_frames( EXPORTING context = context CHANGING ir = ir ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
     compatible_slots( CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
@@ -5133,6 +5180,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     attribute_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     flow_close( EXPORTING ir = ir CHANGING context = context ).
     parameter_checks( EXPORTING dump = dump CHANGING ir = ir context = context ).
+    call_frames( EXPORTING context = context CHANGING ir = ir ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
     compatible_slots( CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
@@ -23624,6 +23672,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       read_only = abap_false.
       constant = abap_true.
+      source-constant = is_constant( dump = dump definition = definition ).
     ENDIF.
     lower = to_lower( row-text ).
     IF definition-token <> 0 AND reference = abap_false.
@@ -26457,6 +26506,246 @@ CLASS zabap2g_lower IMPLEMENTATION.
         table-pointed = abap_true.
         MODIFY ir-tables FROM table INDEX pointer-table.
       ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD own_pointer.
+    name = ``.
+    IF target-kind <> `variable` OR target-reference = abap_true OR find( val = target-name sub = `.` ) >= 0
+        OR find( val = target-name sub = `-` ) >= 0 OR find( val = target-name sub = `%` ) = 0.
+      RETURN.
+    ENDIF.
+    " a reference that a field symbol points at
+    IF target-type = `dref` AND target-write = abap_true AND find( val = target-name sub = `<` ) = 0.
+      RETURN.
+    ENDIF.
+    name = target-name.
+  ENDMETHOD.
+
+  METHOD is_constant.
+    DATA node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+
+    constant = abap_false.
+    " the token, in DefinitionName, in the statement
+    node = zabap2g_cst=>token_node( dump = dump token = definition-token ).
+    IF node = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX node.
+    node = row-parent.
+    READ TABLE dump-nodes INTO row INDEX node.
+    node = row-parent.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-level = `statement` AND ( row-kind = `Constant` OR row-kind = `ConstantBegin` ).
+      constant = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD is_own_data.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+
+    own = abap_false.
+    next = id.
+    WHILE next <> 0.
+      READ TABLE ir-sources INTO source INDEX next.
+      IF ( source-kind <> `variable` AND source-kind <> `component` AND source-kind <> `group` )
+          OR find( val = source-name sub = `->` ) >= 0.
+        RETURN.
+      ENDIF.
+      next = source-base.
+    ENDWHILE.
+    IF source-reference = abap_true OR source-constant = abap_true OR find( val = source-name sub = `.` ) >= 0
+        OR find( val = source-name sub = `<` ) = 0 OR find( val = source-name sub = `%` ) = 0.
+      RETURN.
+    ENDIF.
+    own = abap_true.
+  ENDMETHOD.
+
+  METHOD call_frames.
+    DATA unit TYPE ty_unit.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA datum TYPE ty_own_data.
+    DATA data TYPE STANDARD TABLE OF ty_own_data WITH EMPTY KEY.
+    DATA move TYPE ty_pointer_move.
+    DATA moves TYPE STANDARD TABLE OF ty_pointer_move WITH EMPTY KEY.
+    DATA pointer TYPE ty_own_pointer.
+    DATA leaving TYPE SORTED TABLE OF ty_own_pointer WITH UNIQUE KEY procedure name.
+    DATA procedures TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+    DATA allowed TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+    DATA position TYPE i.
+    DATA index TYPE i.
+    DATA next TYPE i.
+    DATA changed TYPE abap_bool.
+
+    " the pointers at data objects of procedures: without any there is nothing to do
+    position = 1.
+    index = 0.
+    READ TABLE context-units INTO unit INDEX position.
+    LOOP AT ir-statements INTO statement.
+      index = index + 1.
+      WHILE unit-statements < index AND position < lines( context-units ).
+        position = position + 1.
+        READ TABLE context-units INTO unit INDEX position.
+      ENDWHILE.
+      IF statement-kind = `assign` AND statement-value <> 0 AND unit-procedure > 0.
+        IF is_own_data( ir = ir id = statement-value ) = abap_true.
+          READ TABLE ir-sources INTO target INDEX statement-variable.
+          datum-procedure = unit-procedure.
+          datum-source = statement-value.
+          datum-to = own_pointer( target ).
+          APPEND datum TO data.
+          INSERT unit-procedure INTO TABLE procedures.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+    IF data IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    " the parameters of these procedures leave them
+    LOOP AT procedures INTO position.
+      READ TABLE ir-methods INTO entry INDEX position.
+      pointer-procedure = position.
+      next = entry-parameters.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        READ TABLE ir-sources INTO source INDEX argument-source.
+        pointer-name = to_lower( parameter_name( source ) ).
+        INSERT pointer INTO TABLE leaving.
+        next = argument-next.
+      ENDWHILE.
+      IF entry-returning <> 0.
+        READ TABLE ir-sources INTO source INDEX entry-returning.
+        pointer-name = source-name.
+        INSERT pointer INTO TABLE leaving.
+      ENDIF.
+    ENDLOOP.
+    " which pointer takes the value of which, and the uses that take none
+    position = 1.
+    index = 0.
+    READ TABLE context-units INTO unit INDEX position.
+    LOOP AT ir-statements INTO statement.
+      index = index + 1.
+      WHILE unit-statements < index AND position < lines( context-units ).
+        position = position + 1.
+        READ TABLE context-units INTO unit INDEX position.
+      ENDWHILE.
+      CASE statement-kind.
+        WHEN `data` OR `clear`.
+          INSERT statement-variable INTO TABLE allowed.
+        WHEN `read` OR `loop`.
+          INSERT statement-target INTO TABLE allowed.
+        WHEN `move` OR `assign`.
+          INSERT statement-variable INTO TABLE allowed.
+          IF statement-value = 0.
+            CONTINUE.
+          ENDIF.
+          READ TABLE procedures WITH TABLE KEY table_line = unit-procedure TRANSPORTING NO FIELDS.
+          IF sy-subrc <> 0.
+            CONTINUE.
+          ENDIF.
+          READ TABLE ir-sources INTO source INDEX statement-value.
+          IF statement-kind = `move`.
+            IF source-kind <> `variable` OR source-type <> `dref`.
+              CONTINUE.
+            ENDIF.
+            INSERT statement-value INTO TABLE allowed.
+            move-from = source-name.
+          ELSE.
+            " the pointer that leads to the data object
+            next = statement-value.
+            WHILE next <> 0.
+              READ TABLE ir-sources INTO source INDEX next.
+              next = source-base.
+            ENDWHILE.
+            move-from = source-name.
+            IF find( val = move-from sub = `<` ) = 0.
+              move-from = |{ substring_before( val = move-from sub = `>` ) }>|.
+            ELSEIF find( val = move-from sub = `->` ) >= 0.
+              move-from = substring_before( val = move-from sub = `->` ).
+            ENDIF.
+          ENDIF.
+          READ TABLE ir-sources INTO target INDEX statement-variable.
+          move-procedure = unit-procedure.
+          move-to = own_pointer( target ).
+          APPEND move TO moves.
+      ENDCASE.
+    ENDLOOP.
+    LOOP AT ir-sources INTO source.
+      IF source-base <> 0 AND find( val = source-name sub = `->` ) > 0.
+        INSERT source-base INTO TABLE allowed.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT ir-conditions INTO condition.
+      IF condition-kind = `bound` OR condition-kind = `initial` OR condition-kind = `compare_ref`.
+        INSERT condition-left INTO TABLE allowed.
+        INSERT condition-right INTO TABLE allowed.
+      ENDIF.
+    ENDLOOP.
+    " any other use of a data reference variable takes it elsewhere
+    position = 1.
+    index = 0.
+    READ TABLE context-units INTO unit INDEX position.
+    LOOP AT ir-sources INTO source.
+      index = index + 1.
+      WHILE unit-sources < index AND position < lines( context-units ).
+        position = position + 1.
+        READ TABLE context-units INTO unit INDEX position.
+      ENDWHILE.
+      IF source-kind <> `variable` OR source-type <> `dref`.
+        CONTINUE.
+      ENDIF.
+      READ TABLE procedures WITH TABLE KEY table_line = unit-procedure TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE allowed WITH TABLE KEY table_line = index TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
+        pointer-procedure = unit-procedure.
+        pointer-name = source-name.
+        INSERT pointer INTO TABLE leaving.
+      ENDIF.
+    ENDLOOP.
+    " and so does a pointer that leaves and takes its value
+    changed = abap_true.
+    WHILE changed = abap_true.
+      changed = abap_false.
+      LOOP AT moves INTO move.
+        IF move-to IS NOT INITIAL.
+          READ TABLE leaving WITH TABLE KEY procedure = move-procedure name = move-to TRANSPORTING NO FIELDS.
+          IF sy-subrc <> 0.
+            CONTINUE.
+          ENDIF.
+        ENDIF.
+        pointer-procedure = move-procedure.
+        pointer-name = move-from.
+        INSERT pointer INTO TABLE leaving.
+        IF sy-subrc = 0.
+          changed = abap_true.
+        ENDIF.
+      ENDLOOP.
+    ENDWHILE.
+
+    LOOP AT data INTO datum.
+      IF datum-to IS NOT INITIAL.
+        READ TABLE leaving WITH TABLE KEY procedure = datum-procedure name = datum-to TRANSPORTING NO FIELDS.
+        IF sy-subrc <> 0.
+          CONTINUE.
+        ENDIF.
+      ENDIF.
+      READ TABLE ir-sources INTO source INDEX datum-source.
+      source-framed = abap_true.
+      MODIFY ir-sources FROM source INDEX datum-source.
+      READ TABLE ir-methods INTO entry INDEX datum-procedure.
+      entry-framed = abap_true.
+      MODIFY ir-methods FROM entry INDEX datum-procedure.
     ENDLOOP.
   ENDMETHOD.
 

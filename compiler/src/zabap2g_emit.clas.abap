@@ -12859,6 +12859,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
       line = |{ head } \{|.
       APPEND line TO lines.
+      IF entry-framed = abap_true.
+        line = |\tframe := new(abap.Frame)|.
+        APPEND line TO lines.
+        line = |\tdefer frame.End()|.
+        APPEND line TO lines.
+      ENDIF.
       IF state-group_targets = abap_true.
         line = |\tdefer session.LeaveLoops(session.Loops())|.
         APPEND line TO lines.
@@ -14115,6 +14121,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       place = |&{ place }|.
     ENDIF.
     position = last_dereference( source-name ).
+    IF source-framed = abap_true.
+      place = |{ place }, Row: frame|.
+    ENDIF.
     IF source-locked = abap_true.
       go = |abap.RefOf[{ type }]\{P: { place }, Lock: abap.Constant\}|.
       RETURN.

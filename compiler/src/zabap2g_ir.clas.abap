@@ -120,7 +120,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! whose list finds an object, and whose value is an attribute of it that is read where the operand is, behind the
     "! calls that follow it. requested: the result of a call of a method is used, as an operand or by RECEIVING.
     "! locked: the data object is read only (an IMPORTING parameter passed by reference, a variable of FINAL, a constant)
-    "! or part of one: what points at it, or at a row of it, must not write.
+    "! or part of one: what points at it, or at a row of it, must not write. framed: a pointer at this data object of the
+    "! procedure may outlive the call (framed of ty_method). constant: declared with CONSTANTS, which no call ends.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -151,6 +152,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES handled TYPE i.
       TYPES requested TYPE abap_bool.
       TYPES locked TYPE abap_bool.
+      TYPES framed TYPE abap_bool.
+      TYPES constant TYPE abap_bool.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -749,7 +752,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! parameters of the event, and calls its handlers; its name is RAISE and that of the event. raiser: of a static event the row
     "! of the object_classes whose methods raise it, for each such class there is a method. handlers: the number of rows of the
     "! handlers that its body knows already. asked: IS SUPPLIED asks for the RETURNING parameter, so that a call tells whether
-    "! its result is requested.
+    "! its result is requested. framed: each call has a frame (abap.Frame), which ends what still points at its data objects.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
@@ -772,6 +775,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES raiser TYPE i.
       TYPES handlers TYPE i.
       TYPES asked TYPE abap_bool.
+      TYPES framed TYPE abap_bool.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 
