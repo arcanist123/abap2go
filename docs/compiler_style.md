@@ -6,6 +6,10 @@ the source is now written for its readers.
 
 The test of every rule is the same: **someone who knows ABAP, but not this compiler, understands a method on first reading.**
 
+What is not said here is as in [Clean ABAP](https://github.com/SAP/styleguides/blob/main/clean-abap/CleanABAP.md). The guide differs from it on
+purpose in two points: variables, parameters and types have a prefix, and attributes and methods of the same object are written with `me->`, so
+that no name hides another ([Names](#names)).
+
 The code from before does not follow the guide yet. New code does, and old code is moved one statement of ABAP at a time (see
 [Moving the old code](#moving-the-old-code)).
 
@@ -68,9 +72,10 @@ The code from before does not follow the guide yet. New code does, and old code 
 
 - A parameter is named like the attribute it fills, with its prefix: `me->tree = i_tree`.
 - ABAP ignores case, so case carries no meaning: words are separated by underscores, and the source is in lower case except for keywords.
-- Classes and interfaces share their names with each other and with dictionary types, so a prefix tells them apart: `zcl_abap2go_tree`,
-  `zif_abap2go_statement`, `zcx_abap2go_not_compiled`, and `lcl_`, `lif_`, `lcx_` for local ones. A class is a noun, an interface what
-  its classes can do, an exception what went wrong. The old classes keep their names (`zabap2g_lower`) until they are replaced.
+- **The namespace first, then what it is**: `zabap2g_tree`. Nothing says that a class is a class. Interfaces and classes share their names, so
+  an interface has the general name (`zabap2g_statement`) and its classes the specific ones (`zabap2g_read_table`). Only exceptions have a
+  prefix behind the namespace: `zabap2g_cx_not_compiled`.
+- A class is a noun, an interface what its classes have in common, an exception what went wrong.
 
 ## Writing Go
 
