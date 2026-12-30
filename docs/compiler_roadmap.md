@@ -16,8 +16,8 @@ open-abap-core and work on abaplint are lines of work of their own, each with it
 [open-abap-roadmap.md](open-abap-roadmap.md) and [abaplint_roadmap.md](abaplint_roadmap.md).
 
 Priority, when choosing what to pick up next (revised 2026-12-22):
-1. **milestone 3**, procedures and objects (defined 2026-12-23, "Milestone 3" below). As in the milestones before, the
-   runtime first, then the compiler
+1. **the next milestone**, to be defined: generic types, `CREATE DATA`, dynamic names, `CASTING` and RTTI are planned as milestone 4.
+   As in the milestones before, the runtime first, then the compiler
 2. **open-abap-core**: its pure-ABAP classes (RTTI, XML, JSON, HTTP, conversions, ...) are compiled into AOT
    binaries as they are; its kernel and JS parts do not carry over
 
@@ -48,13 +48,12 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
   exit implicitly (see [aot_for_abap.md](aot_for_abap.md), "Conversion exits: only explicit calls"). The list
   layout already ported stays: one blank between outputs, `/` starts a line, trailing blanks removed
 
-## Where things stand (2026-12-29)
+## Where things stand (2026-12-30)
 
-- **Milestone 3 is being closed** (step 8): subroutines and static methods compile with every kind of completely typed parameter,
+- **Milestone 3 is reached** (2026-12-30): every procedure and class that a report's `START-OF-SELECTION` reaches compiles. Subroutines and static methods compile with every kind of completely typed parameter,
   `STATICS` and `WRITE` in procedures and `PERFORM` into other programs (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3),
   objects with their attributes, methods and constructors, and chained calls (step 4), inheritance, interfaces, casts and type checks (step 5),
-  exceptions (step 6) and events (step 7). What is left is
-  what step 8 lists.
+  exceptions (step 6) and events (step 7). A few forms wait for abaplint ("Open, outside the milestones").
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -155,7 +154,7 @@ Steps, each with the runtime before the compiler:
 - [x] 7. events (2026-12-28): `EVENTS` and `CLASS-EVENTS` of classes and interfaces, `RAISE EVENT`, `SET HANDLER` with `FOR`,
   `FOR ALL INSTANCES` and `ACTIVATION`, `sender`, `DEFAULT` and `OPTIONAL` parameters. Each event is a Go function that walks the
   lists of its handlers and calls them directly ([aot_for_abap.md](aot_for_abap.md), "Events")
-- [ ] 8. close
+- [x] 8. close (2026-12-30)
   - [x] a. an inventory of the refusals (2026-12-28), from the compiler's messages, small programs for each feature and for
     features together, and the upstream tests that are not imported
   - [x] b. what the inventory found missing (2026-12-29):
@@ -181,7 +180,7 @@ Steps, each with the runtime before the compiler:
       object in one key (2026-12-29). `COMPARING` of `READ TABLE` waits for abaplint
       ([arcanist123/abaplint#659](https://github.com/arcanist123/abaplint/issues/659)). Behind `TRANSPORTING` and `SORTED BY`
       the keyword documentation allows no attribute
-  - [ ] c. every criterion below checked
+  - [x] c. every criterion below checked (2026-12-30)
     - [x] a write to a read-only data object through a field symbol or a data reference ends the program (2026-12-30): of an
       `IMPORTING` parameter passed by reference
       ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapmethods_parameters.htm)), a variable
@@ -197,15 +196,17 @@ Steps, each with the runtime before the compiler:
       reference can leave has a frame for each call ("References to local data" in
       [aot_for_abap.md](aot_for_abap.md)); this covers variables, parameters and rows of tables
 
-Reached when:
-- [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one
-- [ ] the upstream tests within the milestone are imported and run end to end
+Reached 2026-12-30:
+- [x] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one (2026-12-29). The
+  forms that wait for abaplint do not hold up the milestone (decided 2026-12-30), see "Open, outside the milestones"
+- [x] the upstream tests within the milestone are imported and run end to end (2026-12-29)
 - [x] no state of a session is held in a Go global (2026-12-30)
-- [ ] the cost of a call is measured, with elementary parameters and with a structure of 500 fields, as wide database
-  tables have: passed by reference, passed by value, returned, as a local work area and as a static attribute; and the
-  build time of the compiler has not become worse
-- [ ] the compiler is self-hosted and its seed current
-- [ ] CI passes
+- [x] the cost of a call is measured, with elementary parameters and with a structure of 500 fields, as wide database
+  tables have: passed by reference, passed by value, returned, as a local work area and as a static attribute (2026-12-30,
+  [calls.md](performance/calls.md))
+- [x] the build time of the compiler has not become worse: the same on the same source (2026-12-30, [calls.md](performance/calls.md))
+- [x] the compiler is self-hosted and its seed current (2026-12-30)
+- [x] CI passes (2026-12-30)
 
 ## Decisions that stay
 
@@ -229,6 +230,15 @@ Reached when:
 - [ ] **the key search of `WHERE` in the forms that lack it**: `FOR … WHERE` and `LOOP AT GROUP … WHERE` still check every
   row, where `READ TABLE`, `LOOP AT`, `MODIFY` and `DELETE` with `WHERE` search by the key (milestone 2, step 14). Only
   the speed is affected, not the result, so it did not hold up the milestone
+- [ ] **forms of milestone 3 that wait for abaplint** (moved here 2026-12-30). They are validated when abap2go moves to a release that
+  has them. Closed on the fork, not in 2.120.156: [#486](https://github.com/arcanist123/abaplint/issues/486),
+  [#487](https://github.com/arcanist123/abaplint/issues/487), [#488](https://github.com/arcanist123/abaplint/issues/488),
+  [#497](https://github.com/arcanist123/abaplint/issues/497), [#498](https://github.com/arcanist123/abaplint/issues/498),
+  [#544](https://github.com/arcanist123/abaplint/issues/544). Open: [#471](https://github.com/arcanist123/abaplint/issues/471),
+  [#499](https://github.com/arcanist123/abaplint/issues/499), [#513](https://github.com/arcanist123/abaplint/issues/513),
+  [#630](https://github.com/arcanist123/abaplint/issues/630), [#631](https://github.com/arcanist123/abaplint/issues/631),
+  [#636](https://github.com/arcanist123/abaplint/issues/636), [#659](https://github.com/arcanist123/abaplint/issues/659),
+  [#667](https://github.com/arcanist123/abaplint/issues/667)
 - [ ] two valid forms of the lookup form of `CORRESPONDING` wait for abaplint
   ([arcanist123/abaplint#256](https://github.com/arcanist123/abaplint/issues/256),
   [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))

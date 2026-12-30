@@ -927,9 +927,9 @@ from the program.
      - An exception that leaves a class constructor ends the program: the keyword documentation allows none to be declared,
        as the user of a class does not know whether it is the first one. No `CATCH` around the use takes it.
      - The pointers are read once, at the start of the procedure: a pointer is not replaced while the session lives.
-     - The storage is provisional until the calls of milestone 3 are measured, with a structure of 500 fields too: only
-       speed and memory depend on it, never a result. Embedding small statics in the session struct, which saves the
-       check and one read of memory, is one alternative.
+     - The storage was provisional until the calls of milestone 3 were measured, and stays as it is (2026-12-30): embedding statics
+       in the session struct takes the same time, for an `i` and for a structure of 500 fields
+       ([calls.md](performance/calls.md)).
      - Not taken from gogen: its slots, looked up by number and cast from `any` at each use. They are for packages
        compiled separately; abap2go compiles the whole program at once and knows every class.
      - Sessions never share or reuse statics, not even to save the allocation for a stateless request.

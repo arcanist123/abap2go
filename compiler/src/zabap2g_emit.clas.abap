@@ -1249,6 +1249,13 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING op        TYPE string
       RETURNING VALUE(go) TYPE string.
 
+    "! Leaves out the initial value of a structure that the next statement overwrites as a whole: that of the
+    "! RETURNING parameter result, and in a declaration, which gets the value itself. Not where the value names the
+    "! variable or takes several lines. An exception in between leaves the block, where nobody sees the variable.
+    CLASS-METHODS drop_overwritten
+      IMPORTING result    TYPE string
+      CHANGING  lines     TYPE ty_strings.
+
     "! Appends the lines to lines, each after prefix.
     CLASS-METHODS add_lines
       IMPORTING more   TYPE ty_strings
@@ -12846,6 +12853,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA head TYPE string.
     DATA name TYPE string.
     DATA type_value TYPE string.
+    DATA result TYPE string.
     DATA line TYPE string.
 
     LOOP AT ir-methods INTO entry.
@@ -12859,6 +12867,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       CLEAR body.
       CLEAR inner.
       CLEAR end.
+      CLEAR result.
       IF entry-missing = `fail`.
         line = ``.
         APPEND line TO lines.
@@ -12873,11 +12882,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       counts_as( EXPORTING ir = ir entry = entry CHANGING lines = body ).
       IF entry-returning <> 0.
         READ TABLE ir-sources INTO returning INDEX entry-returning.
-        name = go_name( returning ).
-        type_value = go_initial( returning ).
-        " the RETURNING parameter starts with its initial value in every call
-        line = |{ name } = { type_value }|.
-        APPEND line TO body.
+        result = go_name( returning ).
       ENDIF.
       " what a procedure does behind its last statement, unless an exception leaves it: the values passed back, and
       " sy-subrc, which a method sets
@@ -12904,6 +12909,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       state-block_used = abap_false.
       state-group_targets = abap_false.
       class_pointers( EXPORTING ir = ir procedure = index CHANGING lines = body ).
+      IF entry-returning <> 0.
+        " the RETURNING parameter starts with its initial value in every call
+        type_value = go_initial( returning ).
+        line = |{ result } = { type_value }|.
+        APPEND line TO body.
+      ENDIF.
       declarations( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
       line_functions( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
       block( EXPORTING ir = ir list = entry-body CHANGING state = state lines = inner ).
@@ -12921,6 +12932,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         add_lines( EXPORTING more = inner prefix = `` CHANGING lines = body ).
       ENDIF.
       add_lines( EXPORTING more = end prefix = `` CHANGING lines = body ).
+      drop_overwritten( EXPORTING result = result CHANGING lines = body ).
       line = ``.
       APPEND line TO lines.
       line = |{ head } \{|.
@@ -12954,6 +12966,78 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = `}`.
       APPEND line TO lines.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD drop_overwritten.
+    DATA kept TYPE ty_strings.
+    DATA line TYPE string.
+    DATA follow TYPE string.
+    DATA name TYPE string.
+    DATA plain TYPE string.
+    DATA target TYPE string.
+    DATA value TYPE string.
+    DATA index TYPE i.
+    DATA next TYPE i.
+    DATA position TYPE i.
+    DATA declared TYPE abap_bool.
+    DATA started TYPE abap_bool.
+
+    WHILE index < lines( lines ).
+      index = index + 1.
+      READ TABLE lines INTO line INDEX index.
+      position = find( val = line sub = `= initS` ).
+      IF position <= 0.
+        APPEND line TO kept.
+        CONTINUE.
+      ENDIF.
+      declared = abap_false.
+      next = index + 1.
+      position = find( val = line sub = ` := initS` ).
+      IF position > 0.
+        " name := initS1(), then _ = name
+        declared = abap_true.
+        next = index + 2.
+      ELSE.
+        position = find( val = line sub = ` = initS` ).
+      ENDIF.
+      IF position <= 0.
+        APPEND line TO kept.
+        CONTINUE.
+      ENDIF.
+      name = line+0(position).
+      IF declared = abap_false.
+        " only the first value of the RETURNING parameter: a later one can be seen behind an exception
+        IF name <> result OR started = abap_true.
+          APPEND line TO kept.
+          CONTINUE.
+        ENDIF.
+        started = abap_true.
+      ENDIF.
+      CLEAR follow.
+      READ TABLE lines INTO follow INDEX next.
+      target = |{ name } = |.
+      IF find( val = follow sub = target ) <> 0.
+        APPEND line TO kept.
+        CONTINUE.
+      ENDIF.
+      value = substring_after( val = follow sub = target ).
+      plain = replace( val = name sub = |\t| with = `` occ = 0 ).
+      IF find( val = value sub = plain ) >= 0 OR find( val = value sub = |\n| ) >= 0
+          OR substring( val = value off = strlen( value ) - 1 ) = `{` OR substring( val = value off = strlen( value ) - 1 ) = `(`.
+        APPEND line TO kept.
+        CONTINUE.
+      ENDIF.
+      IF declared = abap_false.
+        CONTINUE.
+      ENDIF.
+      line = |{ name } := { value }|.
+      APPEND line TO kept.
+      index = index + 1.
+      READ TABLE lines INTO line INDEX index.
+      APPEND line TO kept.
+      index = index + 1.
+    ENDWHILE.
+    lines = kept.
   ENDMETHOD.
 
   METHOD checked_name.
@@ -15599,8 +15683,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `p` OR `decfloat16` OR `decfloat34`.
         type = go_type( source ).
         go = |{ type }\{\}|.
+      WHEN `c`.
+        go = |abap.Blanks({ source-length })|.
+      WHEN `n`.
+        go = |abap.Zeros({ source-length })|.
+      WHEN `d`.
+        go = `abap.Zeros(8)`.
+      WHEN `t`.
+        go = `abap.Zeros(6)`.
+      WHEN `x`.
+        go = |abap.NullBytes({ source-length })|.
       WHEN OTHERS.
-        " flat text and bytes, whose initial value is blanks or zeros, and enumerated types
+        " enumerated types
         type_value = go_type_value( source ).
         type = go_type( source ).
         go = |abap.Initial({ type_value }).({ type })|.

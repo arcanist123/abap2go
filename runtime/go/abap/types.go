@@ -130,13 +130,13 @@ func TypeP(length, decimals int) Type { return Type{Kind: KindP, Length: length,
 func Initial(t Type) any {
 	switch t.Kind {
 	case KindC:
-		return repeatText(' ', t.textLength())
+		return Blanks(t.textLength())
 	case KindN, KindD, KindT:
-		return repeatText('0', t.textLength())
+		return Zeros(t.textLength())
 	case KindString:
 		return ""
 	case KindX:
-		return string(make([]byte, t.Length))
+		return NullBytes(t.Length)
 	case KindXString:
 		return ""
 	case KindI:
