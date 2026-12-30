@@ -900,13 +900,14 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The lines that give the row at the position at of the table place, a Go expression, to the target of the loop or
     "! members statement: copied or converted into a work area, or a field symbol or reference that points at it. reload:
     "! those that copy it into a work area of the row type. lock: that
-    "! of the row, for the latter.
+    "! of the row, for the latter; owner: what row_owner gives, for the latter.
     CLASS-METHODS bind_row
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
                 place     TYPE string
                 at        TYPE string
                 lock      TYPE string
+                owner     TYPE string
       CHANGING  state     TYPE ty_state
                 reload    TYPE ty_strings
                 lines     TYPE ty_strings.
@@ -1483,12 +1484,19 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! value, the pointer to an actual parameter, with the row it lies in, for a parameter that keeps it.
+    "! The name of the Go parameter that a checked parameter, or a part of it, is held in.
+    CLASS-METHODS checked_name
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! value, the pointer to an actual parameter, with the row it lies in or the frame of the call it belongs to, for a
+    "! parameter that keeps it. supplied: the call gives it.
     CLASS-METHODS with_row
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 formal    TYPE zabap2g_ir=>ty_argument
                 id        TYPE i
                 value     TYPE string
+                supplied  TYPE abap_bool
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -1731,6 +1739,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source, place as a Go
     "! expression: fn (abap.RefRow or abap.RefFound) of it, at and the lock of the row, as the type of the field symbol.
+    "! owner: what row_owner gives for the table.
     CLASS-METHODS row_reference
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 table     TYPE i
@@ -1739,6 +1748,26 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 fn        TYPE string
                 at        TYPE string
                 lock      TYPE string
+                owner     TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! What ends the table source before a pointer at a row of it that may outlive the call (framed of ty_source): the frame of
+    "! the call, or the row that the pointer or the parameter that leads to the table holds; "" for nothing.
+    CLASS-METHODS row_owner
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! row_owner without the question whether a pointer may outlive the call.
+    CLASS-METHODS table_owner
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! row_owner for the table of the grouping number: as group_lock, a Go variable where a pointer leads to the table.
+    CLASS-METHODS group_owner
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                number    TYPE i
       RETURNING VALUE(go) TYPE string.
 
     "! The lock of a field symbol or a reference into a row of the table source: lock, that of its type, unless the table is
@@ -6248,6 +6277,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read_table.
+    DATA owner TYPE string.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
     DATA row_type TYPE zabap2g_ir=>ty_source.
@@ -6537,6 +6567,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         value = row_lock( ir = ir table = statement-variable lock = value ).
         line = |\treturn abap.RefFound({ go }, row, { value })|.
+        owner = row_owner( ir = ir table = statement-variable ).
+        IF owner IS NOT INITIAL.
+          line = |{ line }.Of({ owner })|.
+        ENDIF.
         APPEND line TO lines.
       ELSEIF find( val = statement-options sub = ` exists` ) >= 0.
         line = |\t_, rc, _ := { call }|.
@@ -6592,8 +6626,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       name = pointer_name( work ).
       value = lock_name( ir = ir table = table-table ).
       value = row_lock( ir = ir table = statement-variable lock = value ).
+      owner = row_owner( ir = ir table = statement-variable ).
       value = row_reference( ir = ir table = statement-variable place = go target = statement-target fn = `RefFound`
-                             at = `row` lock = value ).
+                             at = `row` lock = value owner = owner ).
       line = |\tif row != nil \{|.
       APPEND line TO lines.
       line = |\t\t{ name } = { value }|.
@@ -7621,6 +7656,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD loop_at.
+    DATA owner TYPE string.
     DATA lock TYPE string.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
@@ -7812,8 +7848,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO before.
         lock = |{ loop_name }Lock|.
       ENDIF.
+      owner = row_owner( ir = ir table = statement-variable ).
+      IF find( val = owner sub = `.Row` ) >= 0.
+        line = |{ loop_name }Owner := { owner }|.
+        APPEND line TO before.
+        owner = |{ loop_name }Owner|.
+      ENDIF.
     ENDIF.
-    bind_row( EXPORTING ir = ir statement = statement place = go at = at lock = lock
+    bind_row( EXPORTING ir = ir statement = statement place = go at = at lock = lock owner = owner
               CHANGING state = state reload = reload lines = start ).
     IF find( val = statement-options sub = ` assigning` ) >= 0.
       " the loop holds the row the field symbol or the reference points at
@@ -7905,7 +7947,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       READ TABLE ir-sources INTO target INDEX statement-target.
       pointer = pointer_name( target ).
       value = row_reference( ir = ir table = statement-variable place = place target = statement-target
-                             fn = `RefRow` at = at lock = lock ).
+                             fn = `RefRow` at = at lock = lock owner = owner ).
       line = |{ pointer } = { value }|.
       APPEND line TO lines.
     ELSEIF statement-target <> 0.
@@ -7923,6 +7965,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD group_loop.
     DATA lock TYPE string.
+    DATA owner TYPE string.
     DATA grouping TYPE zabap2g_ir=>ty_grouping.
     DATA rows TYPE zabap2g_ir=>ty_statement.
     DATA table TYPE zabap2g_ir=>ty_source.
@@ -7994,6 +8037,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         APPEND line TO before.
         line = |_ = { value }|.
+        APPEND line TO before.
+      ENDIF.
+      owner = row_owner( ir = ir table = grouping-table ).
+      IF find( val = owner sub = `.Row` ) >= 0.
+        line = |{ name }Owner := { owner }|.
+        IF grouping-shared = abap_true.
+          line = |{ name }Owner = { owner }|.
+        ENDIF.
+        APPEND line TO before.
+        line = |_ = { name }Owner|.
         APPEND line TO before.
       ENDIF.
     ENDIF.
@@ -8085,7 +8138,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       value = |{ name }.First()|.
       lock = group_lock( ir = ir number = statement-index ).
-      bind_row( EXPORTING ir = ir statement = rows place = place at = value lock = lock
+      owner = group_owner( ir = ir number = statement-index ).
+      bind_row( EXPORTING ir = ir statement = rows place = place at = value lock = lock owner = owner
                 CHANGING state = state reload = reload lines = start ).
     ELSE.
       line = |session.Sy.Tabix = { name }.Pass()|.
@@ -8177,6 +8231,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
       line = |_ = g{ number }Table|.
       APPEND line TO lines.
+      type = row_owner( ir = ir table = grouping-table ).
+      IF find( val = type sub = `.Row` ) >= 0.
+        line = |var g{ number }Owner interface\{ In() bool \}|.
+        APPEND line TO lines.
+        line = |_ = g{ number }Owner|.
+        APPEND line TO lines.
+      ENDIF.
       type = table_lock( ir = ir grouping = grouping ).
       IF find( val = type sub = `.RowLock(` ) >= 0.
         line = |var g{ number }Lock *abap.Lock|.
@@ -8256,6 +8317,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD members.
     DATA lock TYPE string.
+    DATA owner TYPE string.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
     DATA before TYPE ty_strings.
@@ -8330,7 +8392,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     line = |{ name }.Current|.
     lock = group_lock( ir = ir number = statement-index ).
-    bind_row( EXPORTING ir = ir statement = statement place = place at = line lock = lock
+    owner = group_owner( ir = ir number = statement-index ).
+    bind_row( EXPORTING ir = ir statement = statement place = place at = line lock = lock owner = owner
               CHANGING state = state reload = reload lines = start ).
     IF iteration = abap_false.
       " an exception that leaves the loop restores sy-tabix
@@ -11973,7 +12036,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         illegal = abap_true.
       ENDIF.
       IF formal-checked = abap_true.
-        value = with_row( EXPORTING ir = ir formal = formal id = argument-source value = value
+        value = with_row( EXPORTING ir = ir formal = formal id = argument-source value = value supplied = argument-supplied
                           CHANGING state = state ).
       ENDIF.
       go = |{ go }, { value }|.
@@ -12772,7 +12835,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD methods.
     DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA parameter TYPE zabap2g_ir=>ty_source.
     DATA index TYPE i.
+    DATA next TYPE i.
     DATA returning TYPE zabap2g_ir=>ty_source.
     DATA body TYPE ty_strings.
     DATA inner TYPE ty_strings.
@@ -12859,6 +12925,23 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
       line = |{ head } \{|.
       APPEND line TO lines.
+      IF entry-framed = abap_true.
+        line = |\tframe := new(abap.Frame)|.
+        APPEND line TO lines.
+        line = |\tdefer frame.End()|.
+        APPEND line TO lines.
+        next = entry-parameters.
+        WHILE next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          next = argument-next.
+          IF argument-framed = abap_true.
+            READ TABLE ir-sources INTO parameter INDEX argument-source.
+            name = checked_name( parameter ).
+            line = |\t{ name }.Owned(frame)|.
+            APPEND line TO lines.
+          ENDIF.
+        ENDWHILE.
+      ENDIF.
       IF state-group_targets = abap_true.
         line = |\tdefer session.LeaveLoops(session.Loops())|.
         APPEND line TO lines.
@@ -12873,17 +12956,38 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
+  METHOD checked_name.
+    DATA plain TYPE zabap2g_ir=>ty_source.
+    DATA length TYPE i.
+
+    plain-kind = `variable`.
+    plain-name = source-name.
+    length = find( val = plain-name sub = `-` ).
+    IF length > 0.
+      plain-name = plain-name+0(length).
+    ENDIF.
+    go = go_name( plain ).
+  ENDMETHOD.
+
   METHOD with_row.
+    DATA owner TYPE string.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA parameter TYPE zabap2g_ir=>ty_source.
     DATA type TYPE string.
     DATA name TYPE string.
     DATA place TYPE string.
-    DATA length TYPE i.
 
     READ TABLE ir-sources INTO source INDEX id.
     READ TABLE ir-sources INTO parameter INDEX formal-source.
     type = go_type( parameter ).
+    IF formal-framed = abap_true AND supplied = abap_false.
+      go = |abap.RefOf[{ type }]\{P: { value }, Row: abap.Omitted\}|.
+      RETURN.
+    ENDIF.
+    IF source-framed = abap_true.
+      go = |abap.RefOf[{ type }]\{P: { value }, Row: frame\}|.
+      RETURN.
+    ENDIF.
     go = |abap.RefOf[{ type }]\{P: { value }\}|.
     IF source-kind <> `variable` AND source-kind <> `component`.
       RETURN.
@@ -12901,19 +13005,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDWHILE.
       place = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
       go = replace( val = value sub = name with = `row` ).
-      go = |func() abap.RefOf[{ type }] \{ row := { name }; return abap.RefOf[{ type }]\{P: { go }, |
-        && |Row: abap.RefFound({ place }, row, nil).Row\} \}()|.
+      name = |row := { name }; |.
+      place = |abap.RefFound({ place }, row, nil)|.
+      owner = row_owner( ir = ir table = source-base ).
+      IF owner IS NOT INITIAL.
+        place = |{ place }.Of({ owner })|.
+      ENDIF.
+      go = |func() abap.RefOf[{ type }] \{ { name }return abap.RefOf[{ type }]\{P: { go }, Row: { place }.Row\} \}()|.
       RETURN.
     ELSEIF source-checked = abap_true.
       " a parameter of the caller handed on
-      source-kind = `variable`.
-      source-reference = abap_false.
-      source-checked = abap_false.
-      length = find( val = source-name sub = `-` ).
-      IF length > 0.
-        source-name = source-name+0(length).
-      ENDIF.
-      name = go_name( source ).
+      name = checked_name( source ).
     ELSE.
       RETURN.
     ENDIF.
@@ -13685,6 +13787,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD target_line.
+    DATA owner TYPE string.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA written TYPE zabap2g_ir=>ty_source.
     DATA symbol TYPE zabap2g_ir=>ty_source.
@@ -13754,6 +13857,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     IF known = abap_false.
       line = |{ name } := abap.RefFound({ place }, { go }, { lock })|.
+      owner = row_owner( ir = ir table = row-base ).
+      IF owner IS NOT INITIAL.
+        line = |{ line }.Of({ owner })|.
+      ENDIF.
       APPEND line TO lines.
     ENDIF.
     IF unchecked = abap_true.
@@ -13774,6 +13881,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD result_lines.
+    DATA owner TYPE string.
     DATA work TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA name TYPE string.
@@ -13786,7 +13894,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-sources INTO table INDEX statement-variable.
     " the statement has written the table, so only the lock of its type is left
     value = lock_name( ir = ir table = table-table ).
-    value = row_reference( ir = ir table = statement-variable place = go target = pointer fn = fn at = at lock = value ).
+    owner = row_owner( ir = ir table = statement-variable ).
+    value = row_reference( ir = ir table = statement-variable place = go target = pointer fn = fn at = at lock = value
+                           owner = owner ).
     IF done IS INITIAL.
       line = |{ name } = { value }|.
       APPEND line TO lines.
@@ -13819,6 +13929,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-tables INTO table_type INDEX table_source-table.
     READ TABLE ir-sources INTO symbol INDEX target.
     go = |abap.{ fn }({ place }, { at }, { lock })|.
+    IF owner IS NOT INITIAL.
+      go = |{ go }.Of({ owner })|.
+    ENDIF.
     row_type-type = table_type-row_type.
     row_type-length = table_type-row_length.
     row_type-decimals = table_type-row_decimals.
@@ -13830,6 +13943,59 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " a structure of another type declared the same way
     IF type <> symbol_type.
       go = |abap.Retype[{ symbol_type }]({ go })|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD row_owner.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    go = ``.
+    READ TABLE ir-sources INTO source INDEX table.
+    IF source-framed = abap_true.
+      go = table_owner( ir = ir table = table ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD table_owner.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    go = ``.
+    READ TABLE ir-sources INTO source INDEX table.
+    " in a row that a table expression reads: that of its table
+    IF find( val = source-name sub = `%line` ) = 0 OR find( val = source-name sub = `%hit` ) = 0.
+      WHILE source-base <> 0 AND ( find( val = source-name sub = `-` ) >= 0 OR find( val = source-name sub = `%hit` ) = 0 ).
+        READ TABLE ir-sources INTO source INDEX source-base.
+      ENDWHILE.
+      IF source-base <> 0.
+        go = table_owner( ir = ir table = source-base ).
+      ENDIF.
+      RETURN.
+    ENDIF.
+    IF in_object( ir = ir source = source ) = abap_true OR find( val = source-name sub = `->*=` ) >= 0.
+      RETURN.
+    ENDIF.
+    IF last_dereference( source-name ) > 0 OR find( val = source-name sub = `<` ) = 0.
+      go = |{ symbol_name( source ) }.Row|.
+    ELSEIF source-checked = abap_true.
+      go = |{ checked_name( source ) }.Row|.
+    ELSEIF source-constant = abap_false AND find( val = source-name sub = `.` ) < 0.
+      go = `frame`.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD group_owner.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA index TYPE i.
+
+    index = number.
+    READ TABLE ir-groupings INTO grouping INDEX index.
+    WHILE grouping-outer <> 0.
+      index = grouping-outer.
+      READ TABLE ir-groupings INTO grouping INDEX index.
+    ENDWHILE.
+    go = row_owner( ir = ir table = grouping-table ).
+    IF find( val = go sub = `.Row` ) >= 0.
+      go = |g{ index }Owner|.
     ENDIF.
   ENDMETHOD.
 
@@ -14115,6 +14281,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       place = |&{ place }|.
     ENDIF.
     position = last_dereference( source-name ).
+    IF source-framed = abap_true.
+      place = |{ place }, Row: frame|.
+    ELSEIF source-checked = abap_true AND position < 0.
+      " a parameter: in the row, or of the call, that the actual parameter is of
+      from = checked_name( source ).
+      place = |{ place }, Row: { from }.Row|.
+    ENDIF.
     IF source-locked = abap_true.
       go = |abap.RefOf[{ type }]\{P: { place }, Lock: abap.Constant\}|.
       RETURN.

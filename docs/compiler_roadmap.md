@@ -187,9 +187,11 @@ Steps, each with the runtime before the compiler:
       ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapmethods_parameters.htm)), a variable
       of `FINAL`, a structured constant and a constant table, with their components and rows. `IMPORTING REFERENCE( )` compiles too,
       and so does an elementary constant named behind an object reference in `ASSIGN` and `REF`
-    - [ ] a data reference to local data of a procedure that has ended (found 2026-12-30) stays bound and gives the old value. Per the
+    - [x] a data reference to local data of a procedure that has ended is not bound any more (2026-12-30). Per the
       [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenheap_stack_reference.htm) it is no
-      longer valid, so `IS BOUND` is expected to be false and a use to end the program
+      longer valid, so `IS BOUND` is expected to be false and a use to end the program. A procedure that such a
+      reference can leave has a frame for each call ("References to local data" in
+      [aot_for_abap.md](aot_for_abap.md)); this covers variables, parameters and rows of tables
 
 Reached when:
 - [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one

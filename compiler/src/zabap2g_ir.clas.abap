@@ -120,7 +120,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! whose list finds an object, and whose value is an attribute of it that is read where the operand is, behind the
     "! calls that follow it. requested: the result of a call of a method is used, as an operand or by RECEIVING.
     "! locked: the data object is read only (an IMPORTING parameter passed by reference, a variable of FINAL, a constant)
-    "! or part of one: what points at it, or at a row of it, must not write.
+    "! or part of one: what points at it, or at a row of it, must not write. framed: a pointer at this data object of the
+    "! procedure may outlive the call (framed of ty_method); of a table, a pointer at a row of it may. constant: declared with CONSTANTS, which no call ends.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -151,6 +152,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES handled TYPE i.
       TYPES requested TYPE abap_bool.
       TYPES locked TYPE abap_bool.
+      TYPES framed TYPE abap_bool.
+      TYPES constant TYPE abap_bool.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -463,7 +466,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! is only passed in; optional; default_node, the node of its DEFAULT in the dump, 0 for none; written, the procedure may
     "! write the actual parameter; asked, IS SUPPLIED asks for it, so that the call tells it.
     "! checked, a call passes a row of a table, or a part of one, and the procedure can remove rows: the parameter is a field
-    "! symbol in the Go source, so that every access to a deleted row ends the program.
+    "! symbol in the Go source, so that every access to a deleted row ends the program. The same where a pointer at the parameter
+    "! may outlive the call: it holds the frame of the call that owns the data object (abap.Frame). framed: that call is the one
+    "! of the procedure itself where the parameter is not supplied, and a call says so.
     "! default_class: the class or interface in which the DEFAULT is evaluated, where it is not that of the method.
     "! Of an actual parameter: supplied, whether the call gives it. given: the parameter of the event, a row of the arguments, that
     "! is passed on to a handler: the RAISE EVENT then tells whether it is supplied.
@@ -478,6 +483,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES written TYPE abap_bool.
       TYPES asked TYPE abap_bool.
       TYPES checked TYPE abap_bool.
+      TYPES framed TYPE abap_bool.
       TYPES supplied TYPE abap_bool.
       TYPES default_class TYPE string.
       TYPES given TYPE i.
@@ -749,7 +755,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! parameters of the event, and calls its handlers; its name is RAISE and that of the event. raiser: of a static event the row
     "! of the object_classes whose methods raise it, for each such class there is a method. handlers: the number of rows of the
     "! handlers that its body knows already. asked: IS SUPPLIED asks for the RETURNING parameter, so that a call tells whether
-    "! its result is requested.
+    "! its result is requested. framed: each call has a frame (abap.Frame), which ends what still points at its data objects.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
@@ -772,6 +778,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES raiser TYPE i.
       TYPES handlers TYPE i.
       TYPES asked TYPE abap_bool.
+      TYPES framed TYPE abap_bool.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 
