@@ -2006,7 +2006,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING name      TYPE string
       RETURNING VALUE(go) TYPE string.
 
-    "! The initial value of the operand's type, a new one for a structure or a table.
+    "! The initial value of the operand's type, a new one for a structure or a table, and a Go constant where it is the
+    "! zero value of the Go type: Go inlines a small method only without a call of the runtime for it.
     CLASS-METHODS go_initial
       IMPORTING source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
@@ -15288,7 +15289,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |newT{ source-table }()|.
       WHEN `dref`.
         go = |r{ source-table }\{\}|.
+      WHEN `string` OR `xstring`.
+        go = `""`.
+      WHEN `i` OR `int8` OR `b` OR `s` OR `f` OR `utclong`.
+        type = go_type( source ).
+        go = |{ type }(0)|.
+      WHEN `p` OR `decfloat16` OR `decfloat34`.
+        type = go_type( source ).
+        go = |{ type }\{\}|.
       WHEN OTHERS.
+        " flat text and bytes, whose initial value is blanks or zeros, and enumerated types
         type_value = go_type_value( source ).
         type = go_type( source ).
         go = |abap.Initial({ type_value }).({ type })|.
