@@ -11,6 +11,7 @@ purpose:
 - errors are values, not exceptions ([Errors](#errors))
 - there is no inheritance ([Classes](#classes))
 - conversions are written ([Language](#language))
+- calls are indented in blocks, not behind their parenthesis ([Layout](#layout))
 
 In the examples, `zshop_` stands for the prefix of the project.
 
@@ -83,6 +84,34 @@ In the examples, `zshop_` stands for the prefix of the project.
   an interface has the general name (`zshop_payment`) and its classes the specific ones (`zshop_card_payment`).
 - A class is a noun, an interface what its classes have in common.
 
+## Layout
+
+The source is read from top to bottom, not from left to right. As `rustfmt` does it: what fits is on one line, and what does not is a block.
+
+```abap
+DATA(l_discount) = me->discount(
+  i_customer = l_customer
+  i_date = l_date
+).
+me->calculator->total(
+  EXPORTING
+    i_order = l_order
+    i_discount = l_discount
+  IMPORTING
+    e_total = DATA(l_total)
+    e_error = DATA(l_error)
+).
+```
+
+- **A call is on one line, or each argument has a line of its own.** There is nothing in between. This holds for `VALUE`, `NEW` and the definition of a
+  method, too.
+- **A block is indented by one step of two blanks**, never by the position of a parenthesis or a word. A longer name then moves no other line.
+- The closing `).` has a line of its own, at the start of the statement.
+- `=` and `TYPE` are not aligned with those of other lines.
+- A line has at most 100 characters.
+- **A call inside a call is on one line.** If it does not fit, its result gets a name first. So does the first part of a long chain of calls, as there
+  can be no line break in front of `->`.
+
 ## Errors
 
 As in Go: **an error that can be expected is a value, and a bug ends the program.** We raise no exceptions.
@@ -91,9 +120,13 @@ As in Go: **an error that can be expected is a value, and a bug ends the program
 caller takes it and tests it in the next statement. A method that cannot fail has `RETURNING` instead, so the signature tells the two apart.
 
 ```abap
-me->read( EXPORTING i_name  = l_name
-          IMPORTING e_text  = DATA(l_text)
-                    e_error = DATA(l_error) ).
+me->read(
+  EXPORTING
+    i_name = l_name
+  IMPORTING
+    e_text = DATA(l_text)
+    e_error = DATA(l_error)
+).
 IF l_error IS BOUND.
   e_error = l_error->wrap( |reading { l_name }| ).
   RETURN.
@@ -124,12 +157,12 @@ ENDTRY.
 ```abap
 CALL FUNCTION 'Z_SHOP_READ_PRICE'
   EXPORTING
-    i_item    = i_item
+    i_item = i_item
   IMPORTING
-    e_price   = e_price
+    e_price = e_price
   EXCEPTIONS
     not_found = 1
-    OTHERS    = 2.
+    OTHERS = 2.
 IF sy-subrc <> 0.
   e_error = zshop_error=>with_text( |no price for { i_item }: { sy-subrc }| ).
   RETURN.
