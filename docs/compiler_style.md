@@ -14,9 +14,9 @@ The code from before does not follow the guide yet. New code does, and old code 
 - **Modern ABAP, as far as the seed compiles it**: inline declarations, constructor expressions, table expressions, `xsdbool`, method
   calls as conditions, enumerated types, objects, interfaces and exceptions.
 - A feature the seed refuses goes into the compiler first, with a new seed, and into its source afterwards.
-- A variable is declared where it gets its value, with `DATA(x)` or `FINAL(x)`. There is no block of `DATA` at the top of a method.
+- A variable is declared where it gets its value, with `DATA(l_row)` or `FINAL(l_row)`. There is no block of `DATA` at the top of a method.
 - `abap_bool`, `abap_true` and `abap_false` are the built-in ones. A class does not declare its own.
-- A flag is tested by itself where it can be: `IF tree->has_child( … ).`, not `= abap_true`.
+- A flag is tested by itself where it can be: `IF me->tree->has_child( … ).`, not `= abap_true`.
 - `nodes[ id ]` for a row that must exist. `VALUE #( nodes[ … ] OPTIONAL )` or `READ TABLE` with `sy-subrc` for one that may be missing.
 
 ## Classes
@@ -54,7 +54,19 @@ The code from before does not follow the guide yet. New code does, and old code 
 - Whole words in the language of the reader: ABAP's for what is read, Go's for what is written.
 - A method is a verb with its object (`lower_key`), or a question if it returns a flag (`is_sorted`, `has_child`). A method that only
   returns something has the name of what it returns (`row_type`).
-- No prefixes for the kind of a variable or a parameter. Types have `ty_`, as a type and an attribute of a class share their names.
+- **Nothing hides anything else**: every name says where it comes from.
+
+| Name | Written |
+|---|---|
+| local variable, reference or constant | `l_row` |
+| field symbol | `<l_row>` |
+| parameter: `IMPORTING`, `EXPORTING`, `CHANGING`, `RETURNING` | `i_node`, `e_text`, `c_lines`, `r_result` |
+| type | `t_node` |
+| attribute of an object | `me->nodes`, always with `me->`, no prefix |
+| static attribute, constant or enumerated constant of a class | `zabap2g_tree=>root`, always with the class, also inside it |
+| method of the same object | `me->child( … )` |
+
+- A parameter is named like the attribute it fills, with its prefix: `me->tree = i_tree`.
 - Global classes begin with `zabap2g_`, exceptions with `zabap2g_cx_`.
 
 ## Writing Go
@@ -63,9 +75,9 @@ The code from before does not follow the guide yet. New code does, and old code 
 - **The Go can be recognized in the ABAP**: whole lines in string templates, in the order of the result.
 
 ```abap
-code->open( |if { table }.Lines() > 0| ).
-code->add( |{ row } = *{ found }| ).
-code->close( ).
+me->code->open( |if { l_table }.Lines() > 0| ).
+me->code->add( |{ l_row } = *{ l_found }| ).
+me->code->close( ).
 ```
 
 ## What is not compiled
