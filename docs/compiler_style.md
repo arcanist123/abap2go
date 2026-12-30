@@ -1,91 +1,23 @@
 # How the compiler's source is written
 
-**Set 2026-12-30.** This holds for the ABAP in `compiler/src`. It replaces the language rules of the bootstrap subset
-([bootstrap_subset.md](bootstrap_subset.md)), which kept the source small enough to compile itself for the first time. That is done, and
-the source is now written for its readers.
-
-The test of every rule is the same: **someone who knows ABAP, but not this compiler, understands a method on first reading.**
-
-What is not said here is as in [Clean ABAP](https://github.com/SAP/styleguides/blob/main/clean-abap/CleanABAP.md). The guide differs from it on
-purpose in three points: variables, parameters and types have a prefix, attributes and methods of the same object are written with `me->`, and
-static components and types of the same class with the name of the class, so that no name hides another ([Names](#names)).
+**Set 2026-12-30.** The ABAP in `compiler/src` is written as [abap_style.md](abap_style.md) says. This document has what holds for the compiler
+in addition. Together they replace the language rules of the bootstrap subset ([bootstrap_subset.md](bootstrap_subset.md)), which kept the source
+small enough to compile itself for the first time. That is done, and the source is now written for its readers.
 
 The code from before does not follow the guide yet. New code does, and old code is moved one statement of ABAP at a time (see
 [Moving the old code](#moving-the-old-code)).
 
-## Language
+## Language and classes
 
-- **Modern ABAP, as far as the seed compiles it**: inline declarations, constructor expressions, table expressions, `xsdbool`, method
-  calls as conditions, enumerated types, objects and interfaces.
-- A feature the seed refuses goes into the compiler first, with a new seed, and into its source afterwards.
-- A variable is declared where it gets its value, with `DATA(l_row)` or `FINAL(l_row)`. There is no block of `DATA` at the top of a method.
-- **No implicit conversions.** Where the types of source and target differ, the conversion is written: `EXACT` where a value could be lost,
-  `CONV` where that is impossible or intended. This holds for assignments, components in `VALUE`, parameters, comparisons and calculations.
-  Not written are a literal that fits its target, a value in a string template, and `abap_true` and `abap_false`.
-- **No chained statements**: no colon, one statement for each declaration (`TYPES BEGIN OF t_node.`, `TYPES kind TYPE string.`).
-- `abap_bool`, `abap_true` and `abap_false` are the built-in ones. A class does not declare its own.
-- A flag is tested by itself where it can be: `IF me->tree->has_child( … ).`, not `= abap_true`.
-- `nodes[ id ]` for a row that must exist. `READ TABLE` with `sy-subrc` for one that may be missing ([Errors](#errors)).
-
-## Classes
-
-- **A class has one subject**, which its name says: the tree of the dump, the Go being written, `READ TABLE`. A class of more than about
-  1,000 lines has more than one.
-- **What belongs together is an object, not a list of parameters.** The tree, the intermediate representation and the Go being written are
-  objects that a class gets once, in its constructor. A method takes only what is special to the call.
-- **One class for each family of statements.** A new statement is a new class and one line where statements are told apart, not a branch in a
-  method that knows all of them.
-- **No inheritance.** Every class is `FINAL` and has no superclass. Where callers treat several classes alike, these implement an interface, and what
-  they share is an object they hold.
-- **Static attributes are always written with their class**, also inside it: `zabap2g_tree=>count`, never `count` or `me->count`. What one
-  compilation knows is in objects made for it. No `STATICS`.
-- A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object, but
-  for a method `create` of a class whose objects cannot always be created ([Errors](#errors)).
-- Attributes are private, or `READ-ONLY` where others read them.
-
-## Methods
-
-- **A method does one thing at one level.** A method that lowers a statement reads its parts, checks them and builds the result by
-  calling three others.
-- It fits on a screen: about 30 lines, and 60 only for a plain `CASE` over kinds. A comment that heads a part of a method is usually the name
-  of a method still to be written.
-- At most three levels of nesting. Leave early with `RETURN` or `CONTINUE` rather than nest.
-- At most four parameters. More are a structure, or an object that is missing.
-- `RETURNING` for the result of a method that cannot fail, `EXPORTING` for one that can ([Errors](#errors)). `CHANGING` is rare.
-
-## Data
-
-- **A field means one thing.** Where the meaning of a component depends on a kind, each kind has a type of its own.
-- **A closed set of values is an enumerated type**, not a string: a misspelt name is then a syntax error. Strings stay where the dump
-  has them, for the kinds of its nodes and types.
-- **A property is a component**, not a word looked for in a string of options.
-- No setting that changes how a later call works. It is a parameter of that call, or a method with a name of its own.
-
-## Names
-
-- Whole words in the language of the reader: ABAP's for what is read, Go's for what is written.
-- A method is a verb with its object (`lower_key`), or a question if it returns a flag (`is_sorted`, `has_child`). A method that only
-  returns something has the name of what it returns (`row_type`).
-- **Nothing hides anything else**: every name says where it comes from.
-
-| Name | Written |
-|---|---|
-| local variable, reference or constant | `l_row` |
-| field symbol | `<l_row>` |
-| parameter: `IMPORTING`, `EXPORTING`, `CHANGING`, `RETURNING` | `i_node`, `e_text`, `c_lines`, `r_result` |
-| type of a class | `zabap2g_tree=>t_node`, always with the class, also inside it and in its definition. Only its own `TYPES` statement has `t_node` alone |
-| type declared in a method | `t_node` |
-| attribute of an object | `me->nodes`, always with `me->`, no prefix |
-| static attribute, constant or enumerated constant of a class | `zabap2g_tree=>root`, always with the class, also inside it |
-| method of the same object | `me->child( … )` |
-| static method | `zabap2g_text=>quoted( … )`, always with the class, also inside it |
-
-- **No attribute or constant of a class starts with one of these prefixes**, so that nothing local can hide it.
-- A parameter is named like the attribute it fills, with its prefix: `me->tree = i_tree`.
-- ABAP ignores case, so case carries no meaning: words are separated by underscores, and the source is in lower case except for keywords.
-- **The namespace first, then what it is**: `zabap2g_tree`. Nothing says that a class is a class. Interfaces and classes share their names, so
-  an interface has the general name (`zabap2g_statement`) and its classes the specific ones (`zabap2g_read_table`).
-- A class is a noun, an interface what its classes have in common.
+- The source uses **what the seed compiles**. A feature the seed refuses goes into the compiler first, with a new seed, and into its source afterwards.
+- The prefix is `zabap2g_`, and the error class `zabap2g_error`.
+- The subjects of the classes are things like the tree of the dump, the Go being written, or `READ TABLE`. The tree, the intermediate
+  representation and the Go being written are objects that a class gets in its constructor.
+- **One class for each family of statements.** A new statement is a new class and one line where statements are told apart.
+- A method that lowers a statement reads its parts, checks them and builds the result by calling three others.
+- What one compilation knows is in objects made for it, not in static attributes.
+- Names are ABAP's for what is read, and Go's for what is written.
+- Strings stay where the dump has them, for the kinds of its nodes and types. Other closed sets are enumerated types.
 
 ## Writing Go
 
@@ -98,45 +30,6 @@ me->code->add( |{ l_row } = *{ l_found }| ).
 me->code->close( ).
 ```
 
-## Errors
-
-As in Go: **an error that can be expected is a value, and a bug ends the program.** We raise no exceptions.
-
-**An error that can be expected** is returned in `e_error`, the last `EXPORTING` parameter, a reference to `zabap2g_error`. The caller takes it and
-tests it in the next statement. A method that cannot fail has `RETURNING` instead, so the signature tells the two apart.
-
-```abap
-me->read( EXPORTING i_name  = l_name
-          IMPORTING e_text  = DATA(l_text)
-                    e_error = DATA(l_error) ).
-IF l_error IS BOUND.
-  e_error = l_error->wrap( |reading { l_name }| ).
-  RETURN.
-ENDIF.
-```
-
-**A bug** ends the program with `ASSERT`: with the condition that must hold, or with a message where no branch should lead, as a message is never
-equal to the empty text.
-
-```abap
-ASSERT l_count = 1.
-ASSERT |unknown kind { l_kind }| = ||.
-```
-
-**An exception of a library** is caught where the library is called, and returned as `e_error`.
-
-```abap
-TRY.
-    e_bytes = cl_abap_conv_codepage=>create_out( )->convert( i_text ).
-  CATCH cx_sy_conversion_codepage INTO DATA(l_exception).
-    e_error = zabap2g_error=>from( l_exception ).
-ENDTRY.
-```
-
-- `EXPORTING` parameters are cleared first, as they may still hold what the caller had in them.
-- A constructor cannot return an error. A class whose objects cannot always be created has a static method `create` with `e_error`.
-- A row that may be missing is read with `READ TABLE` and `sy-subrc`. `OPTIONAL` is only for a row whose initial value is the wanted default.
-
 ## What is not compiled
 
 - **A form the compiler does not compile is a result, not an exception.** Whoever notices it adds a finding with the reason to the context
@@ -145,19 +38,13 @@ ENDTRY.
   that one form gives one finding, and a statement with two such forms gives both.
 - After the lowering, the findings decide: if there are any, they are the result, and no Go is written. The code that writes Go
   never sees an invalid operand.
-- What the compiler does not expect, such as a broken dump or a kind no branch knows, is an error of the compiler itself ([Errors](#errors)).
-
-## Comments
-
-- A comment says **why**: a rule of ABAP that surprises, a decision, a measurement. What the code does is said by its names.
-- ABAP Doc for a class and its public methods: one or two sentences. A comment that has to explain a component for each kind shows
-  that a type is missing.
-- A comment names nothing that no longer exists, and has no history. That is what git is for.
+- What the compiler does not expect, such as a broken dump or a kind no branch knows, is an error of the compiler itself and ends it
+  with `ASSERT` ([abap_style.md](abap_style.md), "Errors").
 
 ## Speed
 
 Readable code comes first, and abap2go has to make it fast: **what is slow in this source is slow in every program we compile.** If a rule of
-this guide costs time, the reason is found before the code is changed. If the reason is the compiler or the runtime, it is improved there. The
+the guide costs time, the reason is found before the code is changed. If the reason is the compiler or the runtime, it is improved there. The
 source is made less readable only if that is impossible and the time shows in a whole compilation.
 
 What objects cost was measured before the guide was set (2026-12-30, AMD Ryzen 7 7735HS, Go 1.27.2, medians). The first table finds the third

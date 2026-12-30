@@ -1,6 +1,6 @@
 # The bootstrap subset
 
-**Replaced as a rule for the source on 2026-12-30** by [compiler_style.md](compiler_style.md): the compiler's source may use everything
+**Replaced as a rule for the source on 2026-12-30** by [abap_style.md](abap_style.md) and [compiler_style.md](compiler_style.md): the compiler's source may use everything
 the seed compiles. What still holds here is how the compiler is built and run: "A function of the dump", "The entry point", "The seed", "Text
 literals in the Go source" and "The dump". The rest describes the ABAP the older parts of the source are written in.
 
