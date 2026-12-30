@@ -182,11 +182,14 @@ Steps, each with the runtime before the compiler:
       ([arcanist123/abaplint#659](https://github.com/arcanist123/abaplint/issues/659)). Behind `TRANSPORTING` and `SORTED BY`
       the keyword documentation allows no attribute
   - [ ] c. every criterion below checked
-    - [ ] a write to an `IMPORTING` parameter passed by reference, through a field symbol or a data reference (found 2026-12-30):
-      the program goes on and changes the actual parameter. Per the
-      [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapmethods_parameters.htm) such a
-      parameter cannot be changed in the method, so the write is expected to end the program, as one into a constant does.
-      The same holds for its components and rows. A direct write is refused already, and one passed by value can be changed
+    - [x] a write to a read-only data object through a field symbol or a data reference ends the program (2026-12-30): of an
+      `IMPORTING` parameter passed by reference
+      ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapmethods_parameters.htm)), a variable
+      of `FINAL`, a structured constant and a constant table, with their components and rows. `IMPORTING REFERENCE( )` compiles too,
+      and so does an elementary constant named behind an object reference in `ASSIGN` and `REF`
+    - [ ] a data reference to local data of a procedure that has ended (found 2026-12-30) stays bound and gives the old value. Per the
+      [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenheap_stack_reference.htm) it is no
+      longer valid, so `IS BOUND` is expected to be false and a use to end the program
 
 Reached when:
 - [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one

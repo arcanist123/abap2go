@@ -641,6 +641,22 @@ func RefFound[R any](t Tab[R], row *R, lock *Lock) RefOf[R] {
 	return r
 }
 
+// RowLock is the lock of the rows of the table at path of what r points at: lock, that of the type of the table, or that of
+// a constant where a write must not change the table. r may point at nothing, which its use as the table tells.
+func (r RefOf[T]) RowLock(path string, lock *Lock) *Lock {
+	if r.Lock == nil {
+		return lock
+	}
+	return r.Lock.rows(path, lock)
+}
+
+func (l *Lock) rows(path string, lock *Lock) *Lock {
+	if in := l.sub(path); in != nil && in.All {
+		return Constant
+	}
+	return lock
+}
+
 // Retype is r as a field symbol of the compatible structured type U, which has the same Go fields in the same order.
 func Retype[U, T any](r RefOf[T]) RefOf[U] {
 	return RefOf[U]{P: (*U)(unsafe.Pointer(r.P)), Row: r.Row, Lock: r.Lock}

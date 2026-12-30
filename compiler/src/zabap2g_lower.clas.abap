@@ -21869,6 +21869,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     source-base = real_base.
     source-component = real_position.
     source-reference = base_source-reference.
+    source-locked = base_source-locked.
     id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -21896,6 +21897,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     source-structure = group-nested.
     source-name = written.
     source-reference = base_source-reference.
+    source-locked = base_source-locked.
     source-value = base_source-name.
     LOOP AT ir-components INTO row.
       IF row-structure = group-nested.
@@ -23477,6 +23479,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA metas TYPE ty_strings.
     DATA meta TYPE string.
     DATA read_only TYPE abap_bool.
+    DATA locked TYPE abap_bool.
     DATA reference TYPE abap_bool.
     DATA by_value TYPE abap_bool.
     DATA message TYPE string.
@@ -23572,6 +23575,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF sy-subrc = 0.
       by_value = abap_true.
     ENDIF.
+    locked = read_only.
     CLEAR declared.
     IF definition-token <> 0.
       READ TABLE dump-tokens INTO declared INDEX definition-token.
@@ -23718,6 +23722,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     source-kind = `variable`.
+    source-locked = locked.
     IF part IS INITIAL.
       part = session_part( definition = row-definition context = context ).
     ENDIF.
@@ -30671,6 +30676,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA name_node TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA name_row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
     DATA text TYPE string.
     DATA source TYPE i.
     DATA parameter TYPE zabap2g_ir=>ty_argument.
@@ -30714,13 +30720,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF parameter-default_node <> 0.
         parameter-optional = abap_true.
       ENDIF.
-      " by reference: the name first; VALUE( name ) passes by value
+      " by reference: the name first, or REFERENCE( name ); VALUE( name ) passes by value
       name_node = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `MethodParamName` ).
       READ TABLE dump-nodes INTO row INDEX param.
       READ TABLE dump-nodes INTO name_row INDEX name_node.
       " those of an event are copied by each handler
       IF row-first <> name_row-first AND method-event = 0.
-        parameter-by_value = abap_true.
+        READ TABLE dump-tokens INTO token INDEX row-first.
+        IF to_upper( token-text ) <> `REFERENCE`.
+          parameter-by_value = abap_true.
+        ENDIF.
       ENDIF.
       source = variable_of( EXPORTING dump = dump statement = definition token = name_row-first whole = abap_true
                             CHANGING ir = ir context = context ).
