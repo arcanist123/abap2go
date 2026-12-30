@@ -55,8 +55,9 @@ In the examples, `zshop_` stands for the prefix of the project.
 
 - **A field means one thing.** Where the meaning of a component depends on a kind, each kind has a type of its own.
 - **A closed set of values is an enumerated type**, not a string: a misspelt name is then a syntax error.
-- **Structures of different types are never assigned to or compared with each other.** ABAP does both by position, not by name, and may cut off or
-  move values without a word. The conversion names every component, with `VALUE`, and is in one place:
+- **Two structures are the same if they are defined the same way**: the same names and types in the same order. The name of the type does not matter.
+- **Structures that are not the same are never assigned to or compared with each other.** ABAP does both by position, not by name, and may cut off
+  or move values without a word. The conversion names every component, with `VALUE`, and is in one place:
 
 ```abap
 l_range = VALUE zshop_range=>t_range(
