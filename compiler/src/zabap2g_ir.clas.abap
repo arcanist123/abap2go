@@ -119,6 +119,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! raises CX_SY_MOVE_CAST_ERROR where base points at an object of another class. late: a call without a method
     "! whose list finds an object, and whose value is an attribute of it that is read where the operand is, behind the
     "! calls that follow it. requested: the result of a call of a method is used, as an operand or by RECEIVING.
+    "! locked: the data object is read only (an IMPORTING parameter passed by reference, a variable of FINAL, a constant)
+    "! or part of one: what points at it, or at a row of it, must not write.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -148,6 +150,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES late TYPE abap_bool.
       TYPES handled TYPE i.
       TYPES requested TYPE abap_bool.
+      TYPES locked TYPE abap_bool.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 

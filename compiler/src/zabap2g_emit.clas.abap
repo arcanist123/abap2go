@@ -899,13 +899,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The lines that give the row at the position at of the table place, a Go expression, to the target of the loop or
     "! members statement: copied or converted into a work area, or a field symbol or reference that points at it. reload:
-    "! those that copy it into a work area of the row type.
+    "! those that copy it into a work area of the row type. before: the lines in front of the loop name.
     CLASS-METHODS bind_row
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
                 place     TYPE string
                 at        TYPE string
+                name      TYPE string
       CHANGING  state     TYPE ty_state
+                before    TYPE ty_strings
                 reload    TYPE ty_strings
                 lines     TYPE ty_strings.
 
@@ -1715,7 +1717,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(lines) TYPE ty_strings.
 
     "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source, place as a Go
-    "! expression: fn (abap.RefRow or abap.RefFound) of it, at and the lock of its key, as the type of the field symbol.
+    "! expression: fn (abap.RefRow or abap.RefFound) of it, at and the lock of the row, as the type of the field symbol.
     CLASS-METHODS row_reference
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 table     TYPE i
@@ -1723,6 +1725,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 target    TYPE i
                 fn        TYPE string
                 at        TYPE string
+                lock      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The lock of a field symbol or a reference into a row of the table source: lock, that of its type, unless the table is
+    "! read only as a whole. A field symbol or a reference that leads to the table tells it at run time (abap.RowLock).
+    CLASS-METHODS row_lock
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                lock      TYPE string
       RETURNING VALUE(go) TYPE string.
 
     "! The lock of a field symbol or a reference into a row of the table type table, a row of the tables: the variable
@@ -6511,6 +6522,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
             OR table_type-secondary IS NOT INITIAL.
           value = lock_name( ir = ir table = table-table ).
         ENDIF.
+        value = row_lock( ir = ir table = statement-variable lock = value ).
         line = |\treturn abap.RefFound({ go }, row, { value })|.
         APPEND line TO lines.
       ELSEIF find( val = statement-options sub = ` exists` ) >= 0.
@@ -6565,8 +6577,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " unassigned
     IF find( val = statement-options sub = ` assigning` ) >= 0.
       name = pointer_name( work ).
+      value = lock_name( ir = ir table = table-table ).
+      value = row_lock( ir = ir table = statement-variable lock = value ).
       value = row_reference( ir = ir table = statement-variable place = go target = statement-target fn = `RefFound`
-                             at = `row` ).
+                             at = `row` lock = value ).
       line = |\tif row != nil \{|.
       APPEND line TO lines.
       line = |\t\t{ name } = { value }|.
@@ -7775,8 +7789,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       APPEND line TO start.
     ENDIF.
-    bind_row( EXPORTING ir = ir statement = statement place = go at = at
-              CHANGING state = state reload = reload lines = start ).
+    bind_row( EXPORTING ir = ir statement = statement place = go at = at name = loop_name
+              CHANGING state = state before = before reload = reload lines = start ).
     IF find( val = statement-options sub = ` assigning` ) >= 0.
       " the loop holds the row the field symbol or the reference points at
       line = |{ loop_name }.HoldRow()|.
@@ -7848,7 +7862,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA target TYPE zabap2g_ir=>ty_source.
     DATA body TYPE ty_strings.
     DATA row TYPE string.
-    DATA name TYPE string.
+    DATA pointer TYPE string.
+    DATA lock TYPE string.
     DATA value TYPE string.
     DATA line TYPE string.
 
@@ -7857,18 +7872,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF statement-value <> 0.
       " converted into the work area, its exceptions ending the program
       READ TABLE ir-sources INTO new_row INDEX statement-value.
-      name = go_name( new_row ).
-      line = |{ name } := { row }|.
+      pointer = go_name( new_row ).
+      line = |{ pointer } := { row }|.
       APPEND line TO lines.
       statement_conversions( EXPORTING ir = ir list = statement-expression CHANGING state = state lines = body ).
       add_lines( EXPORTING more = body prefix = `` CHANGING lines = lines ).
     ELSEIF find( val = statement-options sub = ` assigning` ) >= 0.
       " ASSIGNING <fs> or REFERENCE INTO: the target points at the row
       READ TABLE ir-sources INTO target INDEX statement-target.
-      name = pointer_name( target ).
+      lock = lock_name( ir = ir table = table-table ).
+      lock = row_lock( ir = ir table = statement-variable lock = lock ).
+      IF find( val = lock sub = `.RowLock(` ) >= 0.
+        " once, as the body can point what leads to the table elsewhere
+        line = |{ name }Lock := { lock }|.
+        APPEND line TO before.
+        lock = |{ name }Lock|.
+      ENDIF.
+      pointer = pointer_name( target ).
       value = row_reference( ir = ir table = statement-variable place = place target = statement-target
-                             fn = `RefRow` at = at ).
-      line = |{ name } = { value }|.
+                             fn = `RefRow` at = at lock = lock ).
+      line = |{ pointer } = { value }|.
       APPEND line TO lines.
     ELSEIF statement-target <> 0.
       line = row_assignment( EXPORTING ir = ir table = table-table target = statement-target row = row
@@ -8033,8 +8056,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO start.
       ENDIF.
       value = |{ name }.First()|.
-      bind_row( EXPORTING ir = ir statement = rows place = place at = value
-                CHANGING state = state reload = reload lines = start ).
+      bind_row( EXPORTING ir = ir statement = rows place = place at = value name = name
+                CHANGING state = state before = before reload = reload lines = start ).
     ELSE.
       line = |session.Sy.Tabix = { name }.Pass()|.
       IF iteration = abap_false.
@@ -8245,8 +8268,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO start.
     ENDIF.
     line = |{ name }.Current|.
-    bind_row( EXPORTING ir = ir statement = statement place = place at = line
-              CHANGING state = state reload = reload lines = start ).
+    bind_row( EXPORTING ir = ir statement = statement place = place at = line name = name
+              CHANGING state = state before = before reload = reload lines = start ).
     IF iteration = abap_false.
       " an exception that leaves the loop restores sy-tabix
       line = |{ name }Loop := session.StartGroups(nil)|.
@@ -13659,6 +13682,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     go = line_name( row-name ).
     place = operand_at( EXPORTING ir = ir id = row-base CHANGING state = state ).
     lock = lock_name( ir = ir table = table_source-table ).
+    lock = row_lock( ir = ir table = row-base lock = lock ).
     go = |{ go }()|.
     " the row that line_value has found
     READ TABLE ir-lists INTO entry INDEX row-target.
@@ -13689,6 +13713,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD result_lines.
     DATA work TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_source.
     DATA name TYPE string.
     DATA value TYPE string.
     DATA type TYPE string.
@@ -13696,7 +13721,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     READ TABLE ir-sources INTO work INDEX pointer.
     name = pointer_name( work ).
-    value = row_reference( ir = ir table = statement-variable place = go target = pointer fn = fn at = at ).
+    READ TABLE ir-sources INTO table INDEX statement-variable.
+    " the statement has written the table, so only the lock of its type is left
+    value = lock_name( ir = ir table = table-table ).
+    value = row_reference( ir = ir table = statement-variable place = go target = pointer fn = fn at = at lock = value ).
     IF done IS INITIAL.
       line = |{ name } = { value }|.
       APPEND line TO lines.
@@ -13722,14 +13750,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA table_type TYPE zabap2g_ir=>ty_table.
     DATA row_type TYPE zabap2g_ir=>ty_source.
     DATA symbol TYPE zabap2g_ir=>ty_source.
-    DATA lock TYPE string VALUE `nil`.
     DATA type TYPE string.
     DATA symbol_type TYPE string.
 
     READ TABLE ir-sources INTO table_source INDEX table.
     READ TABLE ir-tables INTO table_type INDEX table_source-table.
     READ TABLE ir-sources INTO symbol INDEX target.
-    lock = lock_name( ir = ir table = table_source-table ).
     go = |abap.{ fn }({ place }, { at }, { lock })|.
     row_type-type = table_type-row_type.
     row_type-length = table_type-row_length.
@@ -13743,6 +13769,46 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF type <> symbol_type.
       go = |abap.Retype[{ symbol_type }]({ go })|.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD row_lock.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA symbol TYPE string.
+    DATA path TYPE string.
+    DATA position TYPE i.
+
+    go = lock.
+    READ TABLE ir-sources INTO source INDEX table.
+    IF source-locked = abap_true.
+      go = `abap.Constant`.
+      RETURN.
+    ENDIF.
+    " in a row that a table expression reads: the lock of a row of that table
+    IF find( val = source-name sub = `%line` ) = 0 OR find( val = source-name sub = `%hit` ) = 0.
+      WHILE find( val = source-name sub = `-` ) >= 0.
+        READ TABLE ir-sources INTO source INDEX source-base.
+      ENDWHILE.
+      IF source-base <> 0.
+        go = row_lock( ir = ir table = source-base lock = lock ).
+      ENDIF.
+      RETURN.
+    ENDIF.
+    position = last_dereference( source-name ).
+    IF ( find( val = source-name sub = `<` ) <> 0 AND position < 0 ) OR in_object( ir = ir source = source ) = abap_true
+        OR find( val = source-name sub = `->*=` ) >= 0.
+      RETURN.
+    ENDIF.
+    symbol = symbol_name( source ).
+    IF position > 0.
+      position = position + 3.
+    ELSE.
+      position = find( val = source-name sub = `-` ).
+    ENDIF.
+    IF position >= 0 AND position < strlen( source-name ).
+      position = position + 1.
+      path = source-name+position.
+    ENDIF.
+    go = |{ symbol }.RowLock("{ path }", { lock })|.
   ENDMETHOD.
 
   METHOD lock_name.
@@ -13972,6 +14038,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = |abap.Literal[{ type }]({ place })|.
       RETURN.
     ENDIF.
+    IF source-kind = `call`.
+      " a constant named behind an object reference, which is checked first: its value
+      place = operand_at( EXPORTING ir = ir id = value CHANGING state = state ).
+      go = |abap.Literal[{ type }]({ place })|.
+      RETURN.
+    ENDIF.
     place = go_name( source ).
     from = go_type( source ).
     IF ( source-type = `structure` OR source-type = `table` OR source-type = `dref` ) AND from <> type.
@@ -13981,6 +14053,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       place = |&{ place }|.
     ENDIF.
     position = last_dereference( source-name ).
+    IF source-locked = abap_true.
+      go = |abap.RefOf[{ type }]\{P: { place }, Lock: abap.Constant\}|.
+      RETURN.
+    ENDIF.
     IF ( find( val = source-name sub = `<` ) <> 0 AND position < 0 ) OR in_object( ir = ir source = source ) = abap_true.
       go = |abap.RefOf[{ type }]\{P: { place }\}|.
       RETURN.
