@@ -19,6 +19,7 @@ The code from before does not follow the guide yet. New code does, and old code 
   calls as conditions, enumerated types, objects, interfaces and exceptions.
 - A feature the seed refuses goes into the compiler first, with a new seed, and into its source afterwards.
 - A variable is declared where it gets its value, with `DATA(l_row)` or `FINAL(l_row)`. There is no block of `DATA` at the top of a method.
+- **No chained statements**: no colon, one statement for each declaration (`TYPES BEGIN OF t_node.`, `TYPES kind TYPE string.`).
 - `abap_bool`, `abap_true` and `abap_false` are the built-in ones. A class does not declare its own.
 - A flag is tested by itself where it can be: `IF me->tree->has_child( … ).`, not `= abap_true`.
 - `nodes[ id ]` for a row that must exist. `VALUE #( nodes[ … ] OPTIONAL )` or `READ TABLE` with `sy-subrc` for one that may be missing.
@@ -33,6 +34,7 @@ The code from before does not follow the guide yet. New code does, and old code 
   method that knows all of them.
 - An interface where callers treat several classes alike. Inheritance only for exceptions, or where a subclass really is its superclass.
 - **No global state**: no `CLASS-DATA` and no `STATICS`. What one compilation knows is in objects made for it.
+- A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object.
 - Attributes are private, or `READ-ONLY` where others read them.
 
 ## Methods
@@ -69,12 +71,13 @@ The code from before does not follow the guide yet. New code does, and old code 
 | attribute of an object | `me->nodes`, always with `me->`, no prefix |
 | static attribute, constant or enumerated constant of a class | `zabap2g_tree=>root`, always with the class, also inside it |
 | method of the same object | `me->child( … )` |
+| static method | `zabap2g_text=>quoted( … )`, always with the class, also inside it |
 
 - A parameter is named like the attribute it fills, with its prefix: `me->tree = i_tree`.
 - ABAP ignores case, so case carries no meaning: words are separated by underscores, and the source is in lower case except for keywords.
 - **The namespace first, then what it is**: `zabap2g_tree`. Nothing says that a class is a class. Interfaces and classes share their names, so
   an interface has the general name (`zabap2g_statement`) and its classes the specific ones (`zabap2g_read_table`). Only exceptions have a
-  prefix behind the namespace: `zabap2g_cx_not_compiled`.
+  prefix behind the namespace: `zabap2g_cx_compiler`.
 - A class is a noun, an interface what its classes have in common, an exception what went wrong.
 
 ## Writing Go
@@ -90,9 +93,14 @@ me->code->close( ).
 
 ## What is not compiled
 
-- A form the compiler does not compile raises an exception where that is noticed, with the reason. It is caught once for each statement, and
-  the next statement is lowered, so that a program is still refused with all its findings.
-- An internal error is an exception of another class and is caught by the report only.
+- **A form the compiler does not compile is a result, not an exception.** Whoever notices it adds a finding with the reason to the context
+  and returns an operand of the kind `invalid`. A statement that cannot be built is left out.
+- The callers go on as with any other operand, without a check after each call. A check that meets an invalid operand adds no finding, so
+  that one form gives one finding, and a statement with two such forms gives both.
+- After the lowering, the findings decide: if there are any, they are the result, and no Go is written. The code that writes Go
+  never sees an invalid operand.
+- **An exception is what the compiler does not expect**: a broken dump, a row that is missing, a kind no branch knows. It is an error of
+  the compiler, and only the report catches it.
 
 ## Comments
 
@@ -133,13 +141,26 @@ The second table has the medians of an earlier run, which was slower throughout,
   reference stays in its method and is only read. Until then the simplest form is right here, too.
 - **Returning a table costs the table**, not the call. A search that needs one child asks for it.
 
-A change to the source is measured with a whole compilation, that of the compiler itself (`npm run seed`).
+A change to the source is measured with a whole compilation: the ABAP compiler alone, without abaplint and `go build`, on the same source each time,
+the old and the new compiler in turns, medians (as in [calls.md](performance/calls.md), "Build time"). `npm run seed` is no measure: it builds
+the compiler too, and the number of its rounds varies.
 
 ## Moving the old code
 
 - In small steps, each a pull request: one statement, or one class it needs.
-- **The Go written for every other program stays the same, byte for byte**, and so do the messages of refused programs. The seed changes, as it is
-  written from the source. A change of the Go is a commit of its own.
+- **The Go written for every other program stays the same, byte for byte.** The seed changes, as it is written from the source. A change of the Go is a
+  commit of its own.
+- **No finding of a refused program is lost or worded differently.** New code may add findings, where the old code stopped at the first one.
 - Old and new code work side by side in between. A step removes the old code it replaces.
+- **Both work on the same data, never on copies.** There is one intermediate representation for each compilation, an object of
+  `zabap2g_ir`, created before the lowering starts. While old code is left, its tables are in a public attribute `data`:
+  - The old methods keep their signatures and get it by reference: `CHANGING ir = me->ir->data`. They keep no copy of it across a call of
+    new code.
+  - The old code reaches the new classes through a reference to the object in its context (`ty_context`), which it passes on already.
+  - New code uses `data` only to call old code, and otherwise the methods of the object. The last step makes `data` private.
+- Old methods still return 0 or false with a finding. New code turns that into an invalid operand where it calls them. `compile` raises
+  `zabap2g_cx_compiler` for a refused program until the report takes the findings as a result.
+- The context, which holds the findings, is shared in the same way, and so is what the old emitter passes on, once a step reaches the Go. The
+  dump is only read after its preparation, so a `READ-ONLY` attribute is enough for it.
 - `READ TABLE` is first, from the tree to the Go. It shows whether the guide holds and what the classes around it look like, and its compile
   time is compared with that of the old code. The guide is corrected by what it shows.
