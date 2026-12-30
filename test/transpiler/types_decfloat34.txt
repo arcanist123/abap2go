@@ -133,3 +133,8 @@ dec = '0.0000001'.
 text = |{ dec }|.
 zout = |{ zout }{ text }|.
 ASSERT zout = `0.0000001`.
+
+*** decfloat34, text that is not a number
+* fails: CX_SY_CONVERSION_NO_NUMBER
+DATA dec TYPE decfloat34.
+dec = CONV decfloat34( 'abc' ).

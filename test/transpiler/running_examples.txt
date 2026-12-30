@@ -612,3 +612,14 @@ START-OF-SELECTION.
   CREATE OBJECT bar EXPORTING MOO = 2.
   zout = |{ zout }{ bar->foo }|.
 ASSERT zout = `2`.
+
+*** Fibonacci
+DATA: lv_old     TYPE i VALUE 1,
+      lv_current TYPE i VALUE 2,
+      lv_next    TYPE i.
+DO 8 TIMES.
+  lv_next = lv_old + lv_current.
+  lv_old = lv_current.
+  lv_current = lv_next.
+ENDDO.
+ASSERT lv_current = 89.

@@ -17,3 +17,13 @@ ASSERT bar = abap_true.
 *** CA, empty left -> space
 ASSERT NOT '' CA 'AB'.
 ASSERT '' CA 'A B'.
+
+*** set fdpos, CA
+DATA zout TYPE string.
+IF '12C' CA sy-abcde.
+  zout = |{ zout }\n{ sy-fdpos }|.
+ENDIF.
+IF NOT '123' CA sy-abcde.
+  zout = |{ zout }\n{ sy-fdpos }|.
+ENDIF.
+ASSERT zout = |\n2\n3|.

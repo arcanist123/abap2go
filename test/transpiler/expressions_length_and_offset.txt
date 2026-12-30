@@ -142,3 +142,18 @@ hex100+10(1) = '22'.
 hex = '0A'.
 zout = |{ zout }\n{ hex100+hex(1) }|.
 ASSERT zout = |\n22|.
+
+*** int8 offset and length, writing
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 4.
+DATA chr TYPE c LENGTH 4.
+DATA off TYPE int8.
+DATA len TYPE int8.
+off = 1.
+len = 2.
+hex+off(len) = 'AABB'.
+chr = '1234'.
+chr+off(len) = 'AB'.
+zout = |{ zout }\n{ hex }|.
+zout = |{ zout }\n{ chr }|.
+ASSERT zout = |\n00AABB00\n1AB4|.

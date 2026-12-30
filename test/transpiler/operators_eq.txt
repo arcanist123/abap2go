@@ -50,3 +50,7 @@ num = 123.
 txt = num.
 ASSERT num = txt.
 ASSERT txt = num.
+
+*** throw CONVT_NO_NUMBER
+* fails: CONVT_NO_NUMBER
+ASSERT 0 = 'todo'.

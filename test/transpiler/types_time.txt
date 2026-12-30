@@ -167,3 +167,46 @@ zout = |{ zout }\n{ lv_secs }|.
 lv_secs = CONV i( lv_time ).
 zout = |{ zout }\n{ lv_secs }|.
 ASSERT zout = |\n86370\n86370|.
+
+*** Time, assignment from int8, as from i
+DATA zout TYPE string.
+DATA time TYPE t.
+DATA seconds TYPE int8.
+seconds = 5.
+time = seconds.
+zout = |{ zout }\n{ time }|.
+seconds = 90000.
+time = seconds.
+zout = |{ zout }\n{ time }|.
+seconds = -1.
+time = seconds.
+zout = |{ zout }\n{ time }|.
+ASSERT zout = |\n000005\n010000\n235959|.
+
+*** Time, assignment from large int8, modulo 86400
+DATA zout TYPE string.
+DATA time TYPE t.
+DATA seconds TYPE int8.
+seconds = 8640000000001.
+time = seconds.
+zout = |{ zout }\n{ time }|.
+seconds = 9007199254740993.
+time = seconds.
+zout = |{ zout }\n{ time }|.
+seconds = 9223372036854775807.
+time = seconds.
+zout = |{ zout }\n{ time }|.
+seconds = -9223372036854775807.
+time = seconds.
+zout = |{ zout }\n{ time }|.
+ASSERT zout = |\n000001\n073633\n153007\n082953|.
+
+*** Time, sum of t and int8
+DATA zout TYPE string.
+CONSTANTS midnight TYPE t VALUE '000000'.
+DATA time TYPE t.
+DATA seconds TYPE int8.
+seconds = 3600.
+time = midnight + seconds.
+zout = |{ zout }{ time }|.
+ASSERT zout = `010000`.

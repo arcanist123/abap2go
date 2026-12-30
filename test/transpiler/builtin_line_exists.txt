@@ -59,3 +59,27 @@ ENDCLASS.
 START-OF-SELECTION.
   lcl=>run( ).
 ASSERT zout = |\nyes|.
+
+*** field symbol of a table, key with a value
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+       END OF ty_row.
+TYPES ty_rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA tab TYPE ty_rows.
+DATA lv_name TYPE string VALUE 'B'.
+FIELD-SYMBOLS <rows> TYPE ty_rows.
+ASSIGN tab TO <rows>.
+INSERT VALUE #( name = 'A' ) INTO TABLE <rows>.
+INSERT VALUE #( name = 'B' ) INTO TABLE <rows>.
+IF line_exists( <rows>[ name = lv_name ] ).
+  zout = |{ zout }\nyes|.
+ELSE.
+  zout = |{ zout }\nno|.
+ENDIF.
+IF line_exists( <rows>[ name = 'C' ] ).
+  zout = |{ zout }\nyes|.
+ELSE.
+  zout = |{ zout }\nno|.
+ENDIF.
+ASSERT zout = |\nyes\nno|.

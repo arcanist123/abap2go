@@ -1,0 +1,15 @@
+* The test methods of tools/gogen/testdata/zcl_gogen_t_staticowned.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. The class they test, zcl_gogen_t_staticowned.clas.abap, is taken without its comments. Format: test/snippets.ts.
+* The second is in a test class of its own, which starts with the initial static attributes, so here it is a report of its own.
+
+*** snapshots
+DATA result TYPE string.
+result = zcl_gogen_t_staticowned=>run( ).
+ASSERT result = '0102030401ABCD0401ABCD04ABCD'.
+*** initial_again
+START-OF-SELECTION.
+DATA result TYPE string.
+result = zcl_gogen_t_staticowned=>run( ).
+ASSERT result = '0102030401ABCD0401ABCD04ABCD'.

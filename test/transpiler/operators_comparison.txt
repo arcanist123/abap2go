@@ -431,3 +431,13 @@ INTERFACE lif_bar.
 ENDINTERFACE.
 DATA ref TYPE REF TO lif_bar.
 ASSERT ref IS INITIAL.
+
+*** set fdpos, CO
+DATA zout TYPE string.
+IF 'AB' CO sy-abcde.
+  zout = |{ zout }\n{ sy-fdpos }|.
+ENDIF.
+IF NOT 'ABC1' CO sy-abcde.
+  zout = |{ zout }\n{ sy-fdpos }|.
+ENDIF.
+ASSERT zout = |\n2\n3|.

@@ -121,3 +121,37 @@ zout = |{ zout }\n{ sy-subrc }|.
 zout = |{ zout }\n{ off }|.
 zout = |{ zout }\n{ len }|.
 ASSERT zout = |\n4\n0\n1\n1|.
+
+*** FIND IN SECTION OFFSET ... LENGTH ... OF, byte mode
+DATA zout TYPE string.
+CONSTANTS lc_hmm TYPE x LENGTH 2 VALUE '7801'.
+DATA lv_data TYPE xstring.
+DATA lv_span TYPE i.
+DATA lv_off TYPE i.
+lv_data = '00AA7801BB789C7801'.
+lv_span = 4.
+FIND FIRST OCCURRENCE OF lc_hmm IN SECTION OFFSET 1 LENGTH lv_span OF lv_data
+  IN BYTE MODE MATCH OFFSET lv_off.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lv_off }|.
+FIND FIRST OCCURRENCE OF lc_hmm IN SECTION OFFSET 1 LENGTH 2 OF lv_data
+  IN BYTE MODE MATCH OFFSET lv_off.
+zout = |{ zout }\n{ sy-subrc }|.
+FIND FIRST OCCURRENCE OF lc_hmm IN SECTION OFFSET 4 LENGTH 4 OF lv_data
+  IN BYTE MODE MATCH OFFSET lv_off.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n0\n2\n4\n4|.
+
+*** FIND IN SECTION LENGTH ... OF, character mode
+DATA zout TYPE string.
+DATA lv_off TYPE i.
+FIND 'c' IN SECTION LENGTH 2 OF 'abcabc'.
+zout = |{ zout }\n{ sy-subrc }|.
+FIND 'c' IN SECTION LENGTH 3 OF 'abcabc' MATCH OFFSET lv_off.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lv_off }|.
+ASSERT zout = |\n4\n0\n2|.
+
+*** FIND IN SECTION ... LENGTH beyond the data, CX_SY_RANGE_OUT_OF_BOUNDS
+* fails: CX_SY_RANGE_OUT_OF_BOUNDS
+FIND 'c' IN SECTION OFFSET 1 LENGTH 5 OF 'abc'.

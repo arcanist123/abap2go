@@ -23,3 +23,8 @@ DATA foo TYPE xstring.
 foo = 'AA'.
 zout = |{ zout }{ xstrlen( foo ) }|.
 ASSERT zout = `1`.
+
+*** sy-abcde
+DATA zout TYPE string.
+zout = |{ zout }{ sy-abcde }|.
+ASSERT zout = `ABCDEFGHIJKLMNOPQRSTUVWXYZ`.

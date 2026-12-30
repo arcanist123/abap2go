@@ -209,3 +209,50 @@ ASSERT res = 'foo/bar-moo'.
 DATA res TYPE string.
 res = replace( val = 'abcdefghijklmnop' off = nmin( val1 = 12 val2 = 30 ) len = nmin( val1 = 2 val2 = 30 ) with = 'XX' ).
 ASSERT res = 'abcdefghijklXXop'.
+
+*** replace 03
+DATA lv_exp TYPE string VALUE 'bar [ [ foo'.
+lv_exp = replace( val = lv_exp sub = `[ ` with = '[' occ = 0 ).
+ASSERT lv_exp = 'bar [[foo'.
+
+*** replace, occ = 1, the first occurrence
+DATA zout TYPE string.
+DATA result TYPE string.
+result = replace( val = `a-b-a` sub = `a` with = `x` occ = 1 ).
+zout = |{ zout }{ result }|.
+ASSERT zout = `x-b-a`.
+
+*** replace, occ = 2, the second occurrence
+DATA zout TYPE string.
+DATA result TYPE string.
+result = replace( val = `a-b-a-a` sub = `a` with = `x` occ = 2 ).
+zout = |{ zout }{ result }|.
+ASSERT zout = `a-b-x-a`.
+
+*** replace, occ = -1, the last occurrence
+DATA zout TYPE string.
+DATA result TYPE string.
+result = replace( val = `a-b-a-a` sub = `a` with = `x` occ = -1 ).
+zout = |{ zout }{ result }|.
+ASSERT zout = `a-b-a-x`.
+
+*** replace, occ = -2, the second occurrence from the end
+DATA zout TYPE string.
+DATA result TYPE string.
+result = replace( val = `a-b-a-a` sub = `a` with = `x` occ = -2 ).
+zout = |{ zout }{ result }|.
+ASSERT zout = `a-b-x-a`.
+
+*** replace, occ beyond the occurrences, the value as it is
+DATA zout TYPE string.
+DATA result TYPE string.
+result = replace( val = `a-b-a` sub = `a` with = `x` occ = 3 ).
+zout = |{ zout }{ result }|.
+ASSERT zout = `a-b-a`.
+
+*** replace, occ = 2, the with text is not read as a pattern
+DATA zout TYPE string.
+DATA result TYPE string.
+result = replace( val = `a.a.a` sub = `.` with = `$&` occ = 2 ).
+zout = |{ zout }{ result }|.
+ASSERT zout = `a.a$&a`.

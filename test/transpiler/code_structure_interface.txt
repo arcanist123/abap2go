@@ -387,3 +387,52 @@ CLASS lcl IMPLEMENTATION.
   METHOD lif~foo.
   ENDMETHOD.
 ENDCLASS.
+
+*** attributes, namespaced names, through the implementing class
+DATA zout TYPE string.
+INTERFACE lif.
+  DATA /foo/attr TYPE string.
+  CLASS-DATA /foo/sattr TYPE string.
+ENDINTERFACE.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO lcl.
+  DATA li TYPE REF TO lif.
+  CREATE OBJECT lo.
+  li = lo.
+  li->/foo/attr = 'a'.
+  li->/foo/sattr = 's'.
+  zout = |{ zout }\n{ li->/foo/attr }|.
+  zout = |{ zout }\n{ li->/foo/sattr }|.
+ASSERT zout = |\na\ns|.
+
+*** default = SPACE in interface
+INTERFACE /foo/bar.
+  METHODS bar IMPORTING foo TYPE i DEFAULT SPACE.
+ENDINTERFACE.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES /foo/bar.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD /foo/bar~bar.
+    WRITE foo.
+  ENDMETHOD.
+ENDCLASS.
+
+*** interface, nested constants values
+INTERFACE lif.
+  CONSTANTS: BEGIN OF  http_content_type,
+               BEGIN OF application,
+                 json TYPE c LENGTH 20 VALUE 'application/json',
+                 xml  TYPE c LENGTH 20 VALUE 'application/xml',
+               END OF  application,
+             END OF    http_content_type.
+ENDINTERFACE.
+START-OF-SELECTION.
+  ASSERT lif=>http_content_type-application-json = 'application/json'.

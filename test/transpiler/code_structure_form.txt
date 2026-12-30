@@ -32,3 +32,15 @@ DATA zout TYPE string.
       zout = |{ zout }\n{ lv_int }|.
 START-OF-SELECTION.
 ASSERT zout = |\n42|.
+
+*** USING and CHANGING together
+DATA zout TYPE string.
+    FORM concat USING iv_in TYPE string CHANGING cv_out TYPE string.
+      CONCATENATE cv_out iv_in INTO cv_out.
+    ENDFORM.
+    START-OF-SELECTION.
+      DATA lv_str TYPE string VALUE 'foo'.
+      PERFORM concat USING 'bar' CHANGING lv_str.
+      zout = |{ zout }\n{ lv_str }|.
+START-OF-SELECTION.
+ASSERT zout = |\nfoobar|.

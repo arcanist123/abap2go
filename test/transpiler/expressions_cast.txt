@@ -20,3 +20,19 @@ ENDCLASS.
 START-OF-SELECTION.
   CAST lif( NEW lcl( ) )->stats( ).
 ASSERT zout = |\nyes|.
+
+*** CAST with LET
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    DATA mv TYPE i VALUE 7.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA obj TYPE REF TO object.
+  DATA ref TYPE REF TO lcl.
+  obj = NEW lcl( ).
+  ref = CAST lcl( LET o = obj IN o ).
+  zout = |{ zout }\n{ ref->mv }|.
+ASSERT zout = |\n7|.

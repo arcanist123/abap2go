@@ -30,3 +30,22 @@ DATA val TYPE string.
 val = segment( val = 'a,b,c,d,e,f,g,h,i,j,k,l' index = nmin( val1 = 12 val2 = 30 ) sep = ',' ).
 zout = |{ zout }{ val }|.
 ASSERT zout = `l`.
+
+*** segment, an empty segment of a value that is not empty
+DATA zout TYPE string.
+DATA val TYPE string.
+val = segment( val = `,b` index = 1 sep = `,` ).
+zout = |{ zout }[{ val }]|.
+ASSERT zout = `[]`.
+
+*** segment, empty value raises
+* fails: CX_SY_STRG_PAR_VAL
+DATA val TYPE string.
+val = segment( val = `` index = 1 sep = `,` ).
+WRITE val.
+
+*** segment, empty value, negative index raises
+* fails: CX_SY_STRG_PAR_VAL
+DATA val TYPE string.
+val = segment( val = `` index = -1 sep = `,` ).
+WRITE val.

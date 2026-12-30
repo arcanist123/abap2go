@@ -14,3 +14,9 @@ DATA val TYPE x LENGTH 8.
 val = 'FFFFFFFF00000000'.
 val = BIT-NOT val.
 ASSERT val = '00000000FFFFFFFF'.
+
+*** keeps an empty xstring empty
+DATA empty TYPE xstring.
+DATA result TYPE xstring.
+result = BIT-NOT empty.
+ASSERT xstrlen( result ) = 0.
