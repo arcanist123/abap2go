@@ -230,6 +230,10 @@ Reached when:
   [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))
 - [ ] `WRITE` of a template that is one string variable alone, `WRITE |{ s }|`, and of `CONV string( … )` is refused, though both
   are strings (found 2026-12-28)
+- [ ] through a field symbol or a data reference, `READ-ONLY` attributes can be written from outside of their class, and so
+  can `me` and enumerated constants (found 2026-12-30)
+- [ ] `FOR w IN itab` runs on when a method it calls clears, sorts or replaces `itab` (found 2026-12-30)
+- [ ] `ASSIGN sy-index` and `REF #( sy-index )` end in Go code that does not build (found 2026-12-30)
 - [ ] a bit expression with `CONV` as an operand ends in an internal error of the compiler (found 2026-12-28)
 - [ ] a bit expression as the operand of `CASE`, in a string template and in `CONV` or `EXACT` is refused
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
