@@ -230,6 +230,9 @@ Reached 2026-12-30:
 Decided 2026-12-30. The source is still written in the subset it was bootstrapped with. It is moved to
 [compiler_style.md](compiler_style.md), without a change of the Go it writes.
 - [x] the style guide, with the cost of objects measured (2026-12-30)
+- [ ] `ASSERT` with a comparison that does not hold shows the values of both operands in the text of the runtime error, for every program. The
+  source ends with `ASSERT |message| = ||.` where it raises an internal error today, so this comes before the first of them is replaced. It
+  changes the Go that is written, and costs nothing where the condition holds
 - [ ] `READ TABLE` from the tree to the Go in the new style, its compile time compared with the old code
 - [ ] the other statements, one at a time
 - [ ] references to rows that stay in their method and are only read as plain Go pointers (compiler_style.md, "Speed")

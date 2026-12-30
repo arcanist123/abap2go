@@ -16,7 +16,7 @@ The code from before does not follow the guide yet. New code does, and old code 
 ## Language
 
 - **Modern ABAP, as far as the seed compiles it**: inline declarations, constructor expressions, table expressions, `xsdbool`, method
-  calls as conditions, enumerated types, objects, interfaces and exceptions.
+  calls as conditions, enumerated types, objects and interfaces.
 - A feature the seed refuses goes into the compiler first, with a new seed, and into its source afterwards.
 - A variable is declared where it gets its value, with `DATA(l_row)` or `FINAL(l_row)`. There is no block of `DATA` at the top of a method.
 - **No implicit conversions.** Where the types of source and target differ, the conversion is written: `EXACT` where a value could be lost,
@@ -25,7 +25,7 @@ The code from before does not follow the guide yet. New code does, and old code 
 - **No chained statements**: no colon, one statement for each declaration (`TYPES BEGIN OF t_node.`, `TYPES kind TYPE string.`).
 - `abap_bool`, `abap_true` and `abap_false` are the built-in ones. A class does not declare its own.
 - A flag is tested by itself where it can be: `IF me->tree->has_child( … ).`, not `= abap_true`.
-- `nodes[ id ]` for a row that must exist. `VALUE #( nodes[ … ] OPTIONAL )` or `READ TABLE` with `sy-subrc` for one that may be missing.
+- `nodes[ id ]` for a row that must exist. `READ TABLE` with `sy-subrc` for one that may be missing ([Errors](#errors)).
 
 ## Classes
 
@@ -35,10 +35,11 @@ The code from before does not follow the guide yet. New code does, and old code 
   objects that a class gets once, in its constructor. A method takes only what is special to the call.
 - **One class for each family of statements.** A new statement is a new class and one line where statements are told apart, not a branch in a
   method that knows all of them.
-- An interface where callers treat several classes alike. Inheritance only for exceptions, or where a subclass really is its superclass.
+- An interface where callers treat several classes alike. Inheritance only where a subclass really is its superclass.
 - **Static attributes are always written with their class**, also inside it: `zabap2g_tree=>count`, never `count` or `me->count`. What one
   compilation knows is in objects made for it. No `STATICS`.
-- A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object.
+- A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object, but
+  for a method `create` of a class whose objects cannot always be created ([Errors](#errors)).
 - Attributes are private, or `READ-ONLY` where others read them.
 
 ## Methods
@@ -49,7 +50,7 @@ The code from before does not follow the guide yet. New code does, and old code 
   of a method still to be written.
 - At most three levels of nesting. Leave early with `RETURN` or `CONTINUE` rather than nest.
 - At most four parameters. More are a structure, or an object that is missing.
-- `RETURNING` for a result. `CHANGING` is the exception.
+- `RETURNING` for the result of a method that cannot fail, `EXPORTING` for one that can ([Errors](#errors)). `CHANGING` is rare.
 
 ## Data
 
@@ -81,9 +82,8 @@ The code from before does not follow the guide yet. New code does, and old code 
 - A parameter is named like the attribute it fills, with its prefix: `me->tree = i_tree`.
 - ABAP ignores case, so case carries no meaning: words are separated by underscores, and the source is in lower case except for keywords.
 - **The namespace first, then what it is**: `zabap2g_tree`. Nothing says that a class is a class. Interfaces and classes share their names, so
-  an interface has the general name (`zabap2g_statement`) and its classes the specific ones (`zabap2g_read_table`). Only exceptions have a
-  prefix behind the namespace: `zabap2g_cx_compiler`.
-- A class is a noun, an interface what its classes have in common, an exception what went wrong.
+  an interface has the general name (`zabap2g_statement`) and its classes the specific ones (`zabap2g_read_table`).
+- A class is a noun, an interface what its classes have in common.
 
 ## Writing Go
 
@@ -96,6 +96,45 @@ me->code->add( |{ l_row } = *{ l_found }| ).
 me->code->close( ).
 ```
 
+## Errors
+
+As in Go: **an error that can be expected is a value, and a bug ends the program.** We raise no exceptions.
+
+**An error that can be expected** is returned in `e_error`, the last `EXPORTING` parameter, a reference to `zabap2g_error`. The caller takes it and
+tests it in the next statement. A method that cannot fail has `RETURNING` instead, so the signature tells the two apart.
+
+```abap
+me->read( EXPORTING i_name  = l_name
+          IMPORTING e_text  = DATA(l_text)
+                    e_error = DATA(l_error) ).
+IF l_error IS BOUND.
+  e_error = l_error->wrap( |reading { l_name }| ).
+  RETURN.
+ENDIF.
+```
+
+**A bug** ends the program with `ASSERT`: with the condition that must hold, or with a message where no branch should lead, as a message is never
+equal to the empty text.
+
+```abap
+ASSERT l_count = 1.
+ASSERT |unknown kind { l_kind }| = ||.
+```
+
+**An exception of a library** is caught where the library is called, and returned as `e_error`.
+
+```abap
+TRY.
+    e_bytes = cl_abap_conv_codepage=>create_out( )->convert( i_text ).
+  CATCH cx_sy_conversion_codepage INTO DATA(l_exception).
+    e_error = zabap2g_error=>from( l_exception ).
+ENDTRY.
+```
+
+- `EXPORTING` parameters are cleared first, as they may still hold what the caller had in them.
+- A constructor cannot return an error. A class whose objects cannot always be created has a static method `create` with `e_error`.
+- A row that may be missing is read with `READ TABLE` and `sy-subrc`. `OPTIONAL` is only for a row whose initial value is the wanted default.
+
 ## What is not compiled
 
 - **A form the compiler does not compile is a result, not an exception.** Whoever notices it adds a finding with the reason to the context
@@ -104,8 +143,7 @@ me->code->close( ).
   that one form gives one finding, and a statement with two such forms gives both.
 - After the lowering, the findings decide: if there are any, they are the result, and no Go is written. The code that writes Go
   never sees an invalid operand.
-- **An exception is what the compiler does not expect**: a broken dump, a row that is missing, a kind no branch knows. It is an error of
-  the compiler, and only the report catches it.
+- What the compiler does not expect, such as a broken dump or a kind no branch knows, is an error of the compiler itself ([Errors](#errors)).
 
 ## Comments
 
@@ -164,7 +202,8 @@ the compiler too, and the number of its rounds varies.
   - The old code reaches the new classes through a reference to the object in its context (`ty_context`), which it passes on already.
   - New code uses `data` only to call old code, and otherwise the methods of the object. The last step makes `data` private.
 - Old methods still return 0 or false with a finding. New code turns that into an invalid operand where it calls them. `compile` raises
-  `zabap2g_cx_compiler` for a refused program until the report takes the findings as a result.
+  `zabap2g_cx_compiler` for a refused program and the report catches it, until the findings are
+  a result of `compile`.
 - The context, which holds the findings, is shared in the same way, and so is what the old emitter passes on, once a step reaches the Go. The
   dump is only read after its preparation, so a `READ-ONLY` attribute is enough for it.
 - `READ TABLE` is first, from the tree to the Go. It shows whether the guide holds and what the classes around it look like, and its compile
