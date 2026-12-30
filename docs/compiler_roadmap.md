@@ -186,7 +186,7 @@ Steps, each with the runtime before the compiler:
 Reached when:
 - [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one
 - [ ] the upstream tests within the milestone are imported and run end to end
-- [ ] no state of a session is held in a Go global
+- [x] no state of a session is held in a Go global (2026-12-30)
 - [ ] the cost of a call is measured, with elementary parameters and with a structure of 500 fields, as wide database
   tables have: passed by reference, passed by value, returned, as a local work area and as a static attribute; and the
   build time of the compiler has not become worse

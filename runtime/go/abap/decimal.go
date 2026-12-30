@@ -29,18 +29,23 @@ func (d decimal) isInf() bool   { return d.form == formInf }
 var (
 	bigOne = big.NewInt(1)
 	bigTen = big.NewInt(10)
-	pow10s = []*big.Int{big.NewInt(1)}
 	minI32 = big.NewInt(-1 << 31)
 	maxI32 = big.NewInt(1<<31 - 1)
 	minI64 = new(big.Int).Lsh(big.NewInt(-1), 63)
 	maxI64 = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 63), bigOne)
 )
 
+// pow10s are the powers of ten up to 10^400, complete before the program starts, so that goroutines can share them.
+var pow10s = func() (t [401]*big.Int) {
+	t[0] = bigOne
+	for i := 1; i < len(t); i++ {
+		t[i] = new(big.Int).Mul(t[i-1], bigTen)
+	}
+	return t
+}()
+
 // pow10 is 10^n, n >= 0. The result must not be modified.
 func pow10(n int) *big.Int {
-	for len(pow10s) <= n && len(pow10s) <= 400 {
-		pow10s = append(pow10s, new(big.Int).Mul(pow10s[len(pow10s)-1], bigTen))
-	}
 	if n < len(pow10s) {
 		return pow10s[n]
 	}
