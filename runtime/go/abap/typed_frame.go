@@ -21,3 +21,34 @@ func (r *RefOf[T]) Owned(f *Frame) {
 		r.Row = f
 	}
 }
+
+// Of gives r, a pointer at a row, the owner of the table the row is in: the frame of a call, or the row of the pointer
+// that leads to the table, nil for a table that nothing ends. The row is there as long as both are.
+func (r RefOf[T]) Of(owner interface{ In() bool }) RefOf[T] {
+	switch row := r.Row.(type) {
+	case nil:
+		if r.P != nil {
+			r.Row = owner
+		}
+	case keyedPlace:
+		if owner != nil {
+			r.Row = ownedKeyed{ownedRow{owner, r.Row}, row}
+		}
+	default:
+		if owner != nil {
+			r.Row = ownedRow{owner, row}
+		}
+	}
+	return r
+}
+
+// ownedRow is a row and the owner of its table.
+type ownedRow struct{ owner, row interface{ In() bool } }
+
+func (r ownedRow) In() bool { return r.owner.In() && r.row.In() }
+
+// ownedKeyed is an ownedRow of a table with secondary keys, which hears of the writes.
+type ownedKeyed struct {
+	ownedRow
+	keyedPlace
+}

@@ -1080,6 +1080,15 @@ from the program.
   - *`table_line->attr`* in `SORT`, `WHERE`, `COMPARING` and a free key reads the attribute in the comparison itself. A key that names the
     reference as well has a second key row, as the operand of the attribute needs an object of its own.
   - Go's garbage collector frees objects; the order in which ABAP would is not visible to a program without weak references.
+- **References to local data (2026-12-30):** a Go variable lives as long as something points at it, but a reference to a data object of an
+  ABAP procedure is [no longer valid](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenheap_stack_reference.htm) once the
+  procedure has ended.
+  - *A frame for each call* is an object that a deferred function marks as ended. A reference holds it in the place where it holds the
+    row of a table that it points into, so the check for deleted rows is the check for ended procedures too, and costs nothing more.
+  - *Only where it is needed.* The compiler follows the field symbols and reference variables of each procedure. A procedure has a frame
+    only if a pointer at its data can leave it: by a parameter, an attribute, a component, a table or a global. What the compiler cannot
+    follow counts as leaving.
+  - *Parameters passed by reference* belong to a caller, which hands its frame on with them where a pointer at the parameter can leave.
 - **Events (2026-12-28):** per the [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapraise_event.htm),
   `RAISE EVENT` calls the registered handlers one after the other, and the caller goes on behind the last one.
   - *One function per event.* The compiler knows every method declared `FOR EVENT`, so each event becomes a Go function with a loop over the

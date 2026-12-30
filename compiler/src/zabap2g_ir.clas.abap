@@ -121,7 +121,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! calls that follow it. requested: the result of a call of a method is used, as an operand or by RECEIVING.
     "! locked: the data object is read only (an IMPORTING parameter passed by reference, a variable of FINAL, a constant)
     "! or part of one: what points at it, or at a row of it, must not write. framed: a pointer at this data object of the
-    "! procedure may outlive the call (framed of ty_method). constant: declared with CONSTANTS, which no call ends.
+    "! procedure may outlive the call (framed of ty_method); of a table, a pointer at a row of it may. constant: declared with CONSTANTS, which no call ends.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.

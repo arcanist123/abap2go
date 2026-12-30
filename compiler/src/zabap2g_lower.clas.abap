@@ -219,16 +219,19 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES from TYPE string.
       TYPES to TYPE string.
     TYPES END OF ty_pointer_move.
+    TYPES ty_pointer_moves TYPE STANDARD TABLE OF ty_pointer_move WITH EMPTY KEY.
 
     "! A pointer at the data object source of the procedure, or of the procedures that call it, that the pointer to takes; owner
-    "! and name as data_owner gives them.
+    "! and name as data_owner gives them. tables: where it points at a row, as table_owner gives them; source is 0 then.
     TYPES BEGIN OF ty_own_data.
       TYPES procedure TYPE i.
       TYPES source TYPE i.
       TYPES owner TYPE string.
       TYPES name TYPE string.
       TYPES to TYPE string.
+      TYPES tables TYPE zabap2g_ir=>ty_ids.
     TYPES END OF ty_own_data.
+    TYPES ty_own_data_objects TYPE STANDARD TABLE OF ty_own_data WITH EMPTY KEY.
 
     "! A parameter of a procedure, a row of the arguments.
     TYPES BEGIN OF ty_formal.
@@ -239,7 +242,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_sorted_ids TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
 
     "! An actual parameter source, passed by reference by the procedure to the parameter of the procedure called; owner and name
-    "! as data_owner gives them.
+    "! as data_owner gives them; tables, of a row, as table_owner gives them.
     TYPES BEGIN OF ty_pass.
       TYPES procedure TYPE i.
       TYPES source TYPE i.
@@ -248,6 +251,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES called TYPE i.
       TYPES parameter TYPE i.
       TYPES supplied TYPE abap_bool.
+      TYPES tables TYPE zabap2g_ir=>ty_ids.
     TYPES END OF ty_pass.
 
     "! A pointer into the rows of a table that READ TABLE … ASSIGNING | REFERENCE INTO or ASSIGN itab[ … ] gives a field
@@ -4023,7 +4027,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  outlived  TYPE ty_sorted_ids
                 changed   TYPE abap_bool.
 
-    "! Gives the source id, a data object of the procedure, the frame of its call.
+    "! Gives the source id, a data object of the procedure, the frame of its call; 0 for either leaves it out.
     CLASS-METHODS frame_source
       IMPORTING procedure TYPE i
                 id        TYPE i
@@ -4044,12 +4048,32 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! What ends the data object that a source is or is a part of. owner: own, a variable of the procedure; value, a temporary
     "! one that an actual parameter is held in; parameter, that of the actual parameter of the parameter name; pointer, that of what
-    "! the pointer name points at; row, a row of a table; or "", nothing: a constant, a literal, data of the session or of an object.
+    "! the pointer name points at; row, a row of the table source table; or "", nothing: a constant, a literal, data of the session
+    "! or of an object.
     CLASS-METHODS data_owner
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
                 id    TYPE i
       EXPORTING owner TYPE string
-                name  TYPE string.
+                name  TYPE string
+                table TYPE i.
+
+    "! data_owner of the table source, for a pointer at a row of it: that of the table of the row it is in where it is in one.
+    "! tables: the tables passed on the way, the source first; empty where nothing ends the row but its deletion.
+    CLASS-METHODS table_owner
+      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
+                id     TYPE i
+      EXPORTING owner  TYPE string
+                name   TYPE string
+                tables TYPE zabap2g_ir=>ty_ids.
+
+    "! Notes that a statement of the procedure points target at a row of the table source.
+    CLASS-METHODS row_pointer
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                procedure TYPE i
+                table     TYPE i
+                target    TYPE i
+      CHANGING  data      TYPE ty_own_data_objects
+                moves     TYPE ty_pointer_moves.
 
     "! Gives 8-byte slots to the structured types whose groups a pointer may point at:
     "! those with a group, the types of groups, and every type compatible with one of them, as a
@@ -26599,6 +26623,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     owner = ``.
     name = ``.
+    table = 0.
     next = id.
     WHILE next <> 0.
       READ TABLE ir-sources INTO source INDEX next.
@@ -26618,10 +26643,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         RETURN.
       ENDIF.
-      IF find( val = source-name sub = `%line` ) >= 0 OR find( val = source-name sub = `%hit` ) >= 0
-          OR find( val = source-name sub = `%value` ) >= 0.
+      IF find( val = source-name sub = `%value` ) = 0.
+        owner = `value`.
+        RETURN.
+      ENDIF.
+      IF find( val = source-name sub = `%line` ) = 0 AND find( val = source-name sub = `-` ) < 0.
         " its base is the table
         owner = `row`.
+        table = source-base.
         RETURN.
       ENDIF.
       next = source-base.
@@ -26645,6 +26674,51 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD table_owner.
+    DATA table TYPE i.
+    DATA row TYPE i.
+
+    CLEAR tables.
+    table = id.
+    owner = `row`.
+    WHILE owner = `row` AND table <> 0.
+      APPEND table TO tables.
+      row = table.
+      data_owner( EXPORTING ir = ir id = row IMPORTING owner = owner name = name table = table ).
+    ENDWHILE.
+    IF owner = `value`.
+      owner = `own`.
+    ENDIF.
+    IF owner = `row` OR owner IS INITIAL.
+      CLEAR owner.
+      CLEAR tables.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD row_pointer.
+    DATA datum TYPE ty_own_data.
+    DATA move TYPE ty_pointer_move.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    IF procedure <= 0 OR target = 0 OR table = 0.
+      RETURN.
+    ENDIF.
+    table_owner( EXPORTING ir = ir id = table IMPORTING owner = datum-owner name = datum-name tables = datum-tables ).
+    IF datum-owner IS INITIAL.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO source INDEX target.
+    datum-procedure = procedure.
+    datum-to = own_pointer( source ).
+    APPEND datum TO data.
+    IF datum-owner = `pointer`.
+      move-procedure = procedure.
+      move-from = datum-name.
+      move-to = datum-to.
+      APPEND move TO moves.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD call_frames.
     DATA unit TYPE ty_unit.
     DATA statement TYPE zabap2g_ir=>ty_statement.
@@ -26655,9 +26729,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA formal TYPE zabap2g_ir=>ty_argument.
     DATA datum TYPE ty_own_data.
-    DATA data TYPE STANDARD TABLE OF ty_own_data WITH EMPTY KEY.
+    DATA data TYPE ty_own_data_objects.
     DATA move TYPE ty_pointer_move.
-    DATA moves TYPE STANDARD TABLE OF ty_pointer_move WITH EMPTY KEY.
+    DATA moves TYPE ty_pointer_moves.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA row_table TYPE i.
+    DATA table TYPE i.
     DATA pass TYPE ty_pass.
     DATA passes TYPE STANDARD TABLE OF ty_pass WITH EMPTY KEY.
     DATA pointer TYPE ty_own_pointer.
@@ -26684,16 +26761,57 @@ CLASS zabap2g_lower IMPLEMENTATION.
         position = position + 1.
         READ TABLE context-units INTO unit INDEX position.
       ENDWHILE.
-      IF statement-kind = `assign` AND statement-value <> 0 AND unit-procedure > 0.
-        data_owner( EXPORTING ir = ir id = statement-value IMPORTING owner = datum-owner name = datum-name ).
-        IF datum-owner = `own` OR datum-owner = `parameter`.
-          READ TABLE ir-sources INTO target INDEX statement-variable.
-          datum-procedure = unit-procedure.
-          datum-source = statement-value.
-          datum-to = own_pointer( target ).
-          APPEND datum TO data.
-        ENDIF.
+      IF unit-procedure <= 0.
+        CONTINUE.
       ENDIF.
+      CASE statement-kind.
+        WHEN `assign`.
+          IF statement-value = 0.
+            CONTINUE.
+          ENDIF.
+          data_owner( EXPORTING ir = ir id = statement-value
+                      IMPORTING owner = datum-owner name = datum-name table = row_table ).
+          IF datum-owner = `own` OR datum-owner = `parameter`.
+            READ TABLE ir-sources INTO target INDEX statement-variable.
+            datum-procedure = unit-procedure.
+            datum-source = statement-value.
+            datum-to = own_pointer( target ).
+            APPEND datum TO data.
+          ELSEIF datum-owner = `row`.
+            row_pointer( EXPORTING ir = ir procedure = unit-procedure table = row_table target = statement-variable
+                         CHANGING data = data moves = moves ).
+          ENDIF.
+        WHEN `read` OR `loop` OR `members`.
+          IF find( val = statement-options sub = ` assigning` ) < 0.
+            CONTINUE.
+          ENDIF.
+          row_pointer( EXPORTING ir = ir procedure = unit-procedure table = statement-variable target = statement-target
+                       CHANGING data = data moves = moves ).
+          " the rows of a loop over groups and the members of a group are of the table of the outermost grouping
+          LOOP AT ir-groupings INTO grouping WHERE rows = index.
+            row_pointer( EXPORTING ir = ir procedure = unit-procedure table = grouping-table target = statement-target
+                         CHANGING data = data moves = moves ).
+          ENDLOOP.
+          IF statement-kind = `members`.
+            next = statement-index.
+            WHILE next <> 0.
+              READ TABLE ir-groupings INTO grouping INDEX next.
+              next = grouping-outer.
+            ENDWHILE.
+            row_pointer( EXPORTING ir = ir procedure = unit-procedure table = grouping-table target = statement-target
+                         CHANGING data = data moves = moves ).
+          ENDIF.
+        WHEN `append` OR `insert` OR `collect` OR `modify`.
+          next = statement-arguments.
+          WHILE next <> 0.
+            READ TABLE ir-arguments INTO argument INDEX next.
+            next = argument-next.
+            IF argument-kind = `result`.
+              row_pointer( EXPORTING ir = ir procedure = unit-procedure table = statement-variable target = argument-source
+                           CHANGING data = data moves = moves ).
+            ENDIF.
+          ENDWHILE.
+      ENDCASE.
     ENDLOOP.
     IF data IS INITIAL.
       RETURN.
@@ -26800,7 +26918,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
           pass-source = argument-source.
           pass-parameter = next_formal.
           pass-supplied = argument-supplied.
-          data_owner( EXPORTING ir = ir id = argument-source IMPORTING owner = pass-owner name = pass-name ).
+          CLEAR pass-tables.
+          data_owner( EXPORTING ir = ir id = argument-source
+                      IMPORTING owner = pass-owner name = pass-name table = row_table ).
+          IF pass-owner = `row`.
+            table_owner( EXPORTING ir = ir id = row_table
+                         IMPORTING owner = pass-owner name = pass-name tables = pass-tables ).
+          ENDIF.
           APPEND pass TO passes.
         ENDIF.
         next = argument-next.
@@ -26855,14 +26979,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDLOOP.
     ENDWHILE.
 
-    LOOP AT data INTO datum WHERE owner = `own`.
+    LOOP AT data INTO datum WHERE owner = `own` OR tables IS NOT INITIAL.
       IF datum-to IS NOT INITIAL.
         READ TABLE leaving WITH TABLE KEY procedure = datum-procedure name = datum-to TRANSPORTING NO FIELDS.
         IF sy-subrc <> 0.
           CONTINUE.
         ENDIF.
       ENDIF.
-      frame_source( EXPORTING procedure = datum-procedure id = datum-source CHANGING ir = ir ).
+      IF datum-owner = `own`.
+        frame_source( EXPORTING procedure = datum-procedure id = datum-source CHANGING ir = ir ).
+      ENDIF.
+      LOOP AT datum-tables INTO table.
+        frame_source( EXPORTING procedure = 0 id = table CHANGING ir = ir ).
+      ENDLOOP.
     ENDLOOP.
     IF outlived IS INITIAL.
       RETURN.
@@ -26899,8 +27028,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
           entry-framed = abap_true.
           MODIFY ir-methods FROM entry INDEX one-procedure.
         ENDLOOP.
-      ELSEIF pass-procedure > 0 AND ( pass-owner = `own` OR pass-owner = `value` ).
-        frame_source( EXPORTING procedure = pass-procedure id = pass-source CHANGING ir = ir ).
+      ELSEIF pass-procedure > 0.
+        IF pass-tables IS NOT INITIAL.
+          LOOP AT pass-tables INTO table.
+            frame_source( EXPORTING procedure = 0 id = table CHANGING ir = ir ).
+          ENDLOOP.
+          IF pass-owner = `own`.
+            frame_source( EXPORTING procedure = pass-procedure id = 0 CHANGING ir = ir ).
+          ENDIF.
+        ELSEIF pass-owner = `own` OR pass-owner = `value`.
+          frame_source( EXPORTING procedure = pass-procedure id = pass-source CHANGING ir = ir ).
+        ENDIF.
       ENDIF.
     ENDLOOP.
     pointed_rows( CHANGING ir = ir ).
@@ -26942,9 +27080,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE zabap2g_ir=>ty_method.
 
-    READ TABLE ir-sources INTO source INDEX id.
-    source-framed = abap_true.
-    MODIFY ir-sources FROM source INDEX id.
+    IF id <> 0.
+      READ TABLE ir-sources INTO source INDEX id.
+      source-framed = abap_true.
+      MODIFY ir-sources FROM source INDEX id.
+    ENDIF.
+    IF procedure = 0.
+      RETURN.
+    ENDIF.
     READ TABLE ir-methods INTO entry INDEX procedure.
     entry-framed = abap_true.
     MODIFY ir-methods FROM entry INDEX procedure.
