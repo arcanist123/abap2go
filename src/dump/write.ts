@@ -375,9 +375,7 @@ class Writer {
             || ref.referenceType === abaplint.ReferenceType.DataWriteReference)
             && ref.resolved instanceof abaplint.TypedIdentifier) {
           const token = this.tokenAt.get(key(ref.position));
-          // RETURN expr has a reference to the RETURNING parameter at the first word of expr, whatever that names
-          if (token !== undefined && !(ref.resolved.getMeta().includes(abaplint.IdentifierMeta.MethodReturning)
-              && this.tokens[Number(token) - 1].text.toLowerCase() !== ref.resolved.getName().toLowerCase())) {
+          if (token !== undefined) {
             this.reference(token, this.definition(ref.resolved));
           }
         } else if (ref.referenceType === abaplint.ReferenceType.InferredType

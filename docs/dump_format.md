@@ -130,6 +130,7 @@ Every token that names a data object, read or written, has one row, the name in 
 The definition is the one that is visible at that token. The token of the type of a constructor expression refers to
 the definition of that type (`definitions.tsv`). The words in front of the colon of a chain (`APPEND w TO: t, u.`) are
 tokens of each of its statements, at the same row and column, and each of these tokens has its row.
+The keyword of `RETURN expr` refers to the `RETURNING` parameter, which it writes (since 2026-12-30).
 
 ### `types.tsv`
 
