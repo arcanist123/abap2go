@@ -106,11 +106,20 @@ me->calculator->total(
 - **A call is on one line, or each argument has a line of its own.** There is nothing in between. This holds for `VALUE`, `NEW` and the definition of a
   method, too.
 - **A block is indented by one step of two blanks**, never by the position of a parenthesis or a word. A longer name then moves no other line.
-- The closing `).` has a line of its own, at the start of the statement.
+- The closing `)` is at the start of a line, in the column where the line with its opening `(` starts. A chain of calls goes on behind it:
+
+```abap
+l_text = me->reader(
+  i_name = l_name
+)->text(
+  i_from = 1
+  i_to = 2
+).
+```
+
 - `=` and `TYPE` are not aligned with those of other lines.
 - A line has at most 100 characters.
-- **A call inside a call is on one line.** If it does not fit, its result gets a name first. So does the first part of a long chain of calls, as there
-  can be no line break in front of `->`.
+- **A call inside a call is on one line.** If it does not fit, its result gets a name first.
 
 ## Errors
 
