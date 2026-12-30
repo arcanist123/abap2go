@@ -61,7 +61,8 @@ The design follows from this:
 - `docs/` - design and status:
   - [aot_for_abap.md](docs/aot_for_abap.md): the design, its guiding principle and its decisions
   - [compiler_roadmap.md](docs/compiler_roadmap.md): the next milestone and the compiler's status
-  - [bootstrap_subset.md](docs/bootstrap_subset.md): the subset of ABAP the compiler's own source is written in
+  - [compiler_style.md](docs/compiler_style.md): how the compiler's own source is written
+  - [bootstrap_subset.md](docs/bootstrap_subset.md): how the compiler is built from its seed, and the subset of ABAP it began with
   - [dump_format.md](docs/dump_format.md): the files between the frontend and the compiler
   - [user_setup.md](docs/user_setup.md): the file with the settings of the users of a compiled program
   - [abaplint_roadmap.md](docs/abaplint_roadmap.md): the work in abaplint, a line of its own

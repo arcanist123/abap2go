@@ -225,6 +225,15 @@ Reached 2026-12-30:
 - **Macros** wait: no milestone program has a `DEFINE` (2026-11-28). Mapping each expanded token back to its
   position, and refusing an object that defines the same macro twice, come with the milestone that takes them.
 
+## Before milestone 4: a compiler that can be read
+
+Decided 2026-12-30. The source is still written in the subset it was bootstrapped with. It is moved to
+[compiler_style.md](compiler_style.md), without a change of the Go it writes.
+- [x] the style guide, with the cost of objects measured (2026-12-30)
+- [ ] `READ TABLE` from the tree to the Go in the new style, its compile time compared with the old code
+- [ ] the other statements, one at a time
+- [ ] references to rows that stay in their method and are only read as plain Go pointers (compiler_style.md, "Speed")
+
 ## Open, outside the milestones
 
 - [ ] **the key search of `WHERE` in the forms that lack it**: `FOR … WHERE` and `LOOP AT GROUP … WHERE` still check every

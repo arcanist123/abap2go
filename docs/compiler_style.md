@@ -1,0 +1,125 @@
+# How the compiler's source is written
+
+**Set 2026-12-30.** This holds for the ABAP in `compiler/src`. It replaces the language rules of the bootstrap subset
+([bootstrap_subset.md](bootstrap_subset.md)), which kept the source small enough to compile itself for the first time. That is done, and
+the source is now written for its readers.
+
+The test of every rule is the same: **someone who knows ABAP, but not this compiler, understands a method on first reading.**
+
+The code from before does not follow the guide yet. New code does, and old code is moved one statement of ABAP at a time (see
+[Moving the old code](#moving-the-old-code)).
+
+## Language
+
+- **Modern ABAP, as far as the seed compiles it**: inline declarations, constructor expressions, table expressions, `xsdbool`, method
+  calls as conditions, enumerated types, objects, interfaces and exceptions.
+- A feature the seed refuses goes into the compiler first, with a new seed, and into its source afterwards.
+- A variable is declared where it gets its value, with `DATA(x)` or `FINAL(x)`. There is no block of `DATA` at the top of a method.
+- `abap_bool`, `abap_true` and `abap_false` are the built-in ones. A class does not declare its own.
+- A flag is tested by itself where it can be: `IF tree->has_child( … ).`, not `= abap_true`.
+- `nodes[ id ]` for a row that must exist. `VALUE #( nodes[ … ] OPTIONAL )` or `READ TABLE` with `sy-subrc` for one that may be missing.
+
+## Classes
+
+- **A class has one subject**, which its name says: the tree of the dump, the Go being written, `READ TABLE`. A class of more than about
+  1,000 lines has more than one.
+- **What belongs together is an object, not a list of parameters.** The tree, the intermediate representation and the Go being written are
+  objects that a class gets once, in its constructor. A method takes only what is special to the call.
+- **One class for each family of statements.** A new statement is a new class and one line where statements are told apart, not a branch in a
+  method that knows all of them.
+- An interface where callers treat several classes alike. Inheritance only for exceptions, or where a subclass really is its superclass.
+- **No global state**: no `CLASS-DATA` and no `STATICS`. What one compilation knows is in objects made for it.
+- Attributes are private, or `READ-ONLY` where others read them.
+
+## Methods
+
+- **A method does one thing at one level.** A method that lowers a statement reads its parts, checks them and builds the result by
+  calling three others.
+- It fits on a screen: about 30 lines, and 60 only for a plain `CASE` over kinds. A comment that heads a part of a method is usually the name
+  of a method still to be written.
+- At most three levels of nesting. Leave early with `RETURN` or `CONTINUE` rather than nest.
+- At most four parameters. More are a structure, or an object that is missing.
+- `RETURNING` for a result. `CHANGING` is the exception.
+
+## Data
+
+- **A field means one thing.** Where the meaning of a component depends on a kind, each kind has a type of its own.
+- **A closed set of values is an enumerated type**, not a string: a misspelt name is then a syntax error. Strings stay where the dump
+  has them, for the kinds of its nodes and types.
+- **A property is a component**, not a word looked for in a string of options.
+- No setting that changes how a later call works. It is a parameter of that call, or a method with a name of its own.
+
+## Names
+
+- Whole words in the language of the reader: ABAP's for what is read, Go's for what is written.
+- A method is a verb with its object (`lower_key`), or a question if it returns a flag (`is_sorted`, `has_child`). A method that only
+  returns something has the name of what it returns (`row_type`).
+- No prefixes for the kind of a variable or a parameter. Types have `ty_`, as a type and an attribute of a class share their names.
+- Global classes begin with `zabap2g_`, exceptions with `zabap2g_cx_`.
+
+## Writing Go
+
+- Go is written through one object that knows about lines and indentation. No tabs and no `APPEND` to a table of lines anywhere else.
+- **The Go can be recognized in the ABAP**: whole lines in string templates, in the order of the result.
+
+```abap
+code->open( |if { table }.Lines() > 0| ).
+code->add( |{ row } = *{ found }| ).
+code->close( ).
+```
+
+## What is not compiled
+
+- A form the compiler does not compile raises an exception where that is noticed, with the reason. It is caught once for each statement, and
+  the next statement is lowered, so that a program is still refused with all its findings.
+- An internal error is an exception of another class and is caught by the report only.
+
+## Comments
+
+- A comment says **why**: a rule of ABAP that surprises, a decision, a measurement. What the code does is said by its names.
+- ABAP Doc for a class and its public methods: one or two sentences. A comment that has to explain a component for each kind shows
+  that a type is missing.
+- A comment names nothing that no longer exists, and has no history. That is what git is for.
+
+## Speed
+
+Readable code comes first, and abap2go has to make it fast: **what is slow in this source is slow in every program we compile.** If a rule of
+this guide costs time, the reason is found before the code is changed. If the reason is the compiler or the runtime, it is improved there. The
+source is made less readable only if that is impossible and the time shows in a whole compilation.
+
+What objects cost was measured before the guide was set (2026-12-30, AMD Ryzen 7 7735HS, Go 1.27.2, medians). The first table finds the third
+child of a node of the tree, four reads by index:
+
+| Way | Time |
+|---|---|
+| static method, the tree passed as a structure (as in the old code) | 33 ns |
+| **method of an object that holds the tree** | **34 ns** |
+| the same with table expressions, `nodes[ id ]-kind` | 38 ns |
+| the same with `READ TABLE … REFERENCE INTO` | 47 ns |
+| a new object for each node, which calls the object of the tree | 56 ns |
+
+The second table has the medians of an earlier run, which was slower throughout, so its rows compare only with each other:
+
+| Way | Time |
+|---|---|
+| append a line: in place; through `CHANGING`; through an object; through chained calls | 31; 32; 31; 35 ns |
+| tell two kinds apart: `CASE` on a string; interface with two classes | 8; 4 ns |
+| return the four children as a table | 291 ns |
+
+- **Objects are free where they replace parameters**: a method call is direct, and an attribute is read through one pointer.
+- Creating an object costs about 20 ns. One for each statement is nothing; one for each access to a node adds up.
+- **A reference to a row is slower than a copy of a narrow row.** It carries the row it lies in and what must not be written, and both are set and
+  checked in every pass. With a plain Go pointer in their place the same method takes 28 ns. The compiler could use one where the
+  reference stays in its method and is only read. Until then the simplest form is right here, too.
+- **Returning a table costs the table**, not the call. A search that needs one child asks for it.
+
+A change to the source is measured with a whole compilation, that of the compiler itself (`npm run seed`).
+
+## Moving the old code
+
+- In small steps, each a pull request: one statement, or one class it needs.
+- **The Go written for every other program stays the same, byte for byte**, and so do the messages of refused programs. The seed changes, as it is
+  written from the source. A change of the Go is a commit of its own.
+- Old and new code work side by side in between. A step removes the old code it replaces.
+- `READ TABLE` is first, from the tree to the Go. It shows whether the guide holds and what the classes around it look like, and its compile
+  time is compared with that of the old code. The guide is corrected by what it shows.
