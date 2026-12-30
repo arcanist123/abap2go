@@ -7,8 +7,8 @@ the source is now written for its readers.
 The test of every rule is the same: **someone who knows ABAP, but not this compiler, understands a method on first reading.**
 
 What is not said here is as in [Clean ABAP](https://github.com/SAP/styleguides/blob/main/clean-abap/CleanABAP.md). The guide differs from it on
-purpose in two points: variables, parameters and types have a prefix, and attributes and methods of the same object are written with `me->`, so
-that no name hides another ([Names](#names)).
+purpose in three points: variables, parameters and types have a prefix, attributes and methods of the same object are written with `me->`, and
+static components and types of the same class with the name of the class, so that no name hides another ([Names](#names)).
 
 The code from before does not follow the guide yet. New code does, and old code is moved one statement of ABAP at a time (see
 [Moving the old code](#moving-the-old-code)).
@@ -19,6 +19,9 @@ The code from before does not follow the guide yet. New code does, and old code 
   calls as conditions, enumerated types, objects, interfaces and exceptions.
 - A feature the seed refuses goes into the compiler first, with a new seed, and into its source afterwards.
 - A variable is declared where it gets its value, with `DATA(l_row)` or `FINAL(l_row)`. There is no block of `DATA` at the top of a method.
+- **No implicit conversions.** Where the types of source and target differ, the conversion is written: `EXACT` where a value could be lost,
+  `CONV` where that is impossible or intended. This holds for assignments, components in `VALUE`, parameters, comparisons and calculations.
+  Not written are a literal that fits its target, a value in a string template, and `abap_true` and `abap_false`.
 - **No chained statements**: no colon, one statement for each declaration (`TYPES BEGIN OF t_node.`, `TYPES kind TYPE string.`).
 - `abap_bool`, `abap_true` and `abap_false` are the built-in ones. A class does not declare its own.
 - A flag is tested by itself where it can be: `IF me->tree->has_child( … ).`, not `= abap_true`.
@@ -33,7 +36,8 @@ The code from before does not follow the guide yet. New code does, and old code 
 - **One class for each family of statements.** A new statement is a new class and one line where statements are told apart, not a branch in a
   method that knows all of them.
 - An interface where callers treat several classes alike. Inheritance only for exceptions, or where a subclass really is its superclass.
-- **No global state**: no `CLASS-DATA` and no `STATICS`. What one compilation knows is in objects made for it.
+- **Static attributes are always written with their class**, also inside it: `zabap2g_tree=>count`, never `count` or `me->count`. What one
+  compilation knows is in objects made for it. No `STATICS`.
 - A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object.
 - Attributes are private, or `READ-ONLY` where others read them.
 
@@ -67,7 +71,8 @@ The code from before does not follow the guide yet. New code does, and old code 
 | local variable, reference or constant | `l_row` |
 | field symbol | `<l_row>` |
 | parameter: `IMPORTING`, `EXPORTING`, `CHANGING`, `RETURNING` | `i_node`, `e_text`, `c_lines`, `r_result` |
-| type | `t_node` |
+| type of a class | `zabap2g_tree=>t_node`, always with the class, also inside it and in its definition. Only its own `TYPES` statement has `t_node` alone |
+| type declared in a method | `t_node` |
 | attribute of an object | `me->nodes`, always with `me->`, no prefix |
 | static attribute, constant or enumerated constant of a class | `zabap2g_tree=>root`, always with the class, also inside it |
 | method of the same object | `me->child( … )` |
