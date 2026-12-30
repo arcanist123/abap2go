@@ -1483,12 +1483,19 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! value, the pointer to an actual parameter, with the row it lies in, for a parameter that keeps it.
+    "! The name of the Go parameter that a checked parameter, or a part of it, is held in.
+    CLASS-METHODS checked_name
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! value, the pointer to an actual parameter, with the row it lies in or the frame of the call it belongs to, for a
+    "! parameter that keeps it. supplied: the call gives it.
     CLASS-METHODS with_row
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 formal    TYPE zabap2g_ir=>ty_argument
                 id        TYPE i
                 value     TYPE string
+                supplied  TYPE abap_bool
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -11973,7 +11980,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         illegal = abap_true.
       ENDIF.
       IF formal-checked = abap_true.
-        value = with_row( EXPORTING ir = ir formal = formal id = argument-source value = value
+        value = with_row( EXPORTING ir = ir formal = formal id = argument-source value = value supplied = argument-supplied
                           CHANGING state = state ).
       ENDIF.
       go = |{ go }, { value }|.
@@ -12772,7 +12779,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD methods.
     DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA parameter TYPE zabap2g_ir=>ty_source.
     DATA index TYPE i.
+    DATA next TYPE i.
     DATA returning TYPE zabap2g_ir=>ty_source.
     DATA body TYPE ty_strings.
     DATA inner TYPE ty_strings.
@@ -12864,6 +12874,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
         line = |\tdefer frame.End()|.
         APPEND line TO lines.
+        next = entry-parameters.
+        WHILE next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          next = argument-next.
+          IF argument-framed = abap_true.
+            READ TABLE ir-sources INTO parameter INDEX argument-source.
+            name = checked_name( parameter ).
+            line = |\t{ name }.Owned(frame)|.
+            APPEND line TO lines.
+          ENDIF.
+        ENDWHILE.
       ENDIF.
       IF state-group_targets = abap_true.
         line = |\tdefer session.LeaveLoops(session.Loops())|.
@@ -12879,17 +12900,37 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
+  METHOD checked_name.
+    DATA plain TYPE zabap2g_ir=>ty_source.
+    DATA length TYPE i.
+
+    plain-kind = `variable`.
+    plain-name = source-name.
+    length = find( val = plain-name sub = `-` ).
+    IF length > 0.
+      plain-name = plain-name+0(length).
+    ENDIF.
+    go = go_name( plain ).
+  ENDMETHOD.
+
   METHOD with_row.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA parameter TYPE zabap2g_ir=>ty_source.
     DATA type TYPE string.
     DATA name TYPE string.
     DATA place TYPE string.
-    DATA length TYPE i.
 
     READ TABLE ir-sources INTO source INDEX id.
     READ TABLE ir-sources INTO parameter INDEX formal-source.
     type = go_type( parameter ).
+    IF formal-framed = abap_true AND supplied = abap_false.
+      go = |abap.RefOf[{ type }]\{P: { value }, Row: abap.Omitted\}|.
+      RETURN.
+    ENDIF.
+    IF source-framed = abap_true.
+      go = |abap.RefOf[{ type }]\{P: { value }, Row: frame\}|.
+      RETURN.
+    ENDIF.
     go = |abap.RefOf[{ type }]\{P: { value }\}|.
     IF source-kind <> `variable` AND source-kind <> `component`.
       RETURN.
@@ -12912,14 +12953,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ELSEIF source-checked = abap_true.
       " a parameter of the caller handed on
-      source-kind = `variable`.
-      source-reference = abap_false.
-      source-checked = abap_false.
-      length = find( val = source-name sub = `-` ).
-      IF length > 0.
-        source-name = source-name+0(length).
-      ENDIF.
-      name = go_name( source ).
+      name = checked_name( source ).
     ELSE.
       RETURN.
     ENDIF.
@@ -14123,6 +14157,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     position = last_dereference( source-name ).
     IF source-framed = abap_true.
       place = |{ place }, Row: frame|.
+    ELSEIF source-checked = abap_true AND position < 0.
+      " a parameter: in the row, or of the call, that the actual parameter is of
+      from = checked_name( source ).
+      place = |{ place }, Row: { from }.Row|.
     ENDIF.
     IF source-locked = abap_true.
       go = |abap.RefOf[{ type }]\{P: { place }, Lock: abap.Constant\}|.

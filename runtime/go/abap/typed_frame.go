@@ -10,3 +10,14 @@ func (f *Frame) In() bool { return !f.ended }
 
 // End is the end of the call.
 func (f *Frame) End() { f.ended = true }
+
+// Omitted is the row of a parameter passed by reference that the call does not supply: its data object belongs to the call
+// of the procedure, whose frame Owned puts there.
+var Omitted = new(Frame)
+
+// Owned gives the parameter r the frame f of the call where the caller does not supply it.
+func (r *RefOf[T]) Owned(f *Frame) {
+	if r.Row == Omitted {
+		r.Row = f
+	}
+}

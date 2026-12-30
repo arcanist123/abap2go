@@ -190,8 +190,8 @@ Steps, each with the runtime before the compiler:
     - [ ] a data reference to local data of a procedure that has ended (found 2026-12-30) stays bound and gives the old value. Per the
       [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenheap_stack_reference.htm) it is no
       longer valid, so `IS BOUND` is expected to be false and a use to end the program. Done for local variables and
-      parameters passed by value: a procedure that such a reference can leave has a frame for each call. Open: parameters
-      passed by reference, once the caller has ended too, and rows of local tables
+      parameters: a procedure that such a reference can leave has a frame for each call, and passes it on with what it
+      passes by reference. Open: rows of local tables
 
 Reached when:
 - [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one

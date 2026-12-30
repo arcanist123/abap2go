@@ -466,7 +466,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! is only passed in; optional; default_node, the node of its DEFAULT in the dump, 0 for none; written, the procedure may
     "! write the actual parameter; asked, IS SUPPLIED asks for it, so that the call tells it.
     "! checked, a call passes a row of a table, or a part of one, and the procedure can remove rows: the parameter is a field
-    "! symbol in the Go source, so that every access to a deleted row ends the program.
+    "! symbol in the Go source, so that every access to a deleted row ends the program. The same where a pointer at the parameter
+    "! may outlive the call: it holds the frame of the call that owns the data object (abap.Frame). framed: that call is the one
+    "! of the procedure itself where the parameter is not supplied, and a call says so.
     "! default_class: the class or interface in which the DEFAULT is evaluated, where it is not that of the method.
     "! Of an actual parameter: supplied, whether the call gives it. given: the parameter of the event, a row of the arguments, that
     "! is passed on to a handler: the RAISE EVENT then tells whether it is supplied.
@@ -481,6 +483,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES written TYPE abap_bool.
       TYPES asked TYPE abap_bool.
       TYPES checked TYPE abap_bool.
+      TYPES framed TYPE abap_bool.
       TYPES supplied TYPE abap_bool.
       TYPES default_class TYPE string.
       TYPES given TYPE i.
