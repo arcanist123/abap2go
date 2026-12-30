@@ -126,7 +126,7 @@ me->calculator->total(
 ).
 ```
 
-- **A call is on one line, or each argument has a line of its own.** There is nothing in between. This holds for `VALUE`, `NEW` and the definition of a
+- **A call is on one line, or each argument has a line of its own.** There is nothing in between. This holds for the definition of a
   method, too.
 - **A block is indented by one step of two blanks**, never by the position of a parenthesis or a word. A longer name then moves no other line.
 - The closing `)` is at the start of a line, in the column where the line with its opening `(` starts. A chain of calls goes on behind it:
@@ -140,9 +140,38 @@ l_text = me->reader(
 ).
 ```
 
+- **Constructor expressions are blocks in the same way.** Each component, row, `WHEN`, `ELSE`, `INIT`, `FOR`, `WHERE` and `NEXT` has a line of its
+  own, and so has the operand of `SWITCH`. A row that does not fit on one line is a block, too:
+
+```abap
+DATA(l_text) = COND string(
+  WHEN l_count = 0 THEN `none`
+  WHEN l_count = 1 THEN `one`
+  ELSE `many`
+).
+DATA(l_name) = SWITCH string(
+  l_count
+  WHEN 0 THEN `none`
+  ELSE `many`
+).
+DATA(l_total) = REDUCE i(
+  INIT l_sum = 0
+  FOR l_item IN l_items
+  WHERE ( price > 1 )
+  NEXT l_sum = l_sum + l_item-price
+).
+DATA(l_items) = VALUE zshop_order=>t_items(
+  ( id = 1 price = 2 )
+  (
+    id = 2
+    price = 3
+  )
+).
+```
+
 - `=` and `TYPE` are not aligned with those of other lines.
 - A line has at most 100 characters.
-- **A call inside a call is on one line.** If it does not fit, its result gets a name first.
+- **A call or constructor expression inside another one is on one line.** If it does not fit, its result gets a name first.
 
 ## Errors
 
