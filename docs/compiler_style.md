@@ -42,6 +42,18 @@ me->code->close( ).
 - What the compiler does not expect, such as a broken dump or a kind no branch knows, is an error of the compiler itself and ends it
   with `ASSERT` ([abap_style.md](abap_style.md), "Errors").
 
+## Lint
+
+`npm run lint` checks the source against the guide, as far as abaplint has rules for it. They are configured in `abaplint.jsonc`, by the sections
+of the guide, with the reason for each rule that is off on purpose.
+
+- **The linter is not the abaplint that parses.** abap2go parses with the latest release. The linter is the branch `abap2go-lint` of our fork,
+  the state of abaplint with our rules that are not merged yet. `scripts/lint.mjs` names the commit and builds it in `external/`, which takes about a
+  minute the first time.
+- The old code has tens of thousands of findings. New code has none: `npm run lint -- --file "/compiler/src/<name>*.*"`.
+- **No `--fix` for all rules on the old code.** The one of `changing_with_reference` would copy the dump and the intermediate representation in
+  every call. `--fix-rules block_indentation` only changes the layout.
+
 ## Speed
 
 Readable code comes first, and abap2go has to make it fast: **what is slow in this source is slow in every program we compile.** If a rule of
