@@ -39,6 +39,9 @@ In the examples, `zshop_` stands for the prefix of the project.
   knows all of them.
 - **No inheritance.** Every class is `FINAL` and has no superclass. Where callers treat several classes alike, these implement an interface, and what
   they share is an object they hold. Where a framework demands a superclass, the class that has it only passes calls on to our own classes.
+- **No events of our own**: no `EVENTS`, `CLASS-EVENTS` or `RAISE EVENT`. They do not say who is called, or in which order. An object that has to tell
+  others something holds references to them, typed with an interface, and calls their method. The events of a framework, such as a double click in
+  SALV, are handled with `SET HANDLER`. The class that handles them only passes them on to our own classes.
 - **Static attributes are always written with their class**, also inside it: `zshop_order=>count`, never `count` or `me->count`. No `STATICS`.
 - A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object, but
   for a method `create` of a class whose objects cannot always be created ([Errors](#errors)).
