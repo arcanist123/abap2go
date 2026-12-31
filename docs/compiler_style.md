@@ -17,7 +17,8 @@ The code from before does not follow the guide yet. New code does, and old code 
 - A method that lowers a statement reads its parts, checks them and builds the result by calling three others.
 - What one compilation knows is in objects made for it, not in static attributes.
 - Names are ABAP's for what is read, and Go's for what is written.
-- Strings stay where the dump has them, for the kinds of its nodes and types. Other closed sets are enumerated types.
+- Strings stay where the dump has them, for the kinds of its nodes and types. Other closed sets are classes
+  ([abap_style.md](abap_style.md), "Data").
 
 ## Writing Go
 

@@ -17,9 +17,9 @@ In the examples, `zshop_` stands for the prefix of the project.
 
 ## Language
 
-- **Modern ABAP**: inline declarations, constructor expressions, table expressions, `xsdbool`, method calls as conditions, enumerated types,
-  objects and interfaces.
-- A variable is declared where it gets its value, with `DATA(l_row)` or `FINAL(l_row)`. There is no block of `DATA` at the top of a method.
+- **Modern ABAP**: inline declarations, constructor expressions, table expressions, `xsdbool`, method calls as conditions, objects
+  and interfaces.
+- A variable is declared where it gets its value, with `DATA(l_row)`. There is no block of `DATA` at the top of a method.
 - **No implicit conversions.** Where the types of source and target differ, the conversion is written: `EXACT` where a value could be lost,
   `CONV` where that is impossible or intended. This holds for assignments, components in `VALUE`, parameters, comparisons and calculations.
   Not written are a literal that fits its target, a value in a string template, and `abap_true` and `abap_false`.
@@ -44,7 +44,8 @@ In the examples, `zshop_` stands for the prefix of the project.
   SALV, are handled with `SET HANDLER`. The class that handles them only passes them on to our own classes.
 - **Static attributes are always written with their class**, also inside it: `zshop_order=>count`, never `count` or `me->count`. No `STATICS`.
 - A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object, but
-  for a method `create` of a class whose objects cannot always be created ([Errors](#errors)).
+  for a method `create` of a class whose objects cannot always be created ([Errors](#errors)), and `from_code` of a closed set of values
+  ([Data](#data)).
 - Attributes are private, or `READ-ONLY` where others read them.
 
 ## Methods
@@ -59,7 +60,36 @@ In the examples, `zshop_` stands for the prefix of the project.
 ## Data
 
 - **A field means one thing.** Where the meaning of a component depends on a kind, each kind has a type of its own.
-- **A closed set of values is an enumerated type**, not a string: a misspelt name is then a syntax error.
+- **A closed set of values is a class with one object for each value**, not a string and not an enumerated type, which ABAP 7.50 does not have. Nobody
+  else can create an object of it, so a misspelt name and any other value are syntax errors:
+
+```abap
+CLASS zshop_payment_kind DEFINITION PUBLIC FINAL CREATE PRIVATE.
+PUBLIC SECTION.
+  CLASS-DATA card    TYPE REF TO zshop_payment_kind READ-ONLY.
+  CLASS-DATA invoice TYPE REF TO zshop_payment_kind READ-ONLY.
+  DATA code TYPE string READ-ONLY.
+  CLASS-METHODS class_constructor.
+  METHODS constructor IMPORTING i_code TYPE string.
+ENDCLASS.
+
+CLASS zshop_payment_kind IMPLEMENTATION.
+  METHOD class_constructor.
+    zshop_payment_kind=>card = NEW zshop_payment_kind( `card` ).
+    zshop_payment_kind=>invoice = NEW zshop_payment_kind( `invoice` ).
+  ENDMETHOD.
+
+  METHOD constructor.
+    me->code = i_code.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+- The values are told apart with `CASE`, `IF` or `COND`. `SWITCH` takes only constants. A `CASE` ends with `WHEN OTHERS` and an `ASSERT`, as a reference
+  can also be initial.
+- What is stored, sorted or sent to others is the `code`, not the reference. A static method `from_code` finds the object for a code, and returns
+  `e_error` if there is none.
+- **Constants are for values that others define**, such as the types of a message. They are in a class of their own, not in an interface.
 - **Two structures are the same if they are defined the same way**: the same names and types in the same order. The name of the type does not matter.
 - **Structures that are not the same are never assigned to or compared with each other.** ABAP does both by position, not by name, and may cut off
   or move values without a word.
@@ -91,7 +121,7 @@ l_line = VALUE #( BASE CORRESPONDING #( l_order ) position = 1 ).
 | type of a class | `zshop_order=>t_item`, always with the class, also inside it and in its definition. Only its own `TYPES` statement has `t_item` alone |
 | type declared in a method | `t_item` |
 | attribute of an object | `me->items`, always with `me->`, no prefix |
-| static attribute, constant or enumerated constant of a class | `zshop_order=>max_items`, always with the class, also inside it |
+| static attribute or constant of a class | `zshop_order=>max_items`, always with the class, also inside it |
 | method of the same object | `me->add_item( … )` |
 | static method | `zshop_text=>quoted( … )`, always with the class, also inside it |
 
@@ -173,10 +203,12 @@ DATA(l_items) = VALUE zshop_order=>t_items(
 
 ```abap
 CASE l_kind.
-WHEN zshop_kind=>card.
+WHEN zshop_payment_kind=>card.
   l_fee = 2.
-WHEN OTHERS.
+WHEN zshop_payment_kind=>invoice.
   l_fee = 0.
+WHEN OTHERS.
+  ASSERT `unknown kind of payment` = ``.
 ENDCASE.
 ```
 
