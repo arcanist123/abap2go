@@ -177,14 +177,33 @@ WHEN OTHERS.
 ENDCASE.
 ```
 
-- **In consecutive lines these are in one column**: the `=` of arguments and components, `TYPE` and `VALUE` in a structure, and comments behind the
-  code. Everywhere else there is one blank, also in assignments, in `DATA` statements and in the parameters of a method.
+- **In consecutive lines these are in one column**: the `=` of arguments and components, `TYPE` and `VALUE` of declarations with the same keyword,
+  `TYPE` of the parameters of a method, and comments behind the code. Everywhere else there is one blank, also in assignments. An empty line, a
+  comment or something with more than one line ends the column.
 
 ```abap
 TYPES BEGIN OF t_item.
   TYPES id    TYPE i.
   TYPES price TYPE i.
 TYPES END OF t_item.
+CONSTANTS max_items TYPE i      VALUE 10.
+CONSTANTS currency  TYPE string VALUE `EUR`.
+METHODS find
+  IMPORTING
+    i_id       TYPE i
+    i_customer TYPE string
+  EXPORTING
+    e_item  TYPE zshop_order=>t_item
+    e_error TYPE REF TO zshop_error.
+```
+
+- **A declaration or parameter that is too long is split in front of its additions**, such as `WITH … KEY`, `VALUE`, `READ-ONLY`, `DEFAULT` and
+  `OPTIONAL`. `TYPE` stays behind the name. The blanks of a column count for the length of the line.
+
+```abap
+TYPES t_items TYPE STANDARD TABLE OF zshop_order=>t_item
+  WITH NON-UNIQUE KEY id
+  WITH NON-UNIQUE SORTED KEY by_price COMPONENTS price id.
 ```
 
 - There is one empty line between methods, and at most one anywhere else. Comments start with `"`.
