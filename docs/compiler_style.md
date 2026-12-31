@@ -51,8 +51,8 @@ of the guide, with the reason for each rule that is off on purpose.
   the state of abaplint with our rules that are not merged yet. `scripts/lint.mjs` names the commit and builds it in `external/`, which takes about a
   minute the first time.
 - The old code has tens of thousands of findings. New code has none: `npm run lint -- --file "/compiler/src/<name>*.*"`.
-- **No `--fix` for all rules on the old code.** The one of `changing_with_reference` would copy the dump and the intermediate representation in
-  every call. `--fix-rules block_indentation` only changes the layout.
+- **No `--fix` for all rules on the old code.** It would change tens of thousands of places at once, which nobody can review.
+  `--fix-rules block_indentation` only changes the layout.
 
 ## Speed
 

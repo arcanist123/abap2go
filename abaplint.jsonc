@@ -65,7 +65,9 @@
     // ---- Classes
     "no_inheritance": { "requireFinal": true },
     "no_events": true,
-    "changing_with_reference": { "enabled": true },
+    // also what can only be a part of the variable that is changed, eg. a field symbol
+    "changing_passed_twice": { "reportPossible": true },
+    "slow_parameter_passing": true,
     "no_public_attributes": { "allowReadOnly": true },
     "no_aliases": true,
     "static_call_via_instance": true,
@@ -173,6 +175,5 @@
     // use_class_based_exceptions, prefer_raise_exception_new, prefer_raise_message: errors are values
     // max_one_method_output_parameter, prefer_returning_to_exporting: a result and e_error are both EXPORTING
     // prefer_insert_into_table: lines are added to a standard table with APPEND
-    // slow_parameter_passing: parameters are passed by value where the method changes something, also attributes of its object
   }
 }
