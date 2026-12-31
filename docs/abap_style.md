@@ -9,6 +9,7 @@ purpose:
 - variables, parameters and types have a prefix, and components of the own class are written with `me->` or the name of the class, so that no
   name hides another ([Names](#names))
 - errors are values, not exceptions ([Errors](#errors))
+- data is a structure with static methods, and an object needs a reason ([Classes](#classes))
 - there is no inheritance ([Classes](#classes))
 - conversions are written ([Language](#language))
 - the layout is that of a formatter, with calls indented in blocks and not behind their parenthesis ([Layout](#layout))
@@ -33,20 +34,84 @@ In the examples, `zshop_` stands for the prefix of the project.
 ## Classes
 
 - **A class has one subject**, which its name says. A class of more than about 1,000 lines has more than one.
-- **What belongs together is an object, not a list of parameters.** A class gets the objects it works with once, in its constructor. A method
-  takes only what is special to the call.
-- **One class for each kind of thing.** A new kind is a new class and one line where the kinds are told apart, not a branch in a method that
-  knows all of them.
-- **No inheritance.** Every class is `FINAL` and has no superclass. Where callers treat several classes alike, these implement an interface, and what
-  they share is an object they hold. Where a framework demands a superclass, the class that has it only passes calls on to our own classes.
+- **Data is a structure, and its class has the methods for it**, as in Go. The structure is the type `t_self` of the class. The methods are static and
+  get it as a parameter: `i_self` if they only read it, `c_self` if they change it. So the signature and the call show what changes:
+
+```abap
+CLASS zshop_order DEFINITION PUBLIC FINAL CREATE PRIVATE.
+PUBLIC SECTION.
+  TYPES BEGIN OF t_item.
+    TYPES id    TYPE i.
+    TYPES price TYPE i.
+  TYPES END OF t_item.
+  TYPES t_items TYPE STANDARD TABLE OF zshop_order=>t_item WITH EMPTY KEY.
+  TYPES BEGIN OF t_self.
+    TYPES customer TYPE string.
+    TYPES items    TYPE zshop_order=>t_items.
+  TYPES END OF t_self.
+  CLASS-METHODS total
+    IMPORTING
+      i_self TYPE zshop_order=>t_self
+    RETURNING
+      VALUE(r_result) TYPE i.
+  CLASS-METHODS add_item
+    IMPORTING
+      VALUE(i_item) TYPE zshop_order=>t_item
+    CHANGING
+      c_self TYPE zshop_order=>t_self.
+ENDCLASS.
+```
+
+```abap
+zshop_order=>add_item(
+  EXPORTING
+    i_item = l_item
+  CHANGING
+    c_self = l_order
+).
+DATA(l_total) = zshop_order=>total( l_order ).
+```
+
+- **Everyone may read the components, but only the methods of the class change them.** This is a convention, ABAP does not check it.
+- **A method that changes something takes its other parameters by value**: `VALUE(i_item)`. ABAP passes references otherwise, so an `i_item` that is a
+  part of `c_self` would change while the method runs. This holds for a method that changes the attributes of its object, too.
+- **What a call returns never goes into a variable that is passed to it as `IMPORTING`**, as clearing the result would clear the input.
+- A method checks everything that can fail before it changes `c_self`, so that after an error the structure is as before.
+- **An object needs a reason.** Start with a structure and static methods. An object is only for:
+  - a method that is chosen at run time: callers treat several kinds alike, or a test puts a double in the place of the outside world. Only an object
+    can implement an interface. One that stands for a kind of data holds a copy of the structure, not a reference to it.
+  - a framework that demands one, such as a handler of its events.
+  - a value of a closed set, so that ABAP checks its type ([Data](#data)).
+  - something that many methods add to, such as a log or the text being written: `me->code->add( l_line ).` is one line, a call with `c_self` is six.
+  - an error ([Errors](#errors)).
+- **Only the outside world gets a test double**: the database, files, the clock, the network, the user. It is behind an interface. A test of
+  anything else runs its real code.
+- **A calculation does not read or write the outside world.** It gets its data as parameters: first read, then calculate, then write. Where the
+  calculation decides what has to be read, it gets the object that reads as a parameter, typed with the interface.
+- **An object gets the objects it works with once, in its constructor.** They are not passed from method to method. A method takes only what is
+  special to the call.
+- **Many of a thing are a table of its structure**, and many of different kinds a table of references to their interface:
+
+```abap
+DATA l_orders   TYPE STANDARD TABLE OF zshop_order=>t_self WITH EMPTY KEY.
+DATA l_payments TYPE STANDARD TABLE OF REF TO zshop_payment WITH EMPTY KEY.
+APPEND NEW zshop_card_payment( l_card ) TO l_payments.
+```
+
+- **An interface has only methods and types**, no attributes. It either asks or commands. Code that only reads an object that others change gets an interface
+  that only asks.
+- **One class for each kind of thing.** Where the kinds are treated alike, a new kind is a new class and one line where the kinds are told apart,
+  not a branch in a method that knows all of them.
+- **No inheritance.** Every class is `FINAL` and has no superclass. What several classes share is a structure or an object they hold. Where a
+  framework demands a superclass, the class that has it only passes calls on to our own classes.
 - **No events of our own**: no `EVENTS`, `CLASS-EVENTS` or `RAISE EVENT`. They do not say who is called, or in which order. An object that has to tell
   others something holds references to them, typed with an interface, and calls their method. The events of a framework, such as a double click in
   SALV, are handled with `SET HANDLER`. The class that handles them only passes them on to our own classes.
 - **Static attributes are always written with their class**, also inside it: `zshop_order=>count`, never `count` or `me->count`. No `STATICS`.
-- A static method is only for a function without state, whose result depends on its parameters alone. Everything else is a method of an object, but
+- **The result of a static method depends on its parameters alone.** It uses no static attributes. What needs more is a method of an object, but
   for a method `create` of a class whose objects cannot always be created ([Errors](#errors)), and `from_code` of a closed set of values
   ([Data](#data)).
-- Attributes are private, or `READ-ONLY` where others read them.
+- Attributes of an object are private, or `READ-ONLY` where others read them.
 
 ## Methods
 
@@ -55,7 +120,8 @@ In the examples, `zshop_` stands for the prefix of the project.
   of a method still to be written.
 - At most three levels of nesting. Leave early with `RETURN` or `CONTINUE` rather than nest.
 - At most four parameters. More are a structure, or an object that is missing.
-- `RETURNING` for the result of a method that cannot fail, `EXPORTING` for one that can ([Errors](#errors)). `CHANGING` is rare.
+- `RETURNING` for the result of a method that cannot fail, `EXPORTING` for one that can ([Errors](#errors)). `CHANGING` is for `c_self`, and rare
+  otherwise.
 
 ## Data
 
@@ -117,6 +183,7 @@ l_line = VALUE #( BASE CORRESPONDING #( l_order ) position = 1 ).
 |---|---|
 | local variable, reference or constant | `l_item` |
 | field symbol | `<l_item>` |
+| the structure that the methods of a class are for | `t_self`, as a parameter `i_self` or `c_self`, the first behind its keyword |
 | parameter: `IMPORTING`, `EXPORTING`, `CHANGING`, `RETURNING` | `i_item`, `e_text`, `c_lines`, `r_result` |
 | type of a class | `zshop_order=>t_item`, always with the class, also inside it and in its definition. Only its own `TYPES` statement has `t_item` alone |
 | type declared in a method | `t_item` |
@@ -316,9 +383,12 @@ IF sy-subrc <> 0.
 ENDIF.
 ```
 
+- **What happens in normal operation is a result, not an error.** A search that finds nothing returns `e_found`, without a text.
+- **An error is an object because it is passed on so often**: `l_error->wrap( … )` is one line. It never changes, `wrap` returns a new one.
 - **A framework that expects an exception gets one.** Where an interface we implement declares `RAISING`, its method calls ours, and raises the
   exception of the framework as its last step if there is an `l_error`. Nothing else raises.
 - `EXPORTING` parameters are cleared first, as they may still hold what the caller had in them.
+- What can fail while a structure is built is a static method `create` with `e_self` and `e_error`.
 - A constructor cannot return an error. A class whose objects cannot always be created has a static method `create` with `e_error`.
 - A row that may be missing is read with `READ TABLE` and `sy-subrc`. `OPTIONAL` is only for a row whose initial value is the wanted default.
 
@@ -335,4 +405,4 @@ Readable code comes first. It is made less readable only where a measurement of 
 
 ## Not covered yet
 
-Database access and unit tests.
+Database access, and how unit tests are written.
