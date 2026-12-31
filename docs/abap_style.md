@@ -111,7 +111,8 @@ l_order = VALUE #( BASE l_other id = 1 ).
 
 ## Layout
 
-The source is read from top to bottom, not from left to right. As `rustfmt` does it: what fits is on one line, and what does not is a block.
+The source is read from top to bottom, not from left to right. What does not fit on one line is a block, and so is
+every call with several arguments.
 
 ```abap
 DATA(l_discount) = me->discount(
@@ -128,8 +129,9 @@ me->calculator->total(
 ).
 ```
 
-- **A call is on one line, or each argument has a line of its own.** There is nothing in between. This holds for the definition of a
-  method, too.
+- **A call with several arguments is never on one line**: each argument has a line of its own, however short the call is. This holds for methods,
+  `NEW` of a class and built-in functions, and for the parameters in the definition of a method. A call with one argument or none is on one line
+  if it fits.
 - **A block is indented by one step of two blanks**, never by the position of a parenthesis or a word. A longer name then moves no other line.
 - The closing `)` is at the start of a line, in the column where the line with its opening `(` starts. A chain of calls goes on behind it:
 
@@ -142,8 +144,9 @@ l_text = me->reader(
 ).
 ```
 
-- **Constructor expressions are blocks in the same way.** Each component, row, `WHEN`, `ELSE`, `INIT`, `FOR`, `WHERE` and `NEXT` has a line of its
-  own, and so has the operand of `SWITCH`. A row that does not fit on one line is a block, too:
+- **Constructor expressions that do not fit on one line are blocks in the same way.** Several components may share a line if the whole
+  expression or row fits on it: `VALUE #( id = 1 price = 2 )`. In a block, each component, row, `WHEN`, `ELSE`, `INIT`, `FOR`, `WHERE` and
+  `NEXT` has a line of its own, and so has the operand of `SWITCH`. A row that does not fit on one line is a block, too:
 
 ```abap
 DATA(l_text) = COND string(
@@ -173,7 +176,8 @@ DATA(l_items) = VALUE zshop_order=>t_items(
 
 - `=` and `TYPE` are not aligned with those of other lines.
 - A line has at most 100 characters.
-- **A call or constructor expression inside another one is on one line.** If it does not fit, its result gets a name first.
+- **A call or constructor expression inside another one is on one line.** If it does not fit, or is a call with several arguments, its result gets a
+  name first. So does the result of a call with several arguments in a string template or a condition.
 
 ## Errors
 
