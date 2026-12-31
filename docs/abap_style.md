@@ -11,7 +11,7 @@ purpose:
 - errors are values, not exceptions ([Errors](#errors))
 - there is no inheritance ([Classes](#classes))
 - conversions are written ([Language](#language))
-- calls are indented in blocks, not behind their parenthesis ([Layout](#layout))
+- the layout is that of a formatter, with calls indented in blocks and not behind their parenthesis ([Layout](#layout))
 
 In the examples, `zshop_` stands for the prefix of the project.
 
@@ -61,25 +61,15 @@ In the examples, `zshop_` stands for the prefix of the project.
 - **Structures that are not the same are never assigned to or compared with each other.** ABAP does both by position, not by name, and may cut off
   or move values without a word.
 - **A conversion of a structure gives every component of the target a value.** `CORRESPONDING` alone is enough where each of them has a component of the
-  same name and type in the source, in whatever order. Otherwise `VALUE` names the rest, and those whose types differ:
+  same name and type in the source, in whatever order. Otherwise `VALUE` names the rest, also what stays initial, and those whose types differ:
 
 ```abap
 l_order = CORRESPONDING #( l_line ).
-l_line = VALUE #(
-  BASE CORRESPONDING #( l_order )
-  position = 1
-).
+l_line = VALUE #( BASE CORRESPONDING #( l_order ) position = 1 ).
 ```
 
-- **A `VALUE` of a structure names all components or has a `BASE`**, so that a component added to the type later is noticed wherever one is built. That the
-  rest stays initial is written, too, like `..Default::default()` in Rust. `VALUE #( )` alone is the initial structure.
-
-```abap
-l_order = VALUE #( id = 1 price = 2 ).
-l_order = VALUE #( BASE VALUE #( ) id = 1 ).
-l_order = VALUE #( BASE l_other id = 1 ).
-```
-
+- **A `VALUE` that builds a new structure names only what is not initial**: `VALUE #( id = 1 )`. One that copies several components of another
+  structure is a conversion and starts with `BASE CORRESPONDING`.
 - **A property is a component**, not a word looked for in a string of options.
 - No setting that changes how a later call works. It is a parameter of that call, or a method with a name of its own.
 
@@ -111,17 +101,15 @@ l_order = VALUE #( BASE l_other id = 1 ).
 
 ## Layout
 
-The source is read from top to bottom, not from left to right. What does not fit on one line is a block, and so is
-every call with several arguments.
+**There is one format, and a tool decides it**: the rule `block_indentation` of abaplint with the option `fullFormat`. Its quick fix rewrites the
+source, so nobody formats by hand or discusses layout. The line breaks somebody typed do not matter, except at comments. The other layout rules
+of abaplint are off, as some contradict it. Only `line_length` stays on, with 100. This section says what the format looks like. Where the two differ, the tool is right.
 
 ```abap
-DATA(l_discount) = me->discount(
-  i_customer = l_customer
-  i_date = l_date
-).
+DATA(l_discount) = me->discount( i_customer = l_customer i_date = l_date ).
 me->calculator->total(
   EXPORTING
-    i_order = l_order
+    i_order    = l_order
     i_discount = l_discount
   IMPORTING
     e_total = DATA(l_total)
@@ -129,24 +117,33 @@ me->calculator->total(
 ).
 ```
 
-- **A call with several arguments is never on one line**: each argument has a line of its own, however short the call is. This holds for methods,
-  `NEW` of a class and built-in functions, and for the parameters in the definition of a method. A call with one argument or none is on one line
-  if it fits.
-- **A block is indented by one step of two blanks**, never by the position of a parenthesis or a word. A longer name then moves no other line.
+- **A statement is on one line if it has at most 100 characters**, with its indentation. A longer one is split at its clauses, at `AND` and `OR`, in
+  front of the operators of a calculation, and in its lists.
+- **A list is on one line if it has at most 60 characters**: arguments, components, rows, and what is in the brackets of `COND`, `SWITCH` and
+  `REDUCE`. In a longer one each part has a line of its own. This holds for the parameters in the definition of a method, too.
+- **More than one of the words like `EXPORTING` and `IMPORTING` are never on one line.** Each is alone on its line, with its parameters below.
+- **A block is indented by one step of two blanks**, never by the position of a parenthesis or a word. The other lines of a statement are, too, and
+  by two steps if the statement opens a block, so that a condition does not run into the code below it:
+
+```abap
+IF l_order_customer = l_invoice_customer
+    AND l_order_currency = l_invoice_currency
+    AND l_order_total = l_invoice_total.
+  l_matches = abap_true.
+ENDIF.
+```
+
 - The closing `)` is at the start of a line, in the column where the line with its opening `(` starts. A chain of calls goes on behind it:
 
 ```abap
-l_text = me->reader(
-  i_name = l_name
-)->text(
-  i_from = 1
-  i_to = 2
+l_text = me->reader( i_name = l_name )->text(
+  i_from      = l_first_position
+  i_to        = l_last_position
+  i_separator = l_separator
 ).
 ```
 
-- **Constructor expressions that do not fit on one line are blocks in the same way.** Several components may share a line if the whole
-  expression or row fits on it: `VALUE #( id = 1 price = 2 )`. In a block, each component, row, `WHEN`, `ELSE`, `INIT`, `FOR`, `WHERE` and
-  `NEXT` has a line of its own, and so has the operand of `SWITCH`. A row that does not fit on one line is a block, too:
+- Constructor expressions are blocks in the same way:
 
 ```abap
 DATA(l_text) = COND string(
@@ -154,11 +151,7 @@ DATA(l_text) = COND string(
   WHEN l_count = 1 THEN `one`
   ELSE `many`
 ).
-DATA(l_name) = SWITCH string(
-  l_count
-  WHEN 0 THEN `none`
-  ELSE `many`
-).
+DATA(l_name) = SWITCH string( l_count WHEN 0 THEN `none` ELSE `many` ).
 DATA(l_total) = REDUCE i(
   INIT l_sum = 0
   FOR l_item IN l_items
@@ -167,17 +160,50 @@ DATA(l_total) = REDUCE i(
 ).
 DATA(l_items) = VALUE zshop_order=>t_items(
   ( id = 1 price = 2 )
-  (
-    id = 2
-    price = 3
-  )
+  ( id = 2 price = 3 )
+  ( id = 3 price = 5 )
 ).
 ```
 
-- `=` and `TYPE` are not aligned with those of other lines.
-- A line has at most 100 characters.
-- **A call or constructor expression inside another one is on one line.** If it does not fit, or is a call with several arguments, its result gets a
-  name first. So does the result of a call with several arguments in a string template or a condition.
+- **A branch or section is in the column of the statement it belongs to**: `WHEN` of `CASE`, `CATCH` of `TRY`, `ELSE` of `IF`, and `PUBLIC SECTION`
+  of `CLASS`.
+
+```abap
+CASE l_kind.
+WHEN zshop_kind=>card.
+  l_fee = 2.
+WHEN OTHERS.
+  l_fee = 0.
+ENDCASE.
+```
+
+- **In consecutive lines these are in one column**: the `=` of arguments and components, `TYPE` and `VALUE` in a structure, and comments behind the
+  code. Everywhere else there is one blank, also in assignments, in `DATA` statements and in the parameters of a method.
+
+```abap
+TYPES BEGIN OF t_item.
+  TYPES id    TYPE i.
+  TYPES price TYPE i.
+TYPES END OF t_item.
+```
+
+- There is one empty line between methods, and at most one anywhere else. Comments start with `"`.
+
+What the tool does not decide:
+- **Constructor expressions are not nested.** The result of the inner one gets a name first. Allowed inside a call or another constructor expression
+  are only `CONV`, `EXACT`, `CORRESPONDING`, `REF` and `CAST`, and any constructor expression directly behind `BASE`. The rows of a table are not nested.
+
+```abap
+DATA(l_address) = VALUE zshop_order=>t_address( city = l_city ).
+l_order = VALUE #( id = 1 address = l_address ).
+DATA(l_count) = COND i( WHEN l_is_empty = abap_true THEN 1 ELSE 2 ).
+me->add( l_count ).
+```
+
+- **A call inside another call or constructor expression has at most one argument.** Otherwise its result gets a name first.
+- **What is inside something else is on one line**: an expression that may be nested, and a call in a string template or a condition. If the tool
+  splits it, its result gets a name first.
+- **Comments and literals are not split by the tool.** They are kept within the 100 characters by hand.
 
 ## Errors
 
@@ -191,7 +217,7 @@ me->read(
   EXPORTING
     i_name = l_name
   IMPORTING
-    e_text = DATA(l_text)
+    e_text  = DATA(l_text)
     e_error = DATA(l_error)
 ).
 IF l_error IS BOUND.
@@ -213,9 +239,9 @@ ASSERT |unknown kind { l_kind }| = ||.
 
 ```abap
 TRY.
-    e_bytes = cl_abap_conv_codepage=>create_out( )->convert( i_text ).
-  CATCH cx_sy_conversion_codepage INTO DATA(l_exception).
-    e_error = zshop_error=>from( l_exception ).
+  e_bytes = cl_abap_conv_codepage=>create_out( )->convert( i_text ).
+CATCH cx_sy_conversion_codepage INTO DATA(l_exception).
+  e_error = zshop_error=>from( l_exception ).
 ENDTRY.
 ```
 
@@ -229,7 +255,7 @@ CALL FUNCTION 'Z_SHOP_READ_PRICE'
     e_price = e_price
   EXCEPTIONS
     not_found = 1
-    OTHERS = 2.
+    OTHERS    = 2.
 IF sy-subrc <> 0.
   e_error = zshop_error=>with_text( |no price for { i_item }: { sy-subrc }| ).
   RETURN.
