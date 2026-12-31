@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPOSITORY = "https://github.com/arcanist123/abaplint.git";
-const COMMIT = "0476964c4d1e905248e79ccf6d4022834508505a";
+const COMMIT = "f00089c83ae0f9ad41c456a8dca78f871abc4e26";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const linter = join(root, "external", "abaplint-lint");

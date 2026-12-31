@@ -56,7 +56,7 @@ PUBLIC SECTION.
       VALUE(r_result) TYPE i.
   CLASS-METHODS add_item
     IMPORTING
-      VALUE(i_item) TYPE zshop_order=>t_item
+      i_item TYPE zshop_order=>t_item
     CHANGING
       c_self TYPE zshop_order=>t_self.
 ENDCLASS.
@@ -73,8 +73,21 @@ DATA(l_total) = zshop_order=>total( l_order ).
 ```
 
 - **Everyone may read the components, but only the methods of the class change them.** This is a convention, ABAP does not check it.
-- **A method that changes something takes its other parameters by value**: `VALUE(i_item)`. ABAP passes references otherwise, so an `i_item` that is a
-  part of `c_self` would change while the method runs. This holds for a method that changes the attributes of its object, too.
+- **What a call changes is not passed to it a second time.** An argument is never a part of the variable passed as `c_self`, also not through a field
+  symbol or a reference. ABAP passes references, so it would change while the method runs. It is copied to a variable first:
+
+```abap
+DATA(l_item) = l_order-items[ 1 ].
+zshop_order=>add_item(
+  EXPORTING
+    i_item = l_item
+  CHANGING
+    c_self = l_order
+).
+```
+
+- The same holds for a method that changes attributes of its object: the ones it changes are not passed to it.
+- **Parameters are passed by reference.** `VALUE(i_item)` is only for a method whose callers do not follow this guide.
 - **What a call returns never goes into a variable that is passed to it as `IMPORTING`**, as clearing the result would clear the input.
 - A method checks everything that can fail before it changes `c_self`, so that after an error the structure is as before.
 - **An object needs a reason.** Start with a structure and static methods. An object is only for:
