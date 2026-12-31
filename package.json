@@ -12,6 +12,7 @@
     "build:seed": "go -C compiler/seed build -trimpath -o ../../build/seed/ .",
     "seed": "npm run build && node scripts/seed.mjs",
     "test": "npm run build && node --test \"build/test/*.test.js\" && npm run test:go",
+    "lint": "node scripts/lint.mjs",
     "test:go": "cd runtime/go && go vet ./...",
     "hello": "npm run build && node build/src/cli.js --input examples/hello --root ZHELLO --out out/hello",
     "classrun": "npm run build && node build/src/cli.js --input examples/classrun --root ZCL_HELLO --out out/classrun"

@@ -1,0 +1,178 @@
+// The rules of docs/abap_style.md as far as abaplint can check them. "npm run lint" runs them, with a linter of its own (scripts/lint.mjs).
+// abap2go does not read this file when it compiles: what it checks is in src/validation.ts.
+{
+  "global": {
+    "files": "/compiler/src/**/*.*",
+    // an option that is not named here has the default of its rule
+    "ruleOptionDefaults": true
+  },
+  "dependencies": [
+    { "folder": "/lib", "files": "/src/**/*.*" }
+  ],
+  "syntax": {
+    "version": "v750",
+    "errorNamespace": "."
+  },
+  "rules": {
+    // ---- the source is valid
+    "parser_error": true,
+    "check_syntax": true,
+    "unknown_types": true,
+    "implement_methods": true,
+    "begin_end_names": true,
+    "method_implemented_twice": true,
+    "check_abstract": true,
+
+    // ---- Language
+    "obsolete_statement": true,
+    "functional_writing": true,
+    "use_new": true,
+    "prefer_inline": true,
+    "prefer_corresponding": true,
+    "prefer_string_template": true,
+    "prefer_xsdbool": true,
+    "use_bool_expression": true,
+    "prefer_abap_bool": true,
+    "prefer_abap_bool_values": true,
+    "prefer_is_bound": true,
+    "prefer_is_not": true,
+    "preferred_compare_operator": true,
+    "no_macros": true,
+    "implicit_conversion": {
+      "assignments": true,
+      "valueComponents": true,
+      "parameters": true,
+      "comparisons": true,
+      "calculations": true
+    },
+    "redundant_conversion": true,
+    // no colon: the first reports chains of one statement, the second all others
+    "unnecessary_chaining": { "ignoreExceptions": false },
+    "chain_mainly_declarations": {
+      "definitions": false,
+      "write": false,
+      "move": false,
+      "refresh": false,
+      "unassign": false,
+      "clear": false,
+      "hide": false,
+      "free": false,
+      "include": false,
+      "check": false,
+      "sort": false
+    },
+
+    // ---- Classes
+    "no_inheritance": { "requireFinal": true },
+    "no_events": true,
+    "changing_with_reference": { "enabled": true },
+    "no_public_attributes": { "allowReadOnly": true },
+    "no_aliases": true,
+    "static_call_via_instance": true,
+    "forbidden_statement": { "statements": ["Static", "StaticBegin"] },
+
+    // ---- Methods
+    // the guide says about 30 lines, and 60 for a plain CASE: only what is too long in any case is reported
+    "method_length": { "statements": 60, "errorWhenEmpty": false },
+    "nesting": { "depth": 3 },
+    "mix_returning": true,
+    "returning_not_assigned": true,
+    "exit_or_check": true,
+
+    // ---- Data
+    "complete_structure_conversion": { "byPosition": true, "byName": true },
+
+    // ---- Names
+    "self_reference": { "attributes": true, "methods": true },
+    "static_component_prefix": { "attributes": true, "constants": true, "methods": true, "types": true },
+    "local_variable_names": { "expectedData": "^L_.+$", "expectedConstant": "^L_.+$", "expectedFS": "^<L_.+>$" },
+    "method_parameter_names": {
+      "ignoreExceptions": false,
+      "importing": "^I_.+$",
+      "exporting": "^E_.+$",
+      "changing": "^C_.+$",
+      "returning": "^R_RESULT$"
+    },
+    "types_naming": { "pattern": "^T_.+$" },
+    // attributes and constants have no prefix, so that nothing local can hide them
+    "class_attribute_names": {
+      "patternKind": "forbidden",
+      "ignoreExceptions": false,
+      "ignoreLocal": false,
+      "statics": "^[LIECRT]_",
+      "instance": "^[LIECRT]_",
+      "constants": "^[LIECRT]_"
+    },
+    "object_naming": { "clas": "^ZABAP2G_", "intf": "^ZABAP2G_", "prog": "^ZABAP2G_" },
+    "keyword_case": { "ignoreExceptions": false, "ignoreLowerClassImplmentationStatement": false },
+    "no_exclamation_escape": true,
+
+    // ---- Layout: block_indentation is the whole format, so every other layout rule is off
+    "block_indentation": { "fullFormat": true },
+    "line_length": { "length": 100 },
+    "no_nested": { "enabled": true, "allowSimpleCalls": true, "allowSimpleConstructors": true },
+
+    // ---- Errors
+    "no_exceptions": { "enabled": true },
+    "check_error_parameter": { "parameterName": "^E_ERROR$" },
+    "clear_exporting_parameters": { "allPaths": true },
+    "check_subrc": true,
+    "stale_subrc": true,
+    "unhandled_classic_exception": true,
+    "classic_exceptions_overlap": true,
+    "when_others_last": true,
+
+    // ---- Comments
+    "abapdoc": { "checkLocal": true, "classDefinition": true, "interfaceDefinition": true, "ignoreConstructors": true },
+    "abapdoc_empty": true,
+    "abapdoc_parameter_names": true,
+    "wrong_abapdoc_position": true,
+    "commented_code": true,
+
+    // ---- what is unused
+    "unused_variables": true,
+    "unused_types": true,
+    "unused_methods": true,
+    "unreachable_code": true,
+    "empty_statement": true,
+    "empty_structure": true,
+    "identical_conditions": true,
+    "identical_contents": true,
+    "identical_move": true,
+
+    // ---- what is probably a bug
+    "constant_condition": true,
+    "changing_sorted_line": true,
+    "character_field_literal_blanks": true,
+    "delete_index_in_loop": true,
+    "field_symbol_never_assigned": true,
+    "importing_reference_escapes": true,
+    "inline_generic_source": true,
+    "integer_division_rounds": true,
+    "invalid_date_literal": true,
+    "invalid_table_index": true,
+    "is_assigned_in_loop": true,
+    "literal_exceeds_target": true,
+    "loop_target_misuse": true,
+    "method_overwrites_builtin": true,
+    "preferred_parameter_ignored": true,
+    "sort_empty_key": true,
+    "sort_required": true,
+    "suspicious_loop": true,
+    "sy_modification": true,
+    "sy_tabix_after_read": true,
+    "sy_tabix_overwritten_in_loop": true,
+    "table_expression_after_split": true,
+    "uncatchable_duplicate_key": true,
+    "value_duplicate_key": true
+
+    // ---- Off, as they contradict the guide
+    // prefix_is_current_class: the own class is always named
+    // no_prefixes: names have prefixes
+    // unnecessary_copy, alias_never_reassigned, single_use_expression_temp, prefer_inline_cast: a name for a result replaces nesting
+    // use_class_based_exceptions, prefer_raise_exception_new, prefer_raise_message: errors are values
+    // max_one_method_output_parameter, prefer_returning_to_exporting: a result and e_error are both EXPORTING
+    // prefer_insert_into_table: lines are added to a standard table with APPEND
+    // slow_parameter_passing: parameters are passed by value where the method changes something, also attributes of its object
+  }
+}
