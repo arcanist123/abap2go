@@ -2,7 +2,7 @@
 //
 //   npm run lint                    all of compiler/src
 //   npm run lint -- --fix           with the quick fixes
-//   npm run lint -- --file <glob>   the issues of these files only
+//   npm run lint -- --file <glob>   these files only. The types of all others are unknown then, so this is for the layout
 //
 // The linter is not the abaplint that abap2go parses with. That one is the latest release, in node_modules. The linter is
 // the branch abap2go-lint of our fork, which has rules that are not released yet. It is built in external/abaplint-lint,
