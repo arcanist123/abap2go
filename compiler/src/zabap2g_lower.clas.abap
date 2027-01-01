@@ -5152,7 +5152,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " each START-OF-SELECTION starts a block; the statements before the first one are a block of their own
     list = zabap2g_ir=>new_list( CHANGING ir = ir ).
     APPEND list TO ir-blocks.
-    children = zabap2g_cst=>children( dump = dump node = root ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = root ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `statement` AND row-kind = `StartOfSelection`.
@@ -5266,7 +5266,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     " without METHOD and ENDMETHOD
-    children = zabap2g_cst=>children( dump = dump node = main ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = main ).
     count = lines( children ).
     index = 0.
     LOOP AT children INTO child.
@@ -5309,21 +5309,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF row-kind = `Method`.
-      implementation = zabap2g_cst=>direct_child( dump = dump node = node level = `statement`
-                                                  kind = `MethodImplementation` ).
+      implementation = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement`
+                                                  i_kind = `MethodImplementation` ).
       IF implementation <> 0.
-        method_name = zabap2g_cst=>direct_child( dump = dump node = implementation level = `expression`
-                                                 kind = `MethodName` ).
+        method_name = zabap2g_tree=>child_of_kind( i_dump = dump i_node = implementation i_level = `expression`
+                                                 i_kind = `MethodName` ).
       ENDIF.
       IF method_name <> 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = method_name ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = method_name ).
         IF to_upper( text ) = name.
           id = node.
           RETURN.
         ENDIF.
       ENDIF.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       id = find_method( dump = dump node = child name = name ).
       IF id <> 0.
@@ -5345,22 +5345,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF row-kind = `Method`.
-      implementation = zabap2g_cst=>direct_child( dump = dump node = node level = `statement`
-                                                  kind = `MethodImplementation` ).
+      implementation = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement`
+                                                  i_kind = `MethodImplementation` ).
       IF implementation <> 0.
-        method_name = zabap2g_cst=>direct_child( dump = dump node = implementation level = `expression`
-                                                 kind = `MethodName` ).
+        method_name = zabap2g_tree=>child_of_kind( i_dump = dump i_node = implementation i_level = `expression`
+                                                 i_kind = `MethodName` ).
       ENDIF.
       IF method_name <> 0.
         entry-root = root.
-        entry-name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = method_name ) ).
+        entry-name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = method_name ) ).
         entry-node = node.
         " a name already there stays: the first in the walk wins
         INSERT entry INTO TABLE methods.
         RETURN.
       ENDIF.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       add_method_nodes( EXPORTING dump = dump root = root node = child CHANGING methods = methods ).
     ENDLOOP.
@@ -5389,23 +5389,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA value TYPE zabap2g_ir=>ty_source.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     message = |{ text }: only out->write( ... ) is compiled yet|.
 
     accepted = abap_false.
-    children = zabap2g_cst=>children( dump = dump node = node ).
-    chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
+    chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodCallChain` ).
     IF chain <> 0 AND lines( children ) = 2.
       parts = chain_parts( dump = dump chain = chain ).
       IF lines( parts ) = 3.
         accepted = abap_true.
         READ TABLE parts INTO part INDEX 1.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = part ).
         IF to_lower( text ) <> `out`.
           accepted = abap_false.
         ENDIF.
         READ TABLE parts INTO part INDEX 2.
-        IF zabap2g_cst=>concat_tokens( dump = dump node = part ) <> `->`.
+        IF zabap2g_tree=>text( i_dump = dump i_node = part ) <> `->`.
           accepted = abap_false.
         ENDIF.
         READ TABLE parts INTO call INDEX 3.
@@ -5416,37 +5416,37 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF accepted = abap_true.
-      method_name = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `MethodName` ).
+      method_name = zabap2g_tree=>child_of_kind( i_dump = dump i_node = call i_level = `expression` i_kind = `MethodName` ).
       text = ``.
       IF method_name <> 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = method_name ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = method_name ).
       ENDIF.
       IF to_lower( text ) <> `write`.
         accepted = abap_false.
       ENDIF.
     ENDIF.
     IF accepted = abap_true.
-      param = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `MethodCallParam` ).
+      param = zabap2g_tree=>child_of_kind( i_dump = dump i_node = call i_level = `expression` i_kind = `MethodCallParam` ).
       IF param = 0.
         accepted = abap_false.
       ENDIF.
     ENDIF.
     IF accepted = abap_true.
-      data_node = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `Source` ).
-      parameter_list = zabap2g_cst=>direct_child( dump = dump node = param level = `expression`
-                                                  kind = `ParameterListS` ).
+      data_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `Source` ).
+      parameter_list = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression`
+                                                  i_kind = `ParameterListS` ).
       IF data_node = 0 AND parameter_list <> 0.
-        parameters = zabap2g_cst=>children( dump = dump node = parameter_list ).
+        parameters = zabap2g_tree=>children( i_dump = dump i_node = parameter_list ).
         LOOP AT parameters INTO parameter.
           READ TABLE dump-nodes INTO row INDEX parameter.
           IF row-level = `expression` AND row-kind = `ParameterS`.
-            parameter_name = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression`
-                                                        kind = `ParameterName` ).
-            parameter_source = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression`
-                                                          kind = `Source` ).
+            parameter_name = zabap2g_tree=>child_of_kind( i_dump = dump i_node = parameter i_level = `expression`
+                                                        i_kind = `ParameterName` ).
+            parameter_source = zabap2g_tree=>child_of_kind( i_dump = dump i_node = parameter i_level = `expression`
+                                                          i_kind = `Source` ).
             text = ``.
             IF parameter_name <> 0.
-              text = zabap2g_cst=>concat_tokens( dump = dump node = parameter_name ).
+              text = zabap2g_tree=>text( i_dump = dump i_node = parameter_name ).
               text = to_lower( text ).
             ENDIF.
             IF text = `data`.
@@ -5541,7 +5541,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     CASE row-kind.
       WHEN `Any` OR `Normal` OR `Body`.
-        children = zabap2g_cst=>children( dump = dump node = node ).
+        children = zabap2g_tree=>children( i_dump = dump i_node = node ).
         nodes( EXPORTING dump = dump nodes = children list = list CHANGING ir = ir context = context ).
       WHEN `If`.
         if_structure( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
@@ -5610,13 +5610,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     " the control levels in a LOOP AT that is not compiled are its own, not those of a loop around it
     APPEND loop_key TO context-loop_keys.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `structure` AND row-kind = `Body`.
         " lowered for its findings only, into a list no block runs
         list = zabap2g_ir=>new_list( CHANGING ir = ir ).
-        inner = zabap2g_cst=>children( dump = dump node = child ).
+        inner = zabap2g_tree=>children( i_dump = dump i_node = child ).
         nodes( EXPORTING dump = dump nodes = inner list = list CHANGING ir = ir context = context ).
       ELSEIF row-level = `structure`.
         blocks_inside( EXPORTING dump = dump node = child CHANGING ir = ir context = context ).
@@ -5752,9 +5752,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
           chain = call_chain( dump = dump node = node context = context ).
           IF chain = 0.
             " CAST type( oref ) as a statement, for its exception
-            chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
+            chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodCallChain` ).
             IF chain <> 0.
-              chain = zabap2g_cst=>direct_child( dump = dump node = chain level = `expression` kind = `Cast` ).
+              chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = chain i_level = `expression` i_kind = `Cast` ).
             ENDIF.
             IF chain <> 0.
               chain = cast_source( EXPORTING dump = dump statement = node node = chain list = list
@@ -5790,11 +5790,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA children TYPE zabap2g_ir=>ty_ids.
 
     id = zabap2g_ir=>new_list( CHANGING ir = ir ).
-    inner = zabap2g_cst=>direct_child( dump = dump node = node level = `structure` kind = `Body` ).
+    inner = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `structure` i_kind = `Body` ).
     IF inner = 0.
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     nodes( EXPORTING dump = dump nodes = children list = id CHANGING ir = ir context = context ).
   ENDMETHOD.
 
@@ -5817,17 +5817,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA link TYPE i.
 
     statement-kind = `if`.
-    clause = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `If` ).
+    clause = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `If` ).
     branch-condition = statement_condition( EXPORTING dump = dump statement = clause CHANGING ir = ir context = context ).
     branch-body = body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
     link = statement-branches.
     zabap2g_ir=>append_branch( EXPORTING branch = branch CHANGING ir = ir first = link ).
     statement-branches = link.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `structure` AND row-kind = `ElseIf`.
-        clause = zabap2g_cst=>direct_child( dump = dump node = child level = `statement` kind = `ElseIf` ).
+        clause = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `statement` i_kind = `ElseIf` ).
         branch-condition = statement_condition( EXPORTING dump = dump statement = clause
                                                 CHANGING ir = ir context = context ).
         branch-body = body( EXPORTING dump = dump node = child CHANGING ir = ir context = context ).
@@ -5836,7 +5836,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         statement-branches = link.
       ENDIF.
     ENDLOOP.
-    otherwise = zabap2g_cst=>direct_child( dump = dump node = node level = `structure` kind = `Else` ).
+    otherwise = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `structure` i_kind = `Else` ).
     IF otherwise <> 0.
       statement-otherwise = body( EXPORTING dump = dump node = otherwise CHANGING ir = ir context = context ).
     ENDIF.
@@ -5863,9 +5863,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA from TYPE i.
     DATA link TYPE i.
 
-    case_node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `CaseType` ).
-    source_node = zabap2g_cst=>direct_child( dump = dump node = case_node level = `expression` kind = `Source` ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = case_node ).
+    case_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `CaseType` ).
+    source_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = case_node i_level = `expression` i_kind = `Source` ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = case_node ).
     operand = whole_comparand( EXPORTING dump = dump statement = case_node node = source_node
                                CHANGING ir = ir context = context ).
     IF operand <> 0.
@@ -5884,12 +5884,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     statement-kind = `if`.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `statement` AND row-kind <> `CaseType` AND row-kind <> `EndCase` AND row-kind <> `Comment`
           AND row-kind <> `Empty`.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: not compiled in CASE TYPE OF yet|.
         not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
         CONTINUE.
@@ -5897,7 +5897,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-level <> `structure`.
         CONTINUE.
       ENDIF.
-      when_node = zabap2g_cst=>direct_child( dump = dump node = child level = `statement` kind = `WhenType` ).
+      when_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `statement` i_kind = `WhenType` ).
       IF when_node = 0.
         IF statement-branches <> 0.
           " WHEN OTHERS
@@ -5905,25 +5905,25 @@ CLASS zabap2g_lower IMPLEMENTATION.
           CONTINUE.
         ENDIF.
         " alone, its block always runs
-        body_node = zabap2g_cst=>direct_child( dump = dump node = child level = `structure` kind = `Body` ).
+        body_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `structure` i_kind = `Body` ).
         IF body_node <> 0.
-          nodes( EXPORTING dump = dump nodes = zabap2g_cst=>children( dump = dump node = body_node ) list = list
+          nodes( EXPORTING dump = dump nodes = zabap2g_tree=>children( i_dump = dump i_node = body_node ) list = list
                  CHANGING ir = ir context = context ).
         ENDIF.
         CONTINUE.
       ENDIF.
       CLEAR branch.
-      part = zabap2g_cst=>direct_child( dump = dump node = when_node level = `expression` kind = `ClassName` ).
-      text = zabap2g_cst=>concat_tokens( dump = dump node = when_node ).
+      part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = when_node i_level = `expression` i_kind = `ClassName` ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = when_node ).
       branch-condition = instance_condition( EXPORTING dump = dump statement = when_node operand = operand
-                                                       name = zabap2g_cst=>concat_tokens( dump = dump node = part )
+                                                       name = zabap2g_tree=>text( i_dump = dump i_node = part )
                                                        text = text
                                              CHANGING ir = ir context = context ).
       branch-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
       " INTO target: moved before the block, always possible as the condition holds
-      part = zabap2g_cst=>direct_child( dump = dump node = when_node level = `expression` kind = `Target` ).
+      part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = when_node i_level = `expression` i_kind = `Target` ).
       IF part = 0.
-        part = zabap2g_cst=>direct_child( dump = dump node = when_node level = `expression` kind = `InlineData` ).
+        part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = when_node i_level = `expression` i_kind = `InlineData` ).
       ENDIF.
       IF part <> 0.
         from = lines( ir-sources ) + 1.
@@ -5935,7 +5935,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         READ TABLE dump-nodes INTO row INDEX part.
         body_node = part.
         IF row-kind = `Target`.
-          body_node = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `InlineData` ).
+          body_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `InlineData` ).
         ENDIF.
         IF body_node <> 0.
           moved-variable = inline_variable( EXPORTING dump = dump statement = when_node node = body_node
@@ -5957,9 +5957,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         written_statements( EXPORTING list = branch-body from = from CHANGING ir = ir ).
         context-declare = link.
       ENDIF.
-      body_node = zabap2g_cst=>direct_child( dump = dump node = child level = `structure` kind = `Body` ).
+      body_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `structure` i_kind = `Body` ).
       IF body_node <> 0.
-        nodes( EXPORTING dump = dump nodes = zabap2g_cst=>children( dump = dump node = body_node ) list = branch-body
+        nodes( EXPORTING dump = dump nodes = zabap2g_tree=>children( i_dump = dump i_node = body_node ) list = branch-body
                CHANGING ir = ir context = context ).
       ENDIF.
       link = statement-branches.
@@ -6012,8 +6012,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA chain TYPE i.
 
     yes = abap_false.
-    chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FieldChain` ).
-    IF chain <> 0 AND zabap2g_cst=>direct_child( dump = dump node = chain level = `expression` kind = `Cast` ) <> 0.
+    chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `FieldChain` ).
+    IF chain <> 0 AND zabap2g_tree=>child_of_kind( i_dump = dump i_node = chain i_level = `expression` i_kind = `Cast` ) <> 0.
       yes = abap_true.
     ENDIF.
   ENDMETHOD.
@@ -6036,12 +6036,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA findings TYPE i.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     message = |{ text }: CAST to this type is not compiled yet|.
-    type_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `TypeNameOrInfer` ).
-    let_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Let` ).
-    source_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Source` ).
-    IF to_upper( zabap2g_cst=>concat_tokens( dump = dump node = type_node ) ) = `OBJECT`.
+    type_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `TypeNameOrInfer` ).
+    let_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Let` ).
+    source_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Source` ).
+    IF to_upper( zabap2g_tree=>text( i_dump = dump i_node = type_node ) ) = `OBJECT`.
       reference = object_reference( EXPORTING dump = dump key = `OBJECT` CHANGING ir = ir ).
     ELSE.
       READ TABLE dump-nodes INTO row INDEX type_node.
@@ -6161,14 +6161,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA link TYPE i.
 
     statement-kind = `case`.
-    case_node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `Case` ).
-    source_node = zabap2g_cst=>direct_child( dump = dump node = case_node level = `expression` kind = `Source` ).
+    case_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `Case` ).
+    source_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = case_node i_level = `expression` i_kind = `Source` ).
     statement-value = case_operand( EXPORTING dump = dump statement = case_node node = source_node
                                     CHANGING ir = ir context = context ).
     statement-value = operand_once( EXPORTING dump = dump statement = case_node id = statement-value list = list
                                               context = context
                                     CHANGING ir = ir ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `structure` AND row-kind = `Normal`.
@@ -6182,24 +6182,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `statement` AND row-kind <> `Comment` AND row-kind <> `Empty` AND row-kind <> `Case`
           AND row-kind <> `EndCase`.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: not compiled in CASE yet|.
         not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
       ELSEIF row-level = `structure` AND row-kind = `When`.
-        when_node = zabap2g_cst=>direct_child( dump = dump node = child level = `statement` kind = `When` ).
+        when_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `statement` i_kind = `When` ).
         IF when_node = 0.
           " WHEN OTHERS
           statement-otherwise = body( EXPORTING dump = dump node = child CHANGING ir = ir context = context ).
         ELSE.
           " the values: the Source of WHEN and that of each OR
           CLEAR values.
-          parts = zabap2g_cst=>children( dump = dump node = when_node ).
+          parts = zabap2g_tree=>children( i_dump = dump i_node = when_node ).
           LOOP AT parts INTO part.
             READ TABLE dump-nodes INTO inner INDEX part.
             IF inner-level = `expression` AND inner-kind = `Source`.
               APPEND part TO values.
             ELSEIF inner-level = `expression` AND inner-kind = `Or`.
-              value = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `Source` ).
+              value = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `Source` ).
               APPEND value TO values.
             ENDIF.
           ENDLOOP.
@@ -6241,7 +6241,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO compared INDEX value.
       kind = `compare`.
       IF operand_source-kind = `result` AND compared-type = `utclong`.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |WHEN { text }: a utclong against an arithmetic expression is not compiled yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         CONTINUE.
@@ -6332,8 +6332,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA what TYPE string VALUE `DO`.
 
     statement-kind = `do`.
-    do_node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `Do` ).
-    children = zabap2g_cst=>children( dump = dump node = do_node ).
+    do_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `Do` ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = do_node ).
     READ TABLE children INTO times INDEX 2.
     READ TABLE children INTO third INDEX 3.
     CLEAR row.
@@ -6351,7 +6351,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                   CHANGING ir = ir context = context ).
       ENDIF.
     ELSEIF lines( children ) <> 2.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = do_node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = do_node ).
       message = |{ text }: only DO and DO n TIMES are compiled yet, not VARYING|.
       not_compiled( EXPORTING dump = dump node = do_node message = message CHANGING context = context ).
     ENDIF.
@@ -6367,10 +6367,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     statement-kind = `while`.
-    while_node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `While` ).
-    children = zabap2g_cst=>children( dump = dump node = while_node ).
+    while_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `While` ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = while_node ).
     IF lines( children ) <> 3.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = while_node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = while_node ).
       message = |{ text }: VARY is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = while_node message = message CHANGING context = context ).
     ENDIF.
@@ -6398,7 +6398,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " RETRY runs the block again, also in another control level
     set_level( EXPORTING level = 0 CHANGING context = context ).
     statement-body = body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `structure` AND row-kind = `Catch`.
@@ -6408,13 +6408,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
         statement-branches = link.
       ENDIF.
     ENDLOOP.
-    cleanup = zabap2g_cst=>direct_child( dump = dump node = node level = `structure` kind = `Cleanup` ).
+    cleanup = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `structure` i_kind = `Cleanup` ).
     IF cleanup <> 0.
       in_cleanup = context-cleanup.
       context-cleanup = abap_true.
-      cleanup_node = zabap2g_cst=>direct_child( dump = dump node = cleanup level = `statement` kind = `Cleanup` ).
+      cleanup_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = cleanup i_level = `statement` i_kind = `Cleanup` ).
       statement-otherwise = zabap2g_ir=>new_list( CHANGING ir = ir ).
-      target_node = zabap2g_cst=>direct_child( dump = dump node = cleanup_node level = `expression` kind = `Target` ).
+      target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = cleanup_node i_level = `expression` i_kind = `Target` ).
       IF target_node <> 0.
         statement-options = ` into`.
         " any exception that the runtime raises, or one of the program
@@ -6447,8 +6447,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA unwind TYPE abap_bool.
     DATA target_node TYPE i.
 
-    catch_node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `Catch` ).
-    children = zabap2g_cst=>children( dump = dump node = catch_node ).
+    catch_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `Catch` ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = catch_node ).
     unwind = abap_false.
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -6457,11 +6457,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     branch-before = unwind.
-    target_node = zabap2g_cst=>direct_child( dump = dump node = catch_node level = `expression` kind = `Target` ).
+    target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = catch_node i_level = `expression` i_kind = `Target` ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `expression` AND row-kind = `ClassName`.
-        name = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        name = zabap2g_tree=>text( i_dump = dump i_node = child ).
         name = class_key( dump = dump context = context name = to_upper( name ) ).
         catch_classes( EXPORTING dump = dump key = name CHANGING classes = classes ).
       ENDIF.
@@ -6527,8 +6527,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-level <> `structure`.
         CONTINUE.
       ENDIF.
-      name = to_upper( zabap2g_cst=>concat_tokens( dump = dump
-        node = zabap2g_cst=>first_expression( dump = dump node = node kind = `ClassName` ) ) ).
+      name = to_upper( zabap2g_tree=>text( i_dump = dump
+        i_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `ClassName` ) ) ).
       READ TABLE dump-tokens INTO token INDEX row-first.
       context-file = token-file.
       CLEAR class.
@@ -6584,7 +6584,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     IF resolved = abap_false.
       " the frontend does not resolve the target of CLEANUP
-      message = |{ zabap2g_cst=>concat_tokens( dump = dump node = statement ) }: this target is not compiled yet|.
+      message = |{ zabap2g_tree=>text( i_dump = dump i_node = statement ) }: this target is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       context-declare = declare.
       RETURN.
@@ -6595,7 +6595,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF moved-variable <> 0.
       READ TABLE ir-sources INTO target INDEX moved-variable.
       IF target-type <> `dref` OR is_object_reference( ir = ir reference = target-table ) = abap_false.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
         message = |{ text }: only a reference to an exception class is compiled as the target of INTO yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       ELSE.
@@ -6633,9 +6633,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD block_nodes.
     DATA block TYPE i.
 
-    block = zabap2g_cst=>direct_child( dump = dump node = node level = `structure` kind = `Body` ).
+    block = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `structure` i_kind = `Body` ).
     IF block <> 0.
-      ids = zabap2g_cst=>children( dump = dump node = block ).
+      ids = zabap2g_tree=>children( i_dump = dump i_node = block ).
     ENDIF.
   ENDMETHOD.
 
@@ -6651,9 +6651,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA returning TYPE zabap2g_ir=>ty_source.
 
     READ TABLE dump-nodes INTO row INDEX node.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     IF row-kind = `Return`.
-      value = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Source` ).
+      value = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Source` ).
       IF value <> 0.
         READ TABLE ir-methods INTO entry INDEX context-procedure.
         READ TABLE ir-sources INTO returning INDEX entry-returning.
@@ -6669,7 +6669,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF row-kind = `Check`.
-      cond = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Cond` ).
+      cond = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Cond` ).
       IF cond = 0.
         message = |{ text }: only CHECK <condition>. is compiled yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
@@ -6686,7 +6686,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) <> 2.
       message = |{ text }: no additions are compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
@@ -6711,11 +6711,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
 
-    cond = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Cond` ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    cond = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Cond` ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO second INDEX 2.
     IF cond = 0 OR lines( children ) <> 3 OR second <> cond.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only ASSERT <condition>. is compiled yet, no additions|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
@@ -6729,7 +6729,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD statement_condition.
     DATA cond TYPE i.
 
-    cond = zabap2g_cst=>direct_child( dump = dump node = statement level = `expression` kind = `Cond` ).
+    cond = zabap2g_tree=>child_of_kind( i_dump = dump i_node = statement i_level = `expression` i_kind = `Cond` ).
     id = condition( EXPORTING dump = dump statement = statement cond = cond CHANGING ir = ir context = context ).
   ENDMETHOD.
 
@@ -6756,8 +6756,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA failed TYPE abap_bool.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = cond ).
-    children = zabap2g_cst=>children( dump = dump node = cond ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = cond ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = cond ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `expression` AND ( row-kind = `Compare` OR row-kind = `CondSub` OR row-kind = `ComponentCompare`
@@ -6766,7 +6766,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSE.
         word = upper_text( dump = dump node = child ).
         IF word <> `AND` AND word <> `OR` AND word <> `EQUIV`.
-          word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          word = zabap2g_tree=>text( i_dump = dump i_node = child ).
           internal_error( dump = dump node = statement message = |{ text }: unexpected { word }| ).
         ENDIF.
         word = to_lower( word ).
@@ -6787,12 +6787,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                    CHANGING ir = ir context = context ).
       ELSE.
         IF row-kind = `ComponentCondSub`.
-          inner = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `ComponentCond` ).
+          inner = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `ComponentCond` ).
         ELSE.
-          inner = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `Cond` ).
+          inner = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `Cond` ).
         ENDIF.
         IF inner = 0.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+          text = zabap2g_tree=>text( i_dump = dump i_node = part ).
           internal_error( dump = dump node = statement message = |{ text }: malformed parenthesized condition| ).
         ENDIF.
         item = condition( EXPORTING dump = dump statement = statement cond = inner CHANGING ir = ir context = context ).
@@ -6881,9 +6881,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA source_row TYPE zabap2g_ir=>ty_source.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     nots = leading_nots( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     between = abap_false.
     negated = abap_false.
     first = nots + 1.
@@ -6894,7 +6894,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         APPEND child TO sources.
       ELSEIF row-level = `expression` AND row-kind = `SourceFieldSymbolChain`.
         symbol = child.
-        symbol_children = zabap2g_cst=>children( dump = dump node = child ).
+        symbol_children = zabap2g_tree=>children( i_dump = dump i_node = child ).
         symbol_parts = lines( symbol_children ).
       ELSEIF row-level <> `expression`.
         word = upper_text( dump = dump node = child ).
@@ -6926,7 +6926,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF instance = abap_true AND lines( sources ) > 0.
       " oref IS [NOT] INSTANCE OF class; in a WHERE condition the class stands there as a second operand
       READ TABLE sources INTO left INDEX 1.
-      class_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `ClassName` ).
+      class_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `ClassName` ).
       IF class_node = 0 AND lines( sources ) = 2.
         READ TABLE sources INTO class_node INDEX 2.
       ENDIF.
@@ -6935,7 +6935,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF value = 0 OR class_node = 0.
         RETURN.
       ENDIF.
-      word = zabap2g_cst=>concat_tokens( dump = dump node = class_node ).
+      word = zabap2g_tree=>text( i_dump = dump i_node = class_node ).
       id = instance_condition( EXPORTING dump = dump statement = statement operand = value name = word text = text
                                CHANGING ir = ir context = context ).
       IF id = 0.
@@ -6965,7 +6965,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           op = word.
           operates = abap_true.
         WHEN OTHERS.
-          word = zabap2g_cst=>concat_tokens( dump = dump node = operator ).
+          word = zabap2g_tree=>text( i_dump = dump i_node = operator ).
           message = |{ text }: the operator { word } is not compiled yet|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
           RETURN.
@@ -7330,7 +7330,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDLOOP.
     ENDIF.
     IF table_source-type <> `table` OR table_row-row_type <> `structure` OR lines( names ) <> 4.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = right ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = right ).
       message = |IN { text }: a ranges table is a table of rows of four components|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -7504,7 +7504,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       inner = unparenthesized( dump = dump node = node ).
       children = operand_children( dump = dump node = inner ).
       IF lines( children ) = 1.
-        chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+        chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `FieldChain` ).
       ENDIF.
       IF chain <> 0.
         id = field_chain( EXPORTING dump = dump statement = statement chain = chain whole = abap_true
@@ -7633,9 +7633,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA result TYPE zabap2g_ir=>ty_source.
 
     id = 0.
-    cond = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Cond` ).
+    cond = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Cond` ).
     IF cond = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       internal_error( dump = dump node = statement message = |{ text }: no condition| ).
     ENDIF.
     result-condition = condition( EXPORTING dump = dump statement = statement cond = cond
@@ -7658,8 +7658,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA text TYPE string.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     id = bit_function_of( EXPORTING dump = dump statement = statement children = children text = text
                           CHANGING ir = ir context = context ).
   ENDMETHOD.
@@ -7690,7 +7690,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT children INTO child FROM 2.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
-        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = zabap2g_tree=>text( i_dump = dump i_node = child ).
         IF word <> `=` AND word <> `(` AND word <> `)` AND word <> `-` AND result-name = `boolx`.
           parameter_name = to_lower( word ).
         ENDIF.
@@ -7753,14 +7753,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
 
     bit = abap_false.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     count = lines( children ).
     IF count = 3.
       " ( Source )
       READ TABLE children INTO child INDEX 1.
       READ TABLE children INTO inner INDEX 2.
       READ TABLE dump-nodes INTO inner_row INDEX inner.
-      IF zabap2g_cst=>concat_tokens( dump = dump node = child ) = `(` AND inner_row-level = `expression`
+      IF zabap2g_tree=>text( i_dump = dump i_node = child ) = `(` AND inner_row-level = `expression`
           AND inner_row-kind = `Source`.
         bit = is_bit_expression( dump = dump node = inner ).
         RETURN.
@@ -7805,7 +7805,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO value INDEX id.
     IF value-type <> `x` AND value-type <> `xstring`.
       id = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: a bit expression is compared only with an operand of type x or xstring|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
@@ -7931,8 +7931,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA rest_ok TYPE abap_bool.
 
     ok = abap_false.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     count = lines( children ).
 
     " BIT-NOT before the operand, any number of times: the tokens BIT, - and NOT
@@ -7969,7 +7969,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       next = index + 2.
       close = 0.
       READ TABLE children INTO close INDEX next.
-      IF close = 0 OR zabap2g_cst=>concat_tokens( dump = dump node = close ) <> `)`.
+      IF close = 0 OR zabap2g_tree=>text( i_dump = dump i_node = close ) <> `)`.
         internal_error( dump = dump node = statement message = |{ text }: unexpected parentheses| ).
       ENDIF.
       index = index + 3.
@@ -7990,7 +7990,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHILE index <= count AND close = 0.
         READ TABLE children INTO child INDEX index.
         APPEND child TO call.
-        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = zabap2g_tree=>text( i_dump = dump i_node = child ).
         READ TABLE dump-nodes INTO row INDEX child.
         IF row-level = `token` AND word = `)`.
           close = child.
@@ -8015,7 +8015,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSEIF is_constructor( dump = dump children = children index = index ) = abap_true
         OR ( row-level = `expression` AND ( row-kind = `FieldChain`
              OR call_chain( dump = dump node = child context = context ) <> 0 ) ).
-      word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      word = zabap2g_tree=>text( i_dump = dump i_node = child ).
       IF row-level <> `expression`.
         " CONV type( ... ) and the like
         source_id = constructor( EXPORTING dump = dump statement = statement children = children index = index
@@ -8062,7 +8062,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
       ENDIF.
     ELSE.
-      word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      word = zabap2g_tree=>text( i_dump = dump i_node = child ).
       message = |{ word }: not compiled as an operand of a bit expression yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -8158,7 +8158,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
 
     count = 0.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `token` OR upper_text( dump = dump node = child ) <> `NOT`.
@@ -8226,7 +8226,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA arg TYPE i.
 
     function = abap_false.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) <> 1.
       RETURN.
     ENDIF.
@@ -8240,14 +8240,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF param = 0.
       RETURN.
     ENDIF.
-    arg = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `Source` ).
+    arg = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `Source` ).
     IF arg = 0.
-      list = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `ParameterListS` ).
+      list = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `ParameterListS` ).
       IF list <> 0.
-        first = zabap2g_cst=>direct_child( dump = dump node = list level = `expression` kind = `ParameterS` ).
+        first = zabap2g_tree=>child_of_kind( i_dump = dump i_node = list i_level = `expression` i_kind = `ParameterS` ).
       ENDIF.
       IF first <> 0.
-        arg = zabap2g_cst=>direct_child( dump = dump node = first level = `expression` kind = `Source` ).
+        arg = zabap2g_tree=>child_of_kind( i_dump = dump i_node = first i_level = `expression` i_kind = `Source` ).
       ENDIF.
     ENDIF.
     IF arg <> 0 AND is_arithmetic( dump = dump node = arg ) = abap_false.
@@ -8279,7 +8279,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         READ TABLE ir-expressions INTO inner INDEX call-left.
       ENDIF.
       IF inner-kind <> `operand`.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         internal_error( dump = dump node = statement message = |{ text }: not a function of a data object| ).
       ENDIF.
       READ TABLE ir-sources INTO argument INDEX inner-source.
@@ -8357,9 +8357,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA source_id TYPE i.
 
     ok = abap_false.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     message = |{ text }: not compiled in an arithmetic expression yet|.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     count = lines( children ).
 
     " the signs before the operand
@@ -8367,7 +8367,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     WHILE index <= count.
       READ TABLE children INTO child INDEX index.
       READ TABLE dump-nodes INTO row INDEX child.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = child ).
       IF row-level = `expression` OR ( text <> `-` AND text <> `+` ).
         EXIT.
       ENDIF.
@@ -8388,7 +8388,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-nodes INTO row INDEX first.
     ENDIF.
     parenthesized = abap_false.
-    IF first <> 0 AND row-level <> `expression` AND zabap2g_cst=>concat_tokens( dump = dump node = first ) = `(`.
+    IF first <> 0 AND row-level <> `expression` AND zabap2g_tree=>text( i_dump = dump i_node = first ) = `(`.
       inner = 0.
       close = 0.
       next = index + 1.
@@ -8399,8 +8399,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF inner <> 0.
         READ TABLE dump-nodes INTO row INDEX inner.
       ENDIF.
-      IF row-level <> `expression` OR close = 0 OR zabap2g_cst=>concat_tokens( dump = dump node = close ) <> `)`.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      IF row-level <> `expression` OR close = 0 OR zabap2g_tree=>text( i_dump = dump i_node = close ) <> `)`.
+        text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         internal_error( dump = dump node = statement message = |{ text }: unexpected parentheses| ).
       ENDIF.
       parenthesized = abap_true.
@@ -8468,7 +8468,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE children INTO op INDEX index.
     READ TABLE dump-nodes INTO op_row INDEX op.
-    op_text = zabap2g_cst=>concat_tokens( dump = dump node = op ).
+    op_text = zabap2g_tree=>text( i_dump = dump i_node = op ).
     op_text = to_upper( op_text ).
     rest = 0.
     CLEAR rest_row.
@@ -8511,9 +8511,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     ok = abap_false.
     READ TABLE dump-nodes INTO row INDEX node.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     IF row-level = `expression` AND row-kind = `Constant`.
-      integer_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Integer` ).
+      integer_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Integer` ).
       IF integer_node <> 0.
         READ TABLE dump-nodes INTO integer_row INDEX integer_node.
         READ TABLE dump-tokens INTO first INDEX integer_row-first.
@@ -8584,7 +8584,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE children INTO keyword INDEX index.
     READ TABLE dump-nodes INTO row INDEX keyword.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = keyword ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = keyword ).
     text = to_upper( text ).
     IF row-level <> `token` OR ( text <> `CONV` AND text <> `EXACT` AND text <> `VALUE` AND text <> `COND`
         AND text <> `SWITCH` AND text <> `REDUCE` AND text <> `CORRESPONDING` AND text <> `FILTER` ).
@@ -8613,7 +8613,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF close = 0.
       RETURN.
     ENDIF.
-    IF zabap2g_cst=>concat_tokens( dump = dump node = close ) <> `)`.
+    IF zabap2g_tree=>text( i_dump = dump i_node = close ) <> `)`.
       RETURN.
     ENDIF.
     constructor = abap_true.
@@ -8637,7 +8637,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `CONV`.
         body = value_body( dump = dump children = children index = index ).
         IF body <> 0.
-          IF zabap2g_cst=>direct_child( dump = dump node = body level = `expression` kind = `Let` ) <> 0.
+          IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = body i_level = `expression` i_kind = `Let` ) <> 0.
             built = abap_true.
           ENDIF.
         ENDIF.
@@ -8693,7 +8693,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-kind <> `ValueBody`.
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = body ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = body ).
     READ TABLE children INTO child INDEX 1.
     READ TABLE dump-nodes INTO row INDEX child.
     IF row-level = `expression` AND row-kind = `Source`.
@@ -8726,7 +8726,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA found TYPE i.
 
     type = 0.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 1.
     READ TABLE dump-nodes INTO row INDEX child.
     IF row-level <> `expression` OR ( row-kind <> `TargetField` AND row-kind <> `TargetFieldSymbol` ).
@@ -8753,7 +8753,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             type = entry-row.
           ENDIF.
           whole = abap_false.
-          name = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          name = zabap2g_tree=>text( i_dump = dump i_node = child ).
           name = to_lower( name ).
           found = 0.
           LOOP AT dump-components INTO component.
@@ -8792,7 +8792,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA target_source TYPE zabap2g_ir=>ty_source.
 
     inner = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     READ TABLE children INTO type_node INDEX 2.
     body = value_body( dump = dump children = children index = 1 ).
     type = declared_type( dump = dump node = type_node ).
@@ -8806,7 +8806,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     own = whole.
-    IF zabap2g_cst=>concat_tokens( dump = dump node = type_node ) = `#`.
+    IF zabap2g_tree=>text( i_dump = dump i_node = type_node ) = `#`.
       own = abap_true.
     ENDIF.
     " CONV and EXACT convert before the assignment; the rows of a table go into a target of their type, which keeps
@@ -8838,7 +8838,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF keyword <> `VALUE` AND keyword <> `CORRESPONDING` AND keyword <> `FILTER`.
       late = abap_true.
     ELSEIF body <> 0.
-      IF zabap2g_cst=>direct_child( dump = dump node = body level = `expression` kind = `Let` ) <> 0.
+      IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = body i_level = `expression` i_kind = `Let` ) <> 0.
         late = abap_true.
       ENDIF.
     ENDIF.
@@ -8854,7 +8854,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     message = value_move( EXPORTING target = target value = built list = list CHANGING ir = ir ).
     IF message IS NOT INITIAL.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: { message }|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
@@ -8903,20 +8903,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       " ReduceInitDefinition: a variable behind INIT of REDUCE
       IF row-kind <> `InlineFieldDefinition` AND row-kind <> `ReduceInitDefinition`.
         CONTINUE.
       ENDIF.
-      name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Field` ).
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Field` ).
       IF name_node = 0.
-        name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `FieldSymbol` ).
+        name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `FieldSymbol` ).
       ENDIF.
-      value_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
+      value_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Source` ).
       IF name_node = 0 OR context-declare = 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: not compiled here yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
@@ -8958,7 +8958,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF id = 0.
       RETURN.
     ENDIF.
-    helper-name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+    helper-name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
     helper-name = to_lower( helper-name ).
     READ TABLE context-helpers WITH TABLE KEY name = helper-name TRANSPORTING NO FIELDS.
     IF sy-subrc = 0.
@@ -9003,14 +9003,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = list.
     LOOP AT nodes INTO node.
       IF context-declare = 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |{ text }: not compiled here yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         id = 0.
         RETURN.
       ENDIF.
       outer = id.
-      IF zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `InlineFieldDefinition` ) <> 0.
+      IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `InlineFieldDefinition` ) <> 0.
         id = iteration_while( EXPORTING dump = dump statement = statement node = node list = outer
                               CHANGING ir = ir context = context ).
       ELSE.
@@ -9020,7 +9020,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF id = 0.
         RETURN.
       ENDIF.
-      let = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Let` ).
+      let = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Let` ).
       IF let <> 0.
         helper_fields( EXPORTING dump = dump statement = statement node = let list = id
                        CHANGING ir = ir context = context ).
@@ -9047,7 +9047,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     iteration-kind = `iterate`.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `expression`.
@@ -9061,7 +9061,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       CASE row-kind.
         WHEN `InlineFieldDefinition`.
-          name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Field` ).
+          name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Field` ).
         WHEN `Source`.
           then_node = child.
         WHEN `Cond`.
@@ -9084,7 +9084,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF is_value( dump = dump node = then_node ) = abap_true.
         " a constructor that names the type of the variable is built in it
         child = unparenthesized( dump = dump node = then_node ).
-        children = zabap2g_cst=>children( dump = dump node = child ).
+        children = zabap2g_tree=>children( i_dump = dump i_node = child ).
         READ TABLE children INTO type_node INDEX 2.
         IF declared_type( dump = dump node = type_node ) = declared_type( dump = dump node = name_node ).
           own_node = name_node.
@@ -9158,12 +9158,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA loop TYPE zabap2g_ir=>ty_statement.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-kind = `InlineLoopDefinition`.
-        inner = zabap2g_cst=>children( dump = dump node = child ).
+        inner = zabap2g_tree=>children( i_dump = dump i_node = child ).
         LOOP AT inner INTO inner_child.
           APPEND inner_child TO parts.
         ENDLOOP.
@@ -9414,7 +9414,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     inner = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     READ TABLE children INTO child INDEX 1.
     READ TABLE dump-nodes INTO row INDEX child.
     IF row-level <> `expression`.
@@ -9433,7 +9433,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF keyword = `CONV` AND is_constructor( dump = dump children = children index = 1 ) = abap_true.
       READ TABLE children INTO type_node INDEX 2.
       child = value_body( dump = dump children = children index = 1 ).
-      child = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
+      child = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Source` ).
       result = value_type( EXPORTING dump = dump type_node = type_node CHANGING ir = ir context = context ).
       IF ( result-type = `table` OR result-type = `structure` ) AND child <> 0.
         result-name = |%new{ number }|.
@@ -9521,7 +9521,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     loop_keys = context-loop_keys.
     CLEAR context-place.
     CLEAR context-where_row.
-    children = zabap2g_cst=>children( dump = dump node = body ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = body ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       CASE row-kind.
@@ -9529,11 +9529,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
           let = child.
         WHEN `InlineFieldDefinition` OR `ReduceInitDefinition`.
           IF name_node = 0.
-            name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Field` ).
+            name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Field` ).
           ENDIF.
           IF name_node = 0.
-            name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression`
-                                                   kind = `FieldSymbol` ).
+            name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression`
+                                                   i_kind = `FieldSymbol` ).
           ENDIF.
         WHEN `For`.
           APPEND child TO iterated.
@@ -9577,7 +9577,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     message = value_move( EXPORTING target = target value = value list = list CHANGING ir = ir ).
     IF message IS NOT INITIAL.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = body ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = body ).
       message = |REDUCE ... ( { text } ): { message }|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
@@ -9594,7 +9594,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA variable TYPE i.
     DATA count TYPE i.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `expression`.
@@ -9610,7 +9610,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-kind <> `Source`.
         CONTINUE.
       ENDIF.
-      name = zabap2g_cst=>concat_tokens( dump = dump node = target_node ).
+      name = zabap2g_tree=>text( i_dump = dump i_node = target_node ).
       count = strlen( name ) - 1.
       IF is_field_symbol( name ) = abap_true AND find( val = name sub = `>` ) = count AND operator = `=`.
         " the field symbol itself points elsewhere
@@ -9677,7 +9677,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       choice-kind = `case`.
     ENDIF.
     choice-variable = target.
-    children = zabap2g_cst=>children( dump = dump node = body ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = body ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `expression`.
@@ -9780,7 +9780,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             choice-branches = link.
           ENDIF.
         WHEN OTHERS.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          text = zabap2g_tree=>text( i_dump = dump i_node = child ).
           message = |{ text }: not compiled in COND and SWITCH yet|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       ENDCASE.
@@ -9821,7 +9821,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF whole = abap_true AND type <> 0 AND is_value( dump = dump node = inner ) = abap_true.
-      children = zabap2g_cst=>children( dump = dump node = inner ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
       READ TABLE children INTO keyword INDEX 1.
       READ TABLE children INTO type_node INDEX 2.
       body = value_body( dump = dump children = children index = 1 ).
@@ -9856,7 +9856,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     inner = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     READ TABLE children INTO type_node INDEX 2.
     body = value_body( dump = dump children = children index = 1 ).
     result = value_type( EXPORTING dump = dump type_node = type_node CHANGING ir = ir context = context ).
@@ -9870,7 +9870,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     " # in a position that the dump has no type for
     IF result-kind IS INITIAL AND like-type IS NOT INITIAL
-        AND zabap2g_cst=>concat_tokens( dump = dump node = type_node ) = `#`.
+        AND zabap2g_tree=>text( i_dump = dump i_node = type_node ) = `#`.
       result-kind = `variable`.
       result-type = like-type.
       result-length = like-length.
@@ -9879,7 +9879,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       result-table = like-table.
     ENDIF.
     IF result-kind IS INITIAL OR context-declare = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = inner ).
       READ TABLE children INTO count INDEX 1.
       keyword = upper_text( dump = dump node = count ).
       message = |{ text }: { keyword } of this type is not compiled yet|.
@@ -9982,13 +9982,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
                 CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
-      children = zabap2g_cst=>children( dump = dump node = body ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = body ).
     ENDIF.
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       CASE row-kind.
         WHEN `ValueBase`.
-          base = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
+          base = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Source` ).
         WHEN `Let`.
           let = child.
         WHEN `For`.
@@ -10096,7 +10096,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     own = abap_false.
     base_node = unparenthesized( dump = dump node = base ).
     IF is_value( dump = dump node = base_node ) = abap_true.
-      children = zabap2g_cst=>children( dump = dump node = base_node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = base_node ).
       READ TABLE children INTO type_node INDEX 2.
       body = value_body( dump = dump children = children index = 1 ).
       IF is_construction( dump = dump body = body ) = abap_true.
@@ -10104,7 +10104,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF named <> 0 AND named = type.
           own = abap_true.
         ENDIF.
-        IF zabap2g_cst=>concat_tokens( dump = dump node = type_node ) = `#`.
+        IF zabap2g_tree=>text( i_dump = dump i_node = type_node ) = `#`.
           own = abap_true.
         ENDIF.
       ENDIF.
@@ -10150,14 +10150,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA place TYPE string.
     DATA where_row TYPE i.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = body ).
-    children = zabap2g_cst=>children( dump = dump node = body ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = body ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = body ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `expression`.
         CASE row-kind.
           WHEN `CorrespondingBodyBase`.
-            base = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
+            base = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Source` ).
             word = upper_text( dump = dump node = child ).
             IF find( val = word sub = `APPENDING` ) = 0.
               manner-keeping = abap_true.
@@ -10326,8 +10326,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA key TYPE string.
     DATA found TYPE abap_bool.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = body ).
-    children = zabap2g_cst=>children( dump = dump node = body ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = body ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = body ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       word = upper_text( dump = dump node = child ).
@@ -10587,7 +10587,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     id = 0.
-    children = zabap2g_cst=>children( dump = dump node = body ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = body ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `expression`.
@@ -10615,7 +10615,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDCASE.
     ENDLOOP.
     IF context-declare = 0 OR table_node = 0 OR where_node = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = body ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = body ).
       message = |FILTER ... ( { text } ): not compiled here yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -10734,10 +10734,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA findings TYPE i.
 
     findings = lines( context-findings ).
-    compares = zabap2g_cst=>children( dump = dump node = node ).
+    compares = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT compares INTO compare.
       READ TABLE dump-nodes INTO row INDEX compare.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = compare ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = compare ).
       IF row-level <> `expression`.
         word = to_upper( text ).
         IF word <> `AND`.
@@ -10753,7 +10753,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR message.
       initial = abap_false.
       negated = abap_false.
-      children = zabap2g_cst=>children( dump = dump node = compare ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = compare ).
       LOOP AT children INTO child.
         READ TABLE dump-nodes INTO row INDEX child.
         word = upper_text( dump = dump node = child ).
@@ -10798,7 +10798,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " the component of the table whose key is used, and the other operand
       key_path = path.
       IF with_table = abap_true.
-        word = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+        word = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
         word = to_lower( word ).
         IF flipped = abap_true.
           key_path = word.
@@ -10929,7 +10929,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                         exact = abap_false
                               CHANGING ir = ir statement = moved ).
     IF message IS NOT INITIAL.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |FILTER ... ( { text } ): { message }|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -11009,7 +11009,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                  CHANGING ir = ir context = context ).
     message = value_move( EXPORTING target = target value = built list = list CHANGING ir = ir ).
     IF message IS NOT INITIAL.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: { message }|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
@@ -11073,7 +11073,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             APPEND rule TO rules.
             rule = none.
           ENDIF.
-          name = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          name = zabap2g_tree=>text( i_dump = dump i_node = node ).
           rule-level = level.
           rule-target = to_lower( name ).
           rule-nested = inside.
@@ -11084,7 +11084,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             ENDIF.
           ENDLOOP.
         WHEN `ComponentChain`.
-          name = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          name = zabap2g_tree=>text( i_dump = dump i_node = node ).
           rule-source = to_lower( name ).
         WHEN `Source`.
           " the operand behind DEFAULT, in a variable of the type of the component
@@ -11110,7 +11110,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                             inline_node = 0 operator = `=` exact = abap_false calculation = abap_false list = list
                   CHANGING ir = ir context = context ).
         WHEN `CorrespondingBodyMapping`.
-          children = zabap2g_cst=>children( dump = dump node = node ).
+          children = zabap2g_tree=>children( i_dump = dump i_node = node ).
           IF inside = abap_false.
             mapping_rules( EXPORTING dump = dump statement = statement nodes = children structure = structure
                                      level = level list = list
@@ -11129,7 +11129,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                          CHANGING ir = ir context = context rules = rules levels = levels ).
         WHEN `Field`.
           " behind EXCEPT
-          name = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          name = zabap2g_tree=>text( i_dump = dump i_node = node ).
           none-target = to_lower( name ).
           none-except = abap_true.
           none-level = level.
@@ -11143,7 +11143,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           APPEND none TO rules.
           CLEAR none.
         WHEN OTHERS.
-          message = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          message = zabap2g_tree=>text( i_dump = dump i_node = node ).
           message = |{ message }: not compiled in a mapping yet|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
           RETURN.
@@ -11175,7 +11175,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     READ TABLE children INTO child INDEX 1.
     READ TABLE dump-nodes INTO row INDEX child.
     IF row-level <> `expression` OR row-kind = `MethodCallChain`.
@@ -11246,9 +11246,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA position TYPE i.
     DATA message TYPE string.
 
-    path_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FieldSub` ).
-    value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Source` ).
-    path = zabap2g_cst=>concat_tokens( dump = dump node = path_node ).
+    path_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `FieldSub` ).
+    value_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Source` ).
+    path = zabap2g_tree=>text( i_dump = dump i_node = path_node ).
     path = to_lower( path ).
     SPLIT path AT `-` INTO TABLE names.
     id = target.
@@ -11341,14 +11341,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR insertion.
       insertion-kind = `insert`.
       insertion-variable = target.
-      value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Source` ).
-      lines_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `ValueBodyLines` ).
+      value_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Source` ).
+      lines_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `ValueBodyLines` ).
       IF lines_node <> 0.
         construct_lines( EXPORTING dump = dump statement = statement node = lines_node target = target list = list
                          CHANGING ir = ir context = context ).
         CONTINUE.
       ENDIF.
-      children = zabap2g_cst=>children( dump = dump node = node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = node ).
       IF value_node <> 0.
         IF row_value( EXPORTING dump = dump statement = statement node = value_node table = table_source-table
                       CHANGING ir = ir context = context row = insertion ) = abap_false.
@@ -11410,7 +11410,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     insertion-variable = target.
     insertion-options = ` build lines`.
     READ TABLE ir-sources INTO table_source INDEX target.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `expression`.
@@ -11473,7 +11473,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                           exact = abap_false
                                 CHANGING ir = ir statement = insertion ).
       IF message IS NOT INITIAL.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |{ text }: { message }|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
@@ -11533,7 +11533,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     " behind LOOP AT COND #( ... ) ASSIGNING <fs>, <fs> still points at the last row of the copy
     inner = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     READ TABLE children INTO inner INDEX 1.
     keyword = upper_text( dump = dump node = inner ).
     IF keyword <> `COND` AND keyword <> `SWITCH`.
@@ -11572,11 +11572,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     position = index + 3.
     READ TABLE children INTO body INDEX position.
     result-kind = `conversion`.
-    result-value = zabap2g_cst=>concat_tokens( dump = dump node = keyword ).
+    result-value = zabap2g_tree=>text( i_dump = dump i_node = keyword ).
     result-value = to_upper( result-value ).
     " the text of the expression, for the findings
-    type_text = zabap2g_cst=>concat_tokens( dump = dump node = type_node ).
-    body_text = zabap2g_cst=>concat_tokens( dump = dump node = body ).
+    type_text = zabap2g_tree=>text( i_dump = dump i_node = type_node ).
+    body_text = zabap2g_tree=>text( i_dump = dump i_node = body ).
     text = |{ result-value } { type_text }( { body_text } )|.
     message = |{ text }: only { result-value } of a data object or an arithmetic expression into an elementary type is compiled yet|.
 
@@ -11586,9 +11586,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-level = `expression` AND row-kind = `Source`.
       argument = body.
     ELSEIF row-level = `expression` AND row-kind = `ConvBody`.
-      body_children = zabap2g_cst=>children( dump = dump node = body ).
+      body_children = zabap2g_tree=>children( i_dump = dump i_node = body ).
       IF lines( body_children ) = 1.
-        argument = zabap2g_cst=>direct_child( dump = dump node = body level = `expression` kind = `Source` ).
+        argument = zabap2g_tree=>child_of_kind( i_dump = dump i_node = body i_level = `expression` i_kind = `Source` ).
       ENDIF.
     ENDIF.
     IF argument = 0.
@@ -11651,7 +11651,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     value = abap_false.
     inner = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     " six for EXACT type( LET ... IN value ), whose LET and value are no body of their own
     IF lines( children ) <> 4 AND lines( children ) <> 5 AND lines( children ) <> 6.
       RETURN.
@@ -11717,10 +11717,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     same = abap_false.
     inner = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     READ TABLE children INTO type_node INDEX 2.
     " # is the type of the target
-    IF zabap2g_cst=>concat_tokens( dump = dump node = type_node ) = `#`.
+    IF zabap2g_tree=>text( i_dump = dump i_node = type_node ) = `#`.
       same = abap_true.
       RETURN.
     ENDIF.
@@ -11763,7 +11763,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX body.
     fits = abap_false.
     IF row-level = `expression` AND row-kind = `ValueBody`.
-      children = zabap2g_cst=>children( dump = dump node = body ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = body ).
       count = lines( children ).
     ENDIF.
     IF count > 0.
@@ -11772,7 +11772,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-level = `expression` AND row-kind = `Source`.
         parts = operand_children( dump = dump node = line_node ).
         IF lines( parts ) = 1.
-          chain = zabap2g_cst=>direct_child( dump = dump node = line_node level = `expression` kind = `FieldChain` ).
+          chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = line_node i_level = `expression` i_kind = `FieldChain` ).
         ENDIF.
       ENDIF.
       IF chain <> 0.
@@ -11795,7 +11795,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF fits = abap_false.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = body ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = body ).
       message = |VALUE ... ( { text } ): only VALUE of a table expression is compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -11863,7 +11863,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE children INTO type_node INDEX position.
     body = value_body( dump = dump children = children index = index ).
     IF body <> 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = body ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = body ).
     ENDIF.
     result = value_type( EXPORTING dump = dump type_node = type_node CHANGING ir = ir context = context ).
     IF result-kind IS INITIAL OR context-declare = 0
@@ -11919,7 +11919,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA inner TYPE i.
 
     inner = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     id = value_source( EXPORTING dump = dump statement = statement children = children index = 1 whole = abap_true
                        CHANGING ir = ir context = context ).
   ENDMETHOD.
@@ -11961,7 +11961,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA what TYPE string VALUE `MOVE EXACT of`.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
     message = |{ text }: only MOVE EXACT of a data object into an elementary type is compiled yet|.
     IF calculation = abap_true.
       what = `COMPUTE EXACT of`.
@@ -12085,7 +12085,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         RETURN.
       ENDIF.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: method calls are not compiled in arithmetic expressions yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -12139,7 +12139,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         READ TABLE ir-sources INTO operand INDEX row-source.
         IF find( val = allowed sub = | { operand-type } | ) = -1.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = argument ).
+          text = zabap2g_tree=>text( i_dump = dump i_node = argument ).
           message = |{ what } { text }: an operand of type { operand-type } is not compiled|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
           RETURN.
@@ -12195,7 +12195,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     value = function_argument( dump = dump param = param name = `val` ).
     IF value = 0 OR argument = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only val with dec or prec is compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -12233,14 +12233,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     " the arguments in the order in which they are written, whatever their names
-    list = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `ParameterListS` ).
-    parameters = zabap2g_cst=>children( dump = dump node = list ).
+    list = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `ParameterListS` ).
+    parameters = zabap2g_tree=>children( i_dump = dump i_node = list ).
     LOOP AT parameters INTO parameter.
       READ TABLE dump-nodes INTO node_row INDEX parameter.
       IF node_row-level <> `expression` OR node_row-kind <> `ParameterS`.
         CONTINUE.
       ENDIF.
-      argument = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression` kind = `Source` ).
+      argument = zabap2g_tree=>child_of_kind( i_dump = dump i_node = parameter i_level = `expression` i_kind = `Source` ).
       expression = arithmetic( EXPORTING dump = dump statement = statement node = argument
                                CHANGING ir = ir context = context ).
       IF expression = 0.
@@ -12281,26 +12281,26 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     IF name = `val`.
-      id = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `Source` ).
+      id = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `Source` ).
     ENDIF.
-    list = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `ParameterListS` ).
+    list = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `ParameterListS` ).
     IF list = 0.
       RETURN.
     ENDIF.
-    parameters = zabap2g_cst=>children( dump = dump node = list ).
+    parameters = zabap2g_tree=>children( i_dump = dump i_node = list ).
     LOOP AT parameters INTO parameter.
       READ TABLE dump-nodes INTO row INDEX parameter.
       IF row-level <> `expression` OR row-kind <> `ParameterS`.
         CONTINUE.
       ENDIF.
-      name_node = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression` kind = `ParameterName` ).
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = parameter i_level = `expression` i_kind = `ParameterName` ).
       IF name_node = 0.
         CONTINUE.
       ENDIF.
-      parameter_name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+      parameter_name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
       parameter_name = to_lower( parameter_name ).
       IF parameter_name = name.
-        id = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression` kind = `Source` ).
+        id = zabap2g_tree=>child_of_kind( i_dump = dump i_node = parameter i_level = `expression` i_kind = `Source` ).
       ENDIF.
     ENDLOOP.
   ENDMETHOD.
@@ -12420,11 +12420,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD upper_text.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    text = to_upper( text ).
-    IF text = `,`.
-      text = `.`.
-    ENDIF.
+    text = zabap2g_tree=>word( i_dump = dump i_node = node ).
   ENDMETHOD.
 
   METHOD internal_error.
@@ -12449,7 +12445,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     " the additions after REPORT <name>; abaplint splits LINE-SIZE into three tokens, so they are read from the
     " joined text
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     text = to_upper( text ).
     SPLIT text AT ` ` INTO TABLE words.
     DELETE words INDEX 1.
@@ -12508,15 +12504,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA accepted TYPE abap_bool.
     DATA type TYPE zabap2g_dump=>ty_type.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     count = lines( children ).
     index = 2. " after WRITE
     statement-kind = `list_write`.
     statement-new_line = abap_false.
 
-    position = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `WriteOffsetLength` ).
+    position = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `WriteOffsetLength` ).
     IF position <> 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = position ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = position ).
       IF text <> `/`.
         message = |WRITE position { text } is not compiled yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
@@ -12545,7 +12541,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO value INDEX statement-value.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node_source ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node_source ).
     type = named_type( dump = dump node = node_source pointers = abap_true ).
     accepted = abap_false.
     IF type-kind = `string` AND type-text IS NOT INITIAL.
@@ -12587,7 +12583,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `DefinitionName` ).
     IF name_node = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: not compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
@@ -12602,7 +12598,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     statement-value = 0.
     value_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `Value` ).
     IF value_node <> 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
       text = to_upper( text ).
       IF text <> `VALUE IS INITIAL`.
         statement-value = declared_value( EXPORTING dump = dump statement = node value_node = value_node
@@ -12630,15 +12626,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSEIF kind = `ClassData`.
       begin_kind = `ClassDataBegin`.
     ENDIF.
-    begin = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = begin_kind ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = begin ).
+    begin = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = begin_kind ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = begin ).
     text = to_upper( text ).
     name_node = zabap2g_cst=>first_expression( dump = dump node = begin kind = `DefinitionName` ).
     IF name_node = 0.
       name_node = zabap2g_cst=>first_expression( dump = dump node = begin kind = `NamespaceSimpleName` ).
     ENDIF.
     IF name_node = 0 OR find( val = text sub = ` COMMON PART` ) <> -1 OR find( val = text sub = ` OCCURS ` ) <> -1.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = begin ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = begin ).
       message = |{ text }: only DATA BEGIN OF name without OCCURS is compiled yet|.
       not_compiled( EXPORTING dump = dump node = begin message = message CHANGING context = context ).
       RETURN.
@@ -12670,7 +12666,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     compiled = abap_true.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `structure` AND ( row-kind = `Data` OR row-kind = `Statics` OR row-kind = `ClassData` ).
@@ -12687,7 +12683,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             OR `StaticBegin` OR `StaticEnd` OR `Static` OR `ClassDataBegin` OR `ClassDataEnd` OR `ClassData`.
           CONTINUE.
         WHEN OTHERS.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          text = zabap2g_tree=>text( i_dump = dump i_node = child ).
           message = |{ text }: only components and INCLUDE TYPE \| STRUCTURE are compiled in DATA BEGIN OF yet|.
       ENDCASE.
       not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
@@ -12703,10 +12699,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
-    begin = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `ConstantBegin` ).
+    begin = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `ConstantBegin` ).
     name_node = zabap2g_cst=>first_expression( dump = dump node = begin kind = `DefinitionName` ).
     IF name_node = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = begin ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = begin ).
       message = |{ text }: only CONSTANTS BEGIN OF name is compiled yet|.
       not_compiled( EXPORTING dump = dump node = begin message = message CHANGING context = context ).
       RETURN.
@@ -12756,14 +12752,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       end_kind = `ConstantEnd`.
       component_kind = `Constant`.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `structure` AND row-kind = kind.
-        begin = zabap2g_cst=>direct_child( dump = dump node = child level = `statement` kind = begin_kind ).
+        begin = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `statement` i_kind = begin_kind ).
         inner = named_component( EXPORTING dump = dump statement = begin base = base CHANGING ir = ir ).
         IF inner = 0.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = begin ).
+          text = zabap2g_tree=>text( i_dump = dump i_node = begin ).
           message = |{ text }: not compiled yet|.
           not_compiled( EXPORTING dump = dump node = begin message = message CHANGING context = context ).
           CONTINUE.
@@ -12781,7 +12777,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       IF row-kind <> component_kind.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: only components are compiled in CONSTANTS BEGIN OF yet|.
         not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
         CONTINUE.
@@ -12790,7 +12786,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF value_node = 0.
         CONTINUE.
       ENDIF.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
       text = to_upper( text ).
       IF text = `VALUE IS INITIAL`.
         CONTINUE.
@@ -12799,7 +12795,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       statement-kind = `move`.
       statement-variable = named_component( EXPORTING dump = dump statement = child base = base CHANGING ir = ir ).
       IF statement-variable = 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: not compiled yet|.
         not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
         CONTINUE.
@@ -12827,7 +12823,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF name_node = 0.
       RETURN.
     ENDIF.
-    name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+    name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
     name = to_lower( name ).
     READ TABLE ir-sources INTO base_source INDEX base.
     LOOP AT ir-components INTO row.
@@ -12855,7 +12851,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     id = 0.
-    constant_node = zabap2g_cst=>direct_child( dump = dump node = value_node level = `expression` kind = `Constant` ).
+    constant_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = value_node i_level = `expression` i_kind = `Constant` ).
     IF constant_node <> 0.
       id = constant( EXPORTING dump = dump statement = statement constant = constant_node
                      CHANGING ir = ir context = context ).
@@ -12871,7 +12867,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = component_literal( EXPORTING dump = dump statement = statement chain = chain
                               CHANGING ir = ir context = context ).
       IF id = 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
         message = |{ text }: only a component that CONSTANTS BEGIN OF declares is compiled as VALUE yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       ENDIF.
@@ -12919,7 +12915,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF value_tokens <> 1 OR value_token-definition = 0
         OR ( value_source-kind <> `literal` AND value_source-kind <> `variable` ).
-      text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
       message = |{ text }: only a literal or a constant is compiled as VALUE yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       id = 0.
@@ -12947,7 +12943,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA calculation TYPE abap_bool.
     DATA target_nodes TYPE zabap2g_ir=>ty_ids.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     count = lines( children ).
     LOOP AT children INTO child.
       index = index + 1.
@@ -12975,11 +12971,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       " the operator: what stands between the first child and the last two
       IF index > 1 AND index < count - 1.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         operator = operator && text.
       ENDIF.
     ENDLOOP.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     " MOVE source TO target is target = source, MOVE EXACT source TO target is target = EXACT #( source )
     IF keyword = `MOVE`.
       CASE words.
@@ -13026,7 +13022,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " target1 = target2 = ... = source: abaplint takes only = between the targets
       operator = `=`.
       LOOP AT target_nodes INTO child.
-        IF zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `InlineData` ) <> 0.
+        IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `InlineData` ) <> 0.
           message = |{ text }: an inline declaration is not compiled as a target of a multiple assignment|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           RETURN.
@@ -13038,7 +13034,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
       ENDLOOP.
     ENDIF.
-    inline_node = zabap2g_cst=>direct_child( dump = dump node = target_node level = `expression` kind = `InlineData` ).
+    inline_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = target_node i_level = `expression` i_kind = `InlineData` ).
     IF operator = `?=` OR operator = `?`.
       " between references as =, whose type decides what is checked (reference_move)
       operator = `=`.
@@ -13120,7 +13116,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         AND converted_operand( dump = dump node = source_node ) = 0
         AND is_value( dump = dump node = source_node ) = abap_true.
       inner = unparenthesized( dump = dump node = source_node ).
-      children = zabap2g_cst=>children( dump = dump node = inner ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
       body = value_body( dump = dump children = children index = 1 ).
       IF is_construction( dump = dump body = body ) = abap_true.
         " a structure or a table given by its components and rows, or an initial value
@@ -13174,7 +13170,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           message = table_move( EXPORTING target = statement-variable value = statement-value exact = exact list = list
                                 CHANGING ir = ir ).
           IF message IS NOT INITIAL.
-            text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+            text = zabap2g_tree=>text( i_dump = dump i_node = node ).
             message = |{ text }: { message }|.
             not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           ENDIF.
@@ -13301,7 +13297,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     operand = 0.
     child = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = child ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = child ).
     IF lines( children ) <> 5.
       RETURN.
     ENDIF.
@@ -13310,13 +13306,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE children INTO child INDEX 2.
-    IF zabap2g_cst=>concat_tokens( dump = dump node = child ) <> `#`.
+    IF zabap2g_tree=>text( i_dump = dump i_node = child ) <> `#`.
       RETURN.
     ENDIF.
     READ TABLE children INTO child INDEX 4.
-    children = zabap2g_cst=>children( dump = dump node = child ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = child ).
     IF lines( children ) = 1.
-      operand = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
+      operand = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Source` ).
     ENDIF.
   ENDMETHOD.
 
@@ -13355,7 +13351,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       statement-variable = target( EXPORTING dump = dump statement = node node = target_node
                                    CHANGING ir = ir context = context ).
       " the target after it is read as a source: a target that is not compiled has its finding already
-      children = zabap2g_cst=>children( dump = dump node = value_node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = value_node ).
       statement-value = designator( EXPORTING dump = dump statement = node children = children
                                               field_kind = `TargetField` whole = abap_true
                                     CHANGING ir = ir context = context ).
@@ -13371,7 +13367,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           value_node = statement-value.
           message = value_move( EXPORTING target = target_node value = value_node list = list CHANGING ir = ir ).
           IF message IS NOT INITIAL.
-            text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+            text = zabap2g_tree=>text( i_dump = dump i_node = node ).
             message = |{ text }: { message }|.
             not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
             RETURN.
@@ -13399,7 +13395,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA left TYPE i.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `expression` AND row-kind = `Target`.
@@ -13418,7 +13414,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     IF targets <> 1 OR sources <> 1 OR found <> words.
       " the obsolete forms of ADD with THEN … UNTIL, GIVING and ACCORDING TO
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only { form } is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
@@ -13445,7 +13441,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA system_name TYPE string.
     DATA system_field TYPE zabap2g_ir=>ty_source.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     " sy-subrc and sy-tabix, which the statements on tables set, are written as variables of type i
     system_name = to_upper( text ).
     IF system_name = `SY-SUBRC` OR system_name = `SY-TABIX`.
@@ -13455,7 +13451,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = zabap2g_ir=>add_source( EXPORTING source = system_field CHANGING ir = ir ).
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     children = without_body( dump = dump children = children ).
     id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `TargetField`
                                whole = abap_true
@@ -13481,7 +13477,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     text = to_upper( keyword-text ).
     field_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `TargetField` ).
     IF ( text <> `DATA` AND text <> `FINAL` ) OR field_node = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only DATA( ) and FINAL( ) are compiled as an inline declaration yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -13511,12 +13507,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX id.
     IF target_source-type <> `dref`.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: REFERENCE INTO is compiled only into a typed data reference yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       id = 0.
     ELSEIF bound_to_group( ir = ir source = id context = context ) = abap_true.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: REFERENCE INTO a reference to the key of a group is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       id = 0.
@@ -13526,7 +13522,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD work_target.
     DATA inline_node TYPE i.
 
-    inline_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `InlineData` ).
+    inline_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `InlineData` ).
     IF inline_node <> 0.
       id = inline_variable( EXPORTING dump = dump statement = statement node = inline_node list = list
                             CHANGING ir = ir context = context ).
@@ -13538,7 +13534,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD result_target.
     DATA inline_node TYPE i.
 
-    inline_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `InlineData` ).
+    inline_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `InlineData` ).
     IF inline_node <> 0.
       id = inline_variable( EXPORTING dump = dump statement = statement node = inline_node list = list
                             CHANGING ir = ir context = context ).
@@ -13559,7 +13555,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     inner = unparenthesized( dump = dump node = node ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = inner ).
     message = |{ text }: only a { target-type } of a compatible type is compiled as the source of a { target-type } yet|.
     IF operator <> `=`.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
@@ -13586,7 +13582,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ELSEIF target-type = `structure` AND convert = abap_true
-        AND zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `Constant` ) <> 0.
+        AND zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `Constant` ) <> 0.
       " a literal, as an elementary data object
       id = source( EXPORTING dump = dump statement = statement node = inner what = `assignment of`
                    CHANGING ir = ir context = context ).
@@ -13598,7 +13594,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       children = operand_children( dump = dump node = inner ).
       chain = 0.
       IF lines( children ) = 1 AND ( target-type = `table` OR target-type = `structure` ).
-        chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+        chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `FieldChain` ).
       ENDIF.
       IF chain <> 0.
         children = chain_parts( dump = dump chain = chain ).
@@ -13710,7 +13706,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     CLEAR type.
     inner = unparenthesized( dump = dump node = node ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = inner ).
     READ TABLE dump-nodes INTO row INDEX inner.
     start = row-first.
     IF is_simple_name( text ) = abap_false.
@@ -13719,12 +13715,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
         " with the ->* at the end of a chain, which stands beside it
         children = operand_children( dump = dump node = inner ).
       ELSE.
-        children = zabap2g_cst=>children( dump = dump node = inner ).
+        children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
       ENDIF.
       IF lines( children ) <> 1.
         RETURN.
       ENDIF.
-      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `FieldChain` ).
       IF chain = 0.
         RETURN.
       ENDIF.
@@ -13764,7 +13760,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         next = from + 1.
         READ TABLE children INTO name_node INDEX next.
         READ TABLE dump-nodes INTO name_row INDEX name_node.
-        dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
+        dash_text = zabap2g_tree=>text( i_dump = dump i_node = dash ).
         IF dash_text = `->` AND name_row-level = `expression` AND name_row-kind = `AttributeName`.
           READ TABLE dump-tokens INTO attribute_token INDEX name_row-first.
           IF pointers = abap_true AND attribute_token-definition <> 0.
@@ -13779,7 +13775,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ELSEIF dash_text <> `-` OR name_row-level <> `expression` OR name_row-kind <> `ComponentName`.
           RETURN.
         ENDIF.
-        name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+        name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
         name = to_lower( name ).
         APPEND name TO names.
         from = from + 2.
@@ -13840,14 +13836,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     inner = unparenthesized( dump = dump node = node ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = inner ).
     READ TABLE dump-nodes INTO row INDEX inner.
     IF is_simple_name( text ) = abap_true.
       id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
                         CHANGING ir = ir context = context ).
     ELSE.
       " a structured component or a group (names_structure)
-      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `FieldChain` ).
       children = chain_parts( dump = dump chain = chain ).
       id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
                                  whole = abap_true
@@ -13905,10 +13901,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA first TYPE i.
     DATA last TYPE i.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     message = |{ text }: only APPEND and INSERT of a work area, INITIAL LINE or LINES OF, by the key, at an index or |
         && |SORTED BY, are compiled yet|.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " the operands by the word in front of them: APPEND w TO t, LINES OF j FROM a TO b STEP c, INTO TABLE t,
     " INTO t INDEX n, SORTED BY comp, ASSIGNING <fs> and REFERENCE INTO dref, and of INSERT ELSE UNASSIGN; any other
     " addition is not compiled
@@ -14010,7 +14006,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF sorted_node <> 0.
       " SORTED BY comp, of a standard table: comp a component of the row, or the row itself; a structure or a table
       " ordered as structures and tables compare. A reference, also one in a structure, has no order in abap2go
-      path = zabap2g_cst=>concat_tokens( dump = dump node = sorted_node ).
+      path = zabap2g_tree=>text( i_dump = dump i_node = sorted_node ).
       path = to_lower( path ).
       component = zabap2g_ir=>key_component( ir = ir table = table_source-table path = path ).
       CLEAR message.
@@ -14153,7 +14149,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA symbol_node TYPE i.
     DATA reference_node TYPE i.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " ASSIGNING <fs> and REFERENCE INTO dref behind the table
     CASE shape( dump = dump node = node ).
       WHEN `COLLECT _ INTO _ .`.
@@ -14162,7 +14158,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `COLLECT _ INTO _ REFERENCE INTO _ .`.
         READ TABLE children INTO reference_node INDEX 7.
       WHEN OTHERS.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |{ text }: only COLLECT wa INTO itab, with ASSIGNING or REFERENCE INTO, is compiled yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
@@ -14286,9 +14282,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA operand TYPE zabap2g_ir=>ty_source.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     statement-kind = `convert_text`.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " text, then hex
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -14329,7 +14325,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA value TYPE zabap2g_ir=>ty_source.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 3.
     statement-kind = `set_country`.
     statement-value = source( EXPORTING dump = dump statement = node node = child what = `SET COUNTRY of`
@@ -14341,7 +14337,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     CASE value-type.
       WHEN `c` OR `n` OR `d` OR `t` OR `string`.
       WHEN OTHERS.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |SET COUNTRY of { text }: only a character-like operand is compiled|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
@@ -14358,7 +14354,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA form TYPE string.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     form = shape( dump = dump node = node ).
     CASE form.
       WHEN `TRANSLATE _ TO UPPER CASE .`.
@@ -14373,7 +14369,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
     ENDCASE.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 2.
     statement-variable = target( EXPORTING dump = dump statement = node node = child
                                  CHANGING ir = ir context = context ).
@@ -14385,7 +14381,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     CASE target_source-type.
       WHEN `c` OR `n` OR `d` OR `t` OR `string`.
       WHEN OTHERS.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |TRANSLATE { text }: only a target of type c, n, d, t or string is compiled|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
@@ -14408,8 +14404,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA byte TYPE abap_bool.
     DATA kinds TYPE string.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " the words and the operands in the order written, so that the subfields are checked in that order
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -14539,8 +14535,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row_id TYPE i.
     DATA byte TYPE abap_bool.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " the words and the operands in the order written, so that the subfields are checked in that order
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -14666,9 +14662,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = -1.
     IF is_data_object_function( dump = dump node = node ) = abap_false.
       inner = unparenthesized( dump = dump node = node ).
-      children = zabap2g_cst=>children( dump = dump node = inner ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
       IF lines( children ) = 1.
-        chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+        chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `FieldChain` ).
       ENDIF.
       IF chain <> 0.
         id = field_chain( EXPORTING dump = dump statement = statement chain = chain whole = abap_true
@@ -14716,8 +14712,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     result = id.
     inner = unparenthesized( dump = dump node = node ).
-    IF id <> 0 AND zabap2g_cst=>direct_child( dump = dump node = inner level = `expression`
-                                              kind = `StringTemplate` ) <> 0.
+    IF id <> 0 AND zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression`
+                                              i_kind = `StringTemplate` ) <> 0.
       READ TABLE ir-sources INTO operand INDEX id.
       IF operand-kind <> `template` AND operand-kind <> `literal`.
         wrapper-kind = `template`.
@@ -14757,8 +14753,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA results_id TYPE i.
     DATA replace TYPE abap_bool.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " the words and the operands in the order written, so that the operands are evaluated in that order
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -15064,19 +15060,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA called TYPE abap_bool.
 
     called = calls_method( dump = dump node = node context = context ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     READ TABLE dump-nodes INTO row INDEX node.
     IF row-kind = `SetBit`.
       statement-kind = `set_bit`.
     ELSE.
       statement-kind = `get_bit`.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " the operands in the order written: pos, then byte_string and val
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
-        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = zabap2g_tree=>text( i_dump = dump i_node = child ).
         previous = to_upper( word ).
         CONTINUE.
       ENDIF.
@@ -15166,13 +15162,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA moves TYPE STANDARD TABLE OF zabap2g_ir=>ty_statement WITH EMPTY KEY.
     DATA failed TYPE abap_bool.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 3.
     table_node = child.
     describe-kind = `describe_table`.
     " the table is a FieldChain: a name, or names joined by dashes
     READ TABLE dump-nodes INTO row INDEX child.
-    word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+    word = zabap2g_tree=>text( i_dump = dump i_node = child ).
     IF is_simple_name( replace( val = word sub = `[]` with = `` ) ) = abap_true.
       describe-variable = variable_of( EXPORTING dump = dump statement = node token = row-first whole = abap_true
                                        CHANGING ir = ir context = context ).
@@ -15195,7 +15191,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT children INTO child FROM 4.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
-        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = zabap2g_tree=>text( i_dump = dump i_node = child ).
         addition = to_upper( word ).
         CONTINUE.
       ENDIF.
@@ -15333,9 +15329,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA entry TYPE zabap2g_ir=>ty_argument.
     DATA whole TYPE abap_bool.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     statement-kind = `describe`.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 2.
     word = upper_text( dump = dump node = child ).
     IF word = `TABLE`.
@@ -15437,7 +15433,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD described_system_field.
     DATA text TYPE string.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     text = to_upper( text ).
     IF text = `SY-MANDT`.
       field-kind = `system_field`.
@@ -15495,8 +15491,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA value TYPE zabap2g_ir=>ty_source.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     form = shape( dump = dump node = node ).
     " the position of the name among the children, and that of the text or the target
     CASE form.
@@ -15547,7 +15543,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO value INDEX statement-variable.
       IF value-kind <> `variable` OR value-type <> `string`.
         statement-variable = 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: only a variable of type string is compiled as the target of READ DATASET yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
@@ -15575,7 +15571,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA link TYPE i.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     form = shape( dump = dump node = node ).
     IF find( val = form sub = ` INTO TABLE ` ) = -1.
       joining_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
@@ -15597,7 +15593,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       statement-options = ` table byte `.
     ENDIF.
     " the text and the separator in the order written, then the table
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 2.
     id = whole_operand( EXPORTING dump = dump statement = node node = child what = `operand`
                         CHANGING ir = ir context = context ).
@@ -15607,7 +15603,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                         CHANGING ir = ir context = context ).
     statement-target = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
     READ TABLE children INTO child INDEX 7.
-    inline_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `InlineData` ).
+    inline_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `InlineData` ).
     IF inline_node <> 0.
       statement-variable = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
                                             CHANGING ir = ir context = context ).
@@ -15697,11 +15693,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     chain = node.
     IF row-kind <> `MethodCallChain`.
       " alone, not the first operand of a chain with &&
-      calls = zabap2g_cst=>children( dump = dump node = node ).
+      calls = zabap2g_tree=>children( i_dump = dump i_node = node ).
       IF lines( calls ) <> 1.
         RETURN.
       ENDIF.
-      chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodCallChain` ).
     ENDIF.
     IF chain = 0.
       RETURN.
@@ -15711,11 +15707,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE calls INTO part INDEX 1.
-    name_node = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `MethodName` ).
+    name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `MethodName` ).
     IF name_node = 0.
       RETURN.
     ENDIF.
-    name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+    name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
     name = to_lower( name ).
     IF name <> `concat_lines_of`.
       RETURN.
@@ -15744,7 +15740,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA link TYPE i.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = call ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = call ).
     param = zabap2g_cst=>first_expression( dump = dump node = call kind = `MethodCallParam` ).
     " the table by name or as the one argument
     argument = function_argument( dump = dump param = param name = `table` ).
@@ -15828,7 +15824,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     id = source( EXPORTING dump = dump statement = statement node = node what = `operand`
                  CHANGING ir = ir context = context ).
     IF id = 0.
@@ -15861,11 +15857,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     failed = abap_false.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `expression` AND row-kind = `StringTemplateSource`.
-        inner = zabap2g_cst=>children( dump = dump node = child ).
+        inner = zabap2g_tree=>children( i_dump = dump i_node = child ).
         READ TABLE inner INTO embedded INDEX 1.
         IF is_calculated( dump = dump node = embedded ) = abap_true.
           part = calculated_part( EXPORTING dump = dump statement = statement node = embedded
@@ -15888,8 +15884,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
           part = enumerated_text( EXPORTING source = part CHANGING ir = ir ).
         ENDIF.
-        formatting = zabap2g_cst=>direct_child( dump = dump node = child level = `expression`
-                                                kind = `StringTemplateFormatting` ).
+        formatting = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression`
+                                                i_kind = `StringTemplateFormatting` ).
         IF formatting <> 0.
           calculation = 0.
           IF is_calculated( dump = dump node = embedded ) = abap_true.
@@ -15912,7 +15908,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         add_part( EXPORTING part = part CHANGING ir = ir parts = parts pending = pending ).
       ELSE.
-        raw = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        raw = zabap2g_tree=>text( i_dump = dump i_node = child ).
         text = template_text( raw ).
         pending = pending && text.
       ENDIF.
@@ -15962,20 +15958,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     failed = abap_false.
-    children = zabap2g_cst=>children( dump = dump node = formatting ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = formatting ).
     count = lines( children ).
     " option = value, one after the other
     index = 1.
     WHILE index + 2 <= count.
       READ TABLE children INTO child INDEX index.
-      option = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      option = zabap2g_tree=>text( i_dump = dump i_node = child ).
       option = to_lower( option ).
       upper = to_upper( option ).
       index = index + 2.
       READ TABLE children INTO value_node INDEX index.
       index = index + 1.
       READ TABLE dump-nodes INTO row INDEX value_node.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
       what = |value of { upper }|.
       value = 0.
       IF row-level = `token`.
@@ -15994,7 +15990,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         value = zabap2g_ir=>add_source( EXPORTING source = setting CHANGING ir = ir ).
       ELSEIF row-level = `expression` AND row-kind = `Dynamic`.
         " ( dobj ): the data object between the parentheses
-        inner = zabap2g_cst=>children( dump = dump node = value_node ).
+        inner = zabap2g_tree=>children( i_dump = dump i_node = value_node ).
         READ TABLE inner INTO child INDEX 2.
         READ TABLE dump-nodes INTO row INDEX child.
         IF lines( inner ) = 3.
@@ -16003,7 +15999,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ELSEIF lines( inner ) = 4 AND row-kind = `Dash`.
           " (-n): a negative integer literal
           READ TABLE inner INTO child INDEX 3.
-          number = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          number = zabap2g_tree=>text( i_dump = dump i_node = child ).
           number = `-` && number.
           setting = integer_literal( number ).
           value = zabap2g_ir=>add_source( EXPORTING source = setting CHANGING ir = ir ).
@@ -16206,7 +16202,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
 
     yes = abap_false.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) <> 1.
       RETURN.
     ENDIF.
@@ -16216,23 +16212,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     " |{ x }|: the begin and end tokens without text, one expression between them
-    children = zabap2g_cst=>children( dump = dump node = child ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = child ).
     IF lines( children ) <> 3.
       RETURN.
     ENDIF.
     READ TABLE children INTO child INDEX 1.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = child ).
     IF text <> `|{`.
       RETURN.
     ENDIF.
     READ TABLE children INTO child INDEX 3.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = child ).
     IF text <> `}|`.
       RETURN.
     ENDIF.
     READ TABLE children INTO child INDEX 2.
     inner = zabap2g_cst=>first_expression( dump = dump node = child kind = `Source` ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = inner ).
     IF lines( children ) <> 1.
       RETURN.
     ENDIF.
@@ -16250,7 +16246,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA upper TYPE string.
 
     operator = 0.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) = 3.
       READ TABLE children INTO operator INDEX 2.
     ELSEIF lines( children ) = 6.
@@ -16283,8 +16279,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     " & between templates concatenates them as && does
     IF operator <> 0.
-      IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&&`
-          AND zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&`.
+      IF zabap2g_tree=>text( i_dump = dump i_node = operator ) <> `&&`
+          AND zabap2g_tree=>text( i_dump = dump i_node = operator ) <> `&`.
         operator = 0.
       ENDIF.
     ENDIF.
@@ -16307,7 +16303,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     failed = abap_false.
     current = node.
     WHILE current <> 0.
-      children = zabap2g_cst=>children( dump = dump node = current ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = current ).
       operator = chain_operator( dump = dump node = current ).
       READ TABLE children INTO first INDEX 1.
       IF operator = 0.
@@ -16426,7 +16422,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDIF.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     message = |operand of && { text }: only a literal, a data object, a function, a call or a template is compiled yet|.
     not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
   ENDMETHOD.
@@ -16449,7 +16445,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         fits = abap_false.
     ENDCASE.
     IF fits = abap_false.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only a literal, an elementary data object, a function, a call, CONV, EXACT or a template is compiled as a part yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
@@ -16584,7 +16580,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
     READ TABLE ir-sources INTO value INDEX table.
     READ TABLE ir-tables INTO table_row INDEX value-table.
     IF split = abap_true AND ( table_row-kind <> `standard` OR table_row-secondary IS NOT INITIAL ).
@@ -16633,7 +16629,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     result = 0.
     READ TABLE dump-nodes INTO row INDEX node.
-    name = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    name = zabap2g_tree=>text( i_dump = dump i_node = node ).
     name = to_lower( name ).
     IF row-kind = `Dynamic`.
       message = |{ name }: a key named dynamically is not compiled yet|.
@@ -16758,9 +16754,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA pointer TYPE ty_loop_pointer.
 
-    loop_node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `Loop` ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = loop_node ).
-    children = zabap2g_cst=>children( dump = dump node = loop_node ).
+    loop_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `Loop` ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = loop_node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = loop_node ).
     " the additions in any order: a word sets the mode in which the expression after it is read
     LOOP AT children INTO child.
       position = position + 1.
@@ -16798,12 +16794,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
           source_node = child.
         WHEN `LoopTarget`.
           " INTO wa, ASSIGNING <fs> [ELSE UNASSIGN], REFERENCE INTO dref or TRANSPORTING NO FIELDS, not CASTING
-          parts = zabap2g_cst=>children( dump = dump node = child ).
+          parts = zabap2g_tree=>children( i_dump = dump i_node = child ).
           words = ``.
           LOOP AT parts INTO part.
             READ TABLE dump-nodes INTO part_row INDEX part.
             IF part_row-level = `token`.
-              word = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+              word = zabap2g_tree=>text( i_dump = dump i_node = part ).
               word = to_upper( word ).
             ELSE.
               word = `_`.
@@ -16811,15 +16807,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
             words = |{ words } { word }|.
           ENDLOOP.
           IF words = ` INTO _`.
-            target_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Target` ).
+            target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Target` ).
           ELSEIF words = ` ASSIGNING _` OR words = ` ASSIGNING _ ELSE UNASSIGN`.
-            symbol_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `FSTarget` ).
+            symbol_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `FSTarget` ).
             IF words = ` ASSIGNING _ ELSE UNASSIGN`.
               else_unassign = abap_true.
             ENDIF.
           ELSEIF words = ` REFERENCE INTO _`.
-            reference_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression`
-                                                        kind = `Target` ).
+            reference_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression`
+                                                        i_kind = `Target` ).
           ELSEIF words = ` TRANSPORTING NO FIELDS`.
             no_fields = abap_true.
           ELSE.
@@ -16860,9 +16856,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDCASE.
     ENDLOOP.
     IF source_node <> 0.
-      child = zabap2g_cst=>direct_child( dump = dump node = source_node level = `expression` kind = `Source` ).
-      source_node = zabap2g_cst=>direct_child( dump = dump node = source_node level = `expression`
-                                               kind = `SimpleSource2` ).
+      child = zabap2g_tree=>child_of_kind( i_dump = dump i_node = source_node i_level = `expression` i_kind = `Source` ).
+      source_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = source_node i_level = `expression`
+                                               i_kind = `SimpleSource2` ).
       IF child <> 0.
         IF is_value( dump = dump node = child ) = abap_true OR is_cast( dump = dump node = child ) = abap_true
             OR call_chain( dump = dump node = child context = context ) <> 0.
@@ -17155,7 +17151,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     APPEND table_source-table TO context-looped.
     IF group_node <> 0.
-      parts = zabap2g_cst=>children( dump = dump node = group_node ).
+      parts = zabap2g_tree=>children( i_dump = dump i_node = group_node ).
       compiled = group_by( EXPORTING dump = dump node = node loop_node = loop_node parts = parts group = 0 list = list
                                      rows = statement
                            CHANGING ir = ir context = context body = id ).
@@ -17230,7 +17226,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA loop_key TYPE ty_loop_key.
 
     ok = abap_false.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = loop_node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = loop_node ).
     APPEND grouping TO ir-groupings.
     number = lines( ir-groupings ).
     grouping-table = rows-variable.
@@ -17261,8 +17257,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSEIF row-kind = `Source` OR row-kind = `LoopGroupByComponent`.
         APPEND child TO operands.
       ELSEIF row-kind = `LoopGroupByTarget`.
-        symbol_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `FSTarget` ).
-        target_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Target` ).
+        symbol_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `FSTarget` ).
+        target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Target` ).
         word = upper_text( dump = dump node = child ).
         IF find( val = word sub = `REFERENCE ` ) = 0.
           reference = abap_true.
@@ -17282,10 +17278,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       operand_node = child.
       IF built = abap_true.
         " comp = operand, comp = GROUP SIZE or comp = GROUP INDEX
-        part = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `ComponentCompareSingle` ).
+        part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `ComponentCompareSingle` ).
         IF part = 0.
-          part = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `ComponentName` ).
-          word = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+          part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `ComponentName` ).
+          word = zabap2g_tree=>text( i_dump = dump i_node = part ).
           component-name = to_lower( word ).
           component-type = `i`.
           APPEND component TO components.
@@ -17297,9 +17293,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
           CONTINUE.
         ENDIF.
-        operand_node = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `Source` ).
-        part = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `ComponentChainSimple` ).
-        word = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+        operand_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `Source` ).
+        part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `ComponentChainSimple` ).
+        word = zabap2g_tree=>text( i_dump = dump i_node = part ).
         component-name = to_lower( word ).
       ENDIF.
       CLEAR value.
@@ -17340,7 +17336,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSEIF target_node <> 0.
       grouping-target = work_target( EXPORTING dump = dump statement = loop_node node = target_node list = list
                                      CHANGING ir = ir context = context ).
-      IF zabap2g_cst=>direct_child( dump = dump node = target_node level = `expression` kind = `InlineData` ) <> 0.
+      IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = target_node i_level = `expression` i_kind = `InlineData` ) <> 0.
         inline = abap_true.
       ENDIF.
     ENDIF.
@@ -17503,7 +17499,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     ok = abap_false.
     function = abap_false.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     moving-kind = `move`.
     IF is_bit_expression( dump = dump node = node ) = abap_true.
       id = bit_expression( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
@@ -17785,8 +17781,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
     READ TABLE dump-nodes INTO row INDEX node.
-    at_node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = row-kind ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = at_node ).
+    at_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = row-kind ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = at_node ).
     count = lines( context-loop_keys ).
     IF count > 0.
       READ TABLE context-loop_keys INTO loop_key INDEX count.
@@ -17803,10 +17799,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       statement-options = ` last`.
     ELSE.
       " AT NEW comp, AT END OF comp: the component and its subfield
-      children = zabap2g_cst=>children( dump = dump node = at_node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = at_node ).
       LOOP AT children INTO child.
         READ TABLE dump-nodes INTO part INDEX child.
-        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = zabap2g_tree=>text( i_dump = dump i_node = child ).
         IF part-level = `token`.
           word = to_upper( word ).
           IF word = `NEW`.
@@ -18203,39 +18199,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read_statement.
-    DATA children TYPE zabap2g_ir=>ty_ids.
-    DATA parts TYPE zabap2g_ir=>ty_ids.
-    DATA fields TYPE zabap2g_ir=>ty_ids.
-    DATA child TYPE i.
-    DATA part TYPE i.
-    DATA field TYPE i.
+    DATA parts TYPE zabap2g_read_table=>t_self.
     DATA position TYPE i.
-    DATA row TYPE zabap2g_dump=>ty_node.
-    DATA part_row TYPE zabap2g_dump=>ty_node.
-    DATA word TYPE string.
-    DATA mode TYPE string.
     DATA text TYPE string.
     DATA message TYPE string.
-    DATA table_node TYPE i.
-    DATA index_node TYPE i.
-    DATA from_node TYPE i.
-    DATA result_node TYPE i.
-    DATA target_node TYPE i.
-    DATA symbol_node TYPE i.
-    DATA reference_node TYPE i.
-    DATA key_node TYPE i.
-    DATA where_node TYPE i.
     DATA moves TYPE i.
-    DATA else_unassign TYPE abap_bool.
-    DATA table_key TYPE abap_bool.
-    DATA binary TYPE abap_bool.
-    DATA transport_all TYPE abap_bool.
-    DATA no_fields TYPE abap_bool.
-    DATA unsupported TYPE abap_bool.
-    DATA key_names TYPE ty_strings.
-    DATA key_nodes TYPE zabap2g_ir=>ty_ids.
-    DATA compare_names TYPE ty_strings.
-    DATA transport_names TYPE ty_strings.
     DATA items TYPE ty_strings.
     DATA names TYPE ty_strings.
     DATA name TYPE string.
@@ -18248,14 +18216,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA id TYPE i.
     DATA link TYPE i.
     DATA last TYPE i.
-    DATA value_node TYPE i.
-    DATA into_list TYPE i.
     DATA statement TYPE zabap2g_ir=>ty_statement.
-    DATA declaration TYPE zabap2g_ir=>ty_statement.
     DATA conversion TYPE zabap2g_ir=>ty_statement.
     DATA table_source TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_table.
-    DATA value TYPE zabap2g_ir=>ty_source.
     DATA work TYPE zabap2g_ir=>ty_source.
     DATA new_row TYPE zabap2g_ir=>ty_source.
     DATA component TYPE zabap2g_ir=>ty_component.
@@ -18263,206 +18227,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA same TYPE abap_bool.
     DATA ok TYPE abap_bool.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
-    " the additions in any order: the words set the mode in which the expressions after them are read
-    LOOP AT children INTO child.
-      position = position + 1.
-      READ TABLE dump-nodes INTO row INDEX child.
-      IF position = 3.
-        table_node = child.
-        CONTINUE.
-      ENDIF.
-      IF position < 3.
-        CONTINUE.
-      ENDIF.
-      IF row-level = `token`.
-        word = upper_text( dump = dump node = child ).
-        CASE word.
-          WHEN `INDEX`.
-            mode = `index`.
-          WHEN `FROM`.
-            mode = `from`.
-          WHEN `WITH`.
-            mode = `with`.
-          WHEN `TABLE`.
-            table_key = abap_true.
-          WHEN `USING`.
-            mode = `using`.
-          WHEN `KEY`.
-            IF mode = `with`.
-              mode = `key`.
-            ELSEIF mode <> `using`.
-              unsupported = abap_true.
-            ENDIF.
-          WHEN `COMPONENTS`.
-            IF mode <> `key`.
-              unsupported = abap_true.
-            ENDIF.
-          WHEN `BINARY` OR `SEARCH`.
-            binary = abap_true.
-          WHEN `COMPARING`.
-            mode = `comparing`.
-          WHEN `TRANSPORTING`.
-            mode = `transporting`.
-          WHEN `ALL`.
-            IF mode = `transporting`.
-              transport_all = abap_true.
-            ELSE.
-              unsupported = abap_true.
-            ENDIF.
-          WHEN `NO`.
-            IF mode = `transporting`.
-              no_fields = abap_true.
-            ELSE.
-              unsupported = abap_true.
-            ENDIF.
-          WHEN `WHERE`.
-            mode = `where`.
-          WHEN `FIELDS` OR `.`.
-          WHEN OTHERS.
-            " CASTING and WITH KEY = dobj
-            unsupported = abap_true.
-        ENDCASE.
-        CONTINUE.
-      ENDIF.
-      CASE row-kind.
-        WHEN `ReadTableTarget`.
-          result_node = child.
-        WHEN `ComponentCond`.
-          where_node = child.
-        WHEN `Field` OR `SimpleName`.
-          " the name of the key
-          IF mode = `key` OR mode = `using`.
-            key_node = child.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN `Source`.
-          IF mode = `index`.
-            index_node = child.
-          ELSEIF mode = `from`.
-            from_node = child.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN `ComponentCompareSimple`.
-          " comp = operand, one pair after the other
-          parts = zabap2g_cst=>children( dump = dump node = child ).
-          LOOP AT parts INTO part.
-            READ TABLE dump-nodes INTO part_row INDEX part.
-            IF part_row-level = `expression` AND part_row-kind = `ComponentChainSimple`.
-              name = zabap2g_cst=>concat_tokens( dump = dump node = part ).
-              APPEND name TO key_names.
-            ELSEIF part_row-level = `expression` AND part_row-kind = `Source`.
-              APPEND part TO key_nodes.
-            ELSEIF part_row-level = `expression`.
-              unsupported = abap_true.
-            ENDIF.
-          ENDLOOP.
-        WHEN `FieldSub`.
-          name = zabap2g_cst=>concat_tokens( dump = dump node = child ).
-          word = to_upper( name ).
-          IF mode = `comparing` AND word = `TRANSPORTING`.
-            " abaplint reads COMPARING c1 TRANSPORTING c2 as fields of COMPARING
-            mode = `transporting`.
-          ELSEIF mode = `comparing`.
-            APPEND name TO compare_names.
-          ELSE.
-            APPEND name TO transport_names.
-          ENDIF.
-        WHEN `FieldOffset` OR `FieldLength`.
-          " the subfield of the component in front of it
-          word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
-          IF mode = `comparing` AND compare_names IS NOT INITIAL.
-            last = lines( compare_names ).
-            READ TABLE compare_names INTO name INDEX last.
-            name = name && word.
-            MODIFY compare_names FROM name INDEX last.
-          ELSEIF mode = `transporting` AND transport_names IS NOT INITIAL.
-            last = lines( transport_names ).
-            READ TABLE transport_names INTO name INDEX last.
-            name = name && word.
-            MODIFY transport_names FROM name INDEX last.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN `TransportingFields`.
-          fields = zabap2g_cst=>children( dump = dump node = child ).
-          LOOP AT fields INTO field.
-            READ TABLE dump-nodes INTO part_row INDEX field.
-            IF part_row-kind = `FieldSub`.
-              name = zabap2g_cst=>concat_tokens( dump = dump node = field ).
-              APPEND name TO transport_names.
-            ELSEIF ( part_row-kind = `FieldOffset` OR part_row-kind = `FieldLength` )
-                AND transport_names IS NOT INITIAL.
-              " the subfield of the component in front of it
-              word = zabap2g_cst=>concat_tokens( dump = dump node = field ).
-              last = lines( transport_names ).
-              READ TABLE transport_names INTO name INDEX last.
-              name = name && word.
-              MODIFY transport_names FROM name INDEX last.
-            ELSE.
-              unsupported = abap_true.
-            ENDIF.
-          ENDLOOP.
-        WHEN OTHERS.
-          unsupported = abap_true.
-      ENDCASE.
-    ENDLOOP.
-    IF result_node <> 0.
-      word = shape( dump = dump node = result_node ).
-      IF word = `INTO _`.
-        target_node = zabap2g_cst=>direct_child( dump = dump node = result_node level = `expression` kind = `Target` ).
-      ELSEIF word = `ASSIGNING _` OR word = `ASSIGNING _ ELSE UNASSIGN`.
-        symbol_node = zabap2g_cst=>direct_child( dump = dump node = result_node level = `expression`
-                                                 kind = `FSTarget` ).
-        IF word = `ASSIGNING _ ELSE UNASSIGN`.
-          else_unassign = abap_true.
-        ENDIF.
-      ELSEIF word = `REFERENCE INTO _`.
-        reference_node = zabap2g_cst=>direct_child( dump = dump node = result_node level = `expression`
-                                                    kind = `Target` ).
-      ELSEIF word = `TRANSPORTING NO FIELDS`.
-        no_fields = abap_true.
-      ELSE.
-        unsupported = abap_true.
-      ENDIF.
-    ELSE.
-      unsupported = abap_true.
-    ENDIF.
-    IF lines( key_names ) <> lines( key_nodes ).
-      unsupported = abap_true.
-    ENDIF.
-    IF target_node = 0 AND symbol_node = 0 AND reference_node = 0 AND no_fields = abap_false.
-      unsupported = abap_true.
-    ENDIF.
-    IF unsupported = abap_true
-        OR ( index_node = 0 AND from_node = 0 AND where_node = 0 AND key_nodes IS INITIAL ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    parts = zabap2g_read_table=>parse( i_dump = dump i_node = node ).
+    IF zabap2g_read_table=>is_compiled( parts ) = abap_false.
       message = |{ text }: only READ TABLE itab INTO wa, ASSIGNING <fs>, REFERENCE INTO dref or TRANSPORTING NO FIELDS with INDEX, FROM, |
           && |WITH TABLE KEY, WITH KEY or WHERE is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    " COMPARING ALL FIELDS and NO FIELDS, read as two fields each
-    IF lines( compare_names ) = 2.
-      READ TABLE compare_names INTO name INDEX 1.
-      READ TABLE compare_names INTO word INDEX 2.
-      name = to_upper( name ).
-      word = to_upper( word ).
-      IF word = `FIELDS` AND name = `ALL`.
-        CLEAR compare_names.
-        statement-options = ` compare_all`.
-      ELSEIF word = `FIELDS` AND name = `NO`.
-        CLEAR compare_names.
-      ENDIF.
+    IF parts-compares_all = abap_true.
+      statement-options = ` compare_all`.
     ENDIF.
 
     statement-kind = `read`.
-    statement-variable = built_operand( EXPORTING dump = dump statement = node node = table_node
+    statement-variable = built_operand( EXPORTING dump = dump statement = node node = parts-table
                                         CHANGING ir = ir context = context ).
-    IF statement-variable <> 0 AND key_node <> 0.
-      statement-variable = by_key( EXPORTING dump = dump statement = node id = statement-variable node = key_node
+    IF statement-variable <> 0 AND parts-key <> 0.
+      statement-variable = by_key( EXPORTING dump = dump statement = node id = statement-variable node = parts-key
                                    CHANGING ir = ir context = context ).
     ENDIF.
     IF statement-variable = 0.
@@ -18472,11 +18253,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-tables INTO table INDEX table_source-table.
     findings = lines( context-findings ).
 
-    IF where_node <> 0.
+    IF parts-condition <> 0.
       " the first row a condition selects: its operands evaluated once, before the search. label and otherwise are
       " those of the conversion into the work area, so the variable that stands for the row is value
       statement-options = statement-options && ` where`.
-      IF where_condition( EXPORTING dump = dump statement = node node = where_node table = table_source-table
+      IF where_condition( EXPORTING dump = dump statement = node node = parts-condition table = table_source-table
                           CHANGING ir = ir context = context row = statement ) = abap_false.
         RETURN.
       ENDIF.
@@ -18492,8 +18273,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSE.
       " the row: its line number, a work area or the key row
       ok = read_row( EXPORTING dump = dump node = node list = list declare = list table = table_source-table
-                               index_node = index_node from_node = from_node key_names = key_names
-                               key_nodes = key_nodes table_key = table_key binary = binary
+                               index_node = parts-index from_node = parts-from key_names = parts-key_names
+                               key_nodes = parts-key_values table_key = parts-is_table_key binary = parts-is_binary_search
                      CHANGING statement = statement ir = ir context = context ).
       IF ok = abap_false.
         RETURN.
@@ -18501,24 +18282,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
 
     " ASSIGNING <fs> and REFERENCE INTO dref: the field symbol or the reference points at the row found
-    IF symbol_node <> 0 OR reference_node <> 0.
-      IF compare_names IS NOT INITIAL OR transport_names IS NOT INITIAL.
+    IF parts-field_symbol <> 0 OR parts-reference <> 0.
+      IF parts-compared IS NOT INITIAL OR parts-transported IS NOT INITIAL.
         message = |{ text }: COMPARING and TRANSPORTING with ASSIGNING and REFERENCE INTO are not compiled|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
       ENDIF.
-      IF symbol_node <> 0.
-        statement-target = field_symbol_target( EXPORTING dump = dump statement = node node = symbol_node list = list
+      IF parts-field_symbol <> 0.
+        statement-target = field_symbol_target( EXPORTING dump = dump statement = node node = parts-field_symbol list = list
                                                 CHANGING ir = ir context = context ).
       ELSE.
-        statement-target = reference_target( EXPORTING dump = dump statement = node node = reference_node list = list
+        statement-target = reference_target( EXPORTING dump = dump statement = node node = parts-reference list = list
                                              CHANGING ir = ir context = context ).
       ENDIF.
       IF statement-target = 0.
         RETURN.
       ENDIF.
       statement-options = statement-options && ` assigning`.
-      IF else_unassign = abap_true.
+      IF parts-unassigns = abap_true.
         statement-options = statement-options && ` unassign`.
       ENDIF.
       flow_pointer( EXPORTING dump = dump target = statement-target table = table_source-table
@@ -18528,8 +18309,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
 
     " the result: the work area, copied or converted, and the components compared and taken
-    IF target_node <> 0 AND no_fields = abap_false.
-      statement-target = work_target( EXPORTING dump = dump statement = node node = target_node list = list
+    IF parts-work_area <> 0 AND parts-transports_nothing = abap_false.
+      statement-target = work_target( EXPORTING dump = dump statement = node node = parts-work_area list = list
                                       CHANGING ir = ir context = context ).
       IF statement-target = 0.
         RETURN.
@@ -18550,8 +18331,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         " a table row into a table work area of another type is moved as tables are (table_move); a table and
         " another kind is a syntax error
         IF ( work-type = `table` AND table-row_type <> `table` ) OR ( work-type <> `table` AND table-row_type = `table` )
-            OR compare_names IS NOT INITIAL
-            OR transport_names IS NOT INITIAL OR find( val = statement-options sub = ` compare_all` ) >= 0.
+            OR parts-compared IS NOT INITIAL
+            OR parts-transported IS NOT INITIAL OR find( val = statement-options sub = ` compare_all` ) >= 0.
           message = |{ text }: a work area of another type than the row type of the table is not compiled yet|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           RETURN.
@@ -18597,12 +18378,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     " the components of COMPARING, then of TRANSPORTING, as arguments compare and transport of the work area
     IF statement-target <> 0.
-      LOOP AT compare_names INTO name.
+      LOOP AT parts-compared INTO name.
         kind = |compare { name }|.
         APPEND kind TO items.
       ENDLOOP.
-      IF transport_all = abap_false.
-        LOOP AT transport_names INTO name.
+      IF parts-transports_all = abap_false.
+        LOOP AT parts-transported INTO name.
           kind = |transport { name }|.
           APPEND kind TO items.
         ENDLOOP.
@@ -18678,7 +18459,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA saved TYPE i.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     IF context-where_row <> 0.
       message = |{ text }: { name }( ) in a condition of WHERE is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
@@ -18690,9 +18471,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     argument = function_argument( dump = dump param = param name = `val` ).
     chain = 0.
     IF argument <> 0.
-      children = zabap2g_cst=>children( dump = dump node = argument ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = argument ).
       IF lines( children ) = 1.
-        chain = zabap2g_cst=>direct_child( dump = dump node = argument level = `expression` kind = `FieldChain` ).
+        chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = argument i_level = `expression` i_kind = `FieldChain` ).
       ENDIF.
     ENDIF.
     IF chain <> 0.
@@ -18814,11 +18595,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     ok = abap_false.
     " the row: a line number, or the components of a free key, also after KEY or TABLE KEY and the name of a key
-    parts = zabap2g_cst=>children( dump = dump node = node ).
+    parts = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT parts INTO part.
       READ TABLE dump-nodes INTO row INDEX part.
       IF row-level = `token`.
-        word = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+        word = zabap2g_tree=>text( i_dump = dump i_node = part ).
         word = to_upper( word ).
         CASE word.
           WHEN `[` OR `]` OR `TABLE` OR `KEY` OR `COMPONENTS` OR `=`.
@@ -18838,7 +18619,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             RETURN.
           ENDIF.
         WHEN `ComponentChainSimple`.
-          word = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+          word = zabap2g_tree=>text( i_dump = dump i_node = part ).
           APPEND word TO key_names.
         WHEN `Source`.
           IF mode = `index` OR key_names IS INITIAL.
@@ -18884,7 +18665,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA before TYPE i.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
     what = |{ text }: in a table expression|.
     READ TABLE ir-sources INTO table_source INDEX base.
     IF table_source-type <> `table` OR context-declare = 0.
@@ -19062,7 +18843,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA ahead TYPE i.
 
     ok = abap_false.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     READ TABLE ir-tables INTO table_row INDEX table.
     findings = lines( context-findings ).
     " for the operands of this row only: a table expression in them has a list of its own
@@ -19661,8 +19442,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA reference_node TYPE i.
     DATA else_unassign TYPE abap_bool.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " the additions in any order: the words set the mode in which the expressions after them are read
     LOOP AT children INTO child.
       position = position + 1.
@@ -19737,7 +19518,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
         WHEN `ComponentChainSimple`.
           IF mode = `transporting`.
-            name = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+            name = zabap2g_tree=>text( i_dump = dump i_node = child ).
             APPEND name TO names.
           ELSE.
             unsupported = abap_true.
@@ -19897,8 +19678,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA conversions TYPE i.
     DATA work TYPE i.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " the additions in any order: the words set the mode in which the expressions after them are read
     LOOP AT children INTO child.
       position = position + 1.
@@ -19990,16 +19771,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
           IF mode <> `key`.
             unsupported = abap_true.
           ENDIF.
-          parts = zabap2g_cst=>children( dump = dump node = child ).
+          parts = zabap2g_tree=>children( i_dump = dump i_node = child ).
           LOOP AT parts INTO part.
             READ TABLE dump-nodes INTO part_row INDEX part.
             IF part_row-level = `expression` AND part_row-kind = `ComponentChainSimple`.
-              name = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+              name = zabap2g_tree=>text( i_dump = dump i_node = part ).
               APPEND name TO key_names.
             ELSEIF part_row-level = `expression` AND part_row-kind = `Source`.
               APPEND part TO key_nodes.
             ELSEIF part_row-level = `expression` AND part_row-kind = `CompareOperator`.
-              IF zabap2g_cst=>concat_tokens( dump = dump node = part ) <> `=`.
+              IF zabap2g_tree=>text( i_dump = dump i_node = part ) <> `=`.
                 unsupported = abap_true.
               ENDIF.
             ELSE.
@@ -20008,7 +19789,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDLOOP.
         WHEN `SimpleFieldChain2`.
           IF mode = `comparing`.
-            name = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+            name = zabap2g_tree=>text( i_dump = dump i_node = child ).
             APPEND name TO names.
           ELSE.
             unsupported = abap_true.
@@ -20018,7 +19799,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           last = lines( names ).
           IF mode = `comparing` AND last > 0.
             READ TABLE names INTO name INDEX last.
-            word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+            word = zabap2g_tree=>text( i_dump = dump i_node = child ).
             name = name && word.
             MODIFY names FROM name INDEX last.
           ELSE.
@@ -20269,7 +20050,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA conversion TYPE zabap2g_ir=>ty_statement.
 
     result = abap_false.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 1.
     READ TABLE dump-nodes INTO row INDEX child.
     IF row-level <> `expression` OR ( row-kind <> `FieldChain` AND row-kind <> `Constant` )
@@ -20534,7 +20315,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA offset TYPE string.
     DATA length TYPE string.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     split_component( EXPORTING text = text CHANGING path = path offset = offset length = length ).
     READ TABLE ir-sources INTO row_source INDEX context-where_row.
     object_path( EXPORTING dump = dump type = row_source-type structure = row_source-structure table = row_source-table
@@ -20560,7 +20341,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA declaration TYPE zabap2g_ir=>ty_statement.
 
-    symbol_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FieldSymbol` ).
+    symbol_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `FieldSymbol` ).
     READ TABLE dump-nodes INTO row INDEX symbol_node.
     declaration-variable = variable_of( EXPORTING dump = dump statement = node token = row-first whole = abap_true
                                         CHANGING ir = ir context = context ).
@@ -20578,7 +20359,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA child TYPE i.
     DATA object TYPE i.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 1.
     IF sy-subrc <> 0 OR lines( children ) < 3.
       RETURN.
@@ -20596,7 +20377,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT children INTO child FROM 2.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-kind = `AttributeChain`.
-        behind = zabap2g_cst=>children( dump = dump node = child ).
+        behind = zabap2g_tree=>children( i_dump = dump i_node = child ).
         APPEND LINES OF behind TO parts.
       ELSE.
         APPEND child TO parts.
@@ -20618,10 +20399,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA pointed TYPE i.
 
     READ TABLE dump-nodes INTO row INDEX node.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     statement-kind = `assign`.
     IF row-kind = `Unassign`.
-      target_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `TargetFieldSymbol` ).
+      target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `TargetFieldSymbol` ).
       statement-variable = field_symbol_target( EXPORTING dump = dump statement = node node = target_node list = list
                                                 CHANGING ir = ir context = context ).
       IF statement-variable = 0.
@@ -20632,11 +20413,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     " ASSIGN source TO target.: CASTING, RANGE, ELSE UNASSIGN and the dynamic forms have more
-    source_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `AssignSource` ).
-    target_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FSTarget` ).
+    source_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `AssignSource` ).
+    target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `FSTarget` ).
     value_node = 0.
     IF source_node <> 0.
-      children = zabap2g_cst=>children( dump = dump node = source_node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = source_node ).
       IF lines( children ) = 1.
         READ TABLE children INTO child INDEX 1.
         READ TABLE dump-nodes INTO row INDEX child.
@@ -20645,8 +20426,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
       ENDIF.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     text = to_upper( text ).
     IF lines( children ) = 7 AND find( val = text sub = ` ELSE UNASSIGN` ) > 0.
       statement-options = ` unassign`.
@@ -20654,7 +20435,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       value_node = 0.
     ENDIF.
     IF value_node = 0 OR target_node = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only ASSIGN dobj TO <fs> and ASSIGN dref->* TO <fs> are compiled yet, not CASTING, RANGE or the other dynamic forms|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
@@ -20667,7 +20448,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                     CHANGING ir = ir context = context ).
       IF statement-value = -1.
         statement-value = 0.
-        message = |{ zabap2g_cst=>concat_tokens( dump = dump node = node ) }: what stands behind NEW is not compiled yet|.
+        message = |{ zabap2g_tree=>text( i_dump = dump i_node = node ) }: what stands behind NEW is not compiled yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       ENDIF.
     ELSE.
@@ -20685,7 +20466,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSEIF strlen( value-name ) > 3 AND find( val = value-name sub = `->*` ) = strlen( value-name ) - 3.
         statement-options = |{ statement-options } dynamic|.
       ELSEIF statement-options IS NOT INITIAL.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |{ text }: ELSE UNASSIGN is compiled only with ASSIGN dref->* and ASSIGN itab[ ... ] yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
@@ -20703,7 +20484,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF statement-options IS NOT INITIAL
         AND bound_to_group( ir = ir source = statement-variable context = context ) = abap_true.
       " what happens where there is nothing to assign is open
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: the field symbol points at the key of a group, only ASSIGN dobj and UNASSIGN are compiled for it yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
@@ -20721,16 +20502,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
 
-    source_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Source` ).
-    target_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Target` ).
+    source_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Source` ).
+    target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Target` ).
     IF source_node = 0 OR target_node = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only GET REFERENCE OF dobj INTO dref is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
     statement-kind = `assign`.
-    inline_node = zabap2g_cst=>direct_child( dump = dump node = target_node level = `expression` kind = `InlineData` ).
+    inline_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = target_node i_level = `expression` i_kind = `InlineData` ).
     IF inline_node <> 0.
       statement-variable = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
                                             CHANGING ir = ir context = context ).
@@ -20745,14 +20526,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX statement-value.
     IF is_table_line( name = target_source-name whole = abap_false ) = abap_true.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: GET REFERENCE takes no table expression, only REF does|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX statement-variable.
     IF target_source-type <> `dref`.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: GET REFERENCE is compiled only into a typed data reference yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
@@ -20781,7 +20562,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA count TYPE i.
 
     moved-variable = variable.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO child INDEX 1.
     READ TABLE dump-nodes INTO row INDEX child.
     IF row-level <> `expression`.
@@ -20857,7 +20638,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO value INDEX moved-value.
     IF value-type <> `dref`.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: a data reference is moved only from REF #( dobj ) or another data reference yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -20868,7 +20649,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " ?=: the class of the object decides
       moved-value = cast_to( EXPORTING dump = dump value = moved-value reference = target-table CHANGING ir = ir ).
       IF moved-value = 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
         message = |{ text }: this cast is not compiled yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
@@ -20896,7 +20677,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX statement.
     IF row-kind <> `Assign` AND row-kind <> `Unassign`
         AND bound_to_group( ir = ir source = id context = context ) = abap_true.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: the field symbol points at the key of a group, only ASSIGN dobj and UNASSIGN are compiled for it yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       id = 0.
@@ -20915,7 +20696,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA next_row TYPE zabap2g_dump=>ty_node.
 
-    children = zabap2g_cst=>children( dump = dump node = chain ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = chain ).
     READ TABLE dump-nodes INTO row INDEX chain.
     IF row-next_sibling <> 0.
       READ TABLE dump-nodes INTO next_row INDEX row-next_sibling.
@@ -20932,7 +20713,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA second_row TYPE zabap2g_dump=>ty_node.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) <> 2.
       RETURN.
     ENDIF.
@@ -21033,8 +20814,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA keys TYPE ty_strings.
     DATA component TYPE zabap2g_ir=>ty_component.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     " ASCENDING or DESCENDING behind the table sets the direction of every component, behind a component of BY
     " that of the component alone
     LOOP AT children INTO child.
@@ -21079,7 +20860,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             unsupported = abap_true.
           ENDIF.
         WHEN `ComponentChain`.
-          name = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          name = zabap2g_tree=>text( i_dump = dump i_node = child ).
           APPEND name TO names.
           direction = ``.
           APPEND direction TO directions.
@@ -21167,7 +20948,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA size TYPE i.
 
     ok = abap_false.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
     LOOP AT names INTO name.
       split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
       IF kind = `ascending` OR kind = `descending` OR kind = `compare`.
@@ -21266,32 +21047,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF same = abap_false.
       id = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: a work area of another type than the row type of the table is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
   ENDMETHOD.
 
   METHOD shape.
-    DATA children TYPE zabap2g_ir=>ty_ids.
-    DATA child TYPE i.
-    DATA row TYPE zabap2g_dump=>ty_node.
-    DATA word TYPE string.
-
-    children = zabap2g_cst=>children( dump = dump node = node ).
-    LOOP AT children INTO child.
-      READ TABLE dump-nodes INTO row INDEX child.
-      IF row-level = `token`.
-        word = upper_text( dump = dump node = child ).
-      ELSE.
-        word = `_`.
-      ENDIF.
-      IF text IS INITIAL.
-        text = word.
-      ELSE.
-        text = |{ text } { word }|.
-      ENDIF.
-    ENDLOOP.
+    text = zabap2g_tree=>pattern( i_dump = dump i_node = node ).
   ENDMETHOD.
 
   METHOD table_operand.
@@ -21316,10 +21079,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
       ENDCASE.
     ENDIF.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     READ TABLE dump-nodes INTO row INDEX node.
     IF row-kind = `Target`.
-      children = zabap2g_cst=>children( dump = dump node = node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = node ).
       children = without_body( dump = dump children = children ).
       id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `TargetField`
                                  whole = abap_true
@@ -21330,7 +21093,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       children = operand_children( dump = dump node = node ).
       chain = 0.
       IF lines( children ) = 1.
-        chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FieldChain` ).
+        chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `FieldChain` ).
       ENDIF.
       IF chain <> 0.
         children = chain_parts( dump = dump chain = chain ).
@@ -21412,7 +21175,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
         message = value_move( EXPORTING target = id value = built list = list CHANGING ir = ir ).
         IF message IS NOT INITIAL.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          text = zabap2g_tree=>text( i_dump = dump i_node = node ).
           message = |{ text }: { message }|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
           id = 0.
@@ -21426,7 +21189,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                          CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     id = source( EXPORTING dump = dump statement = statement node = node what = `row`
                  CHANGING ir = ir context = context ).
     IF id = 0.
@@ -21461,8 +21224,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA target_source TYPE zabap2g_ir=>ty_source.
     DATA value_source TYPE zabap2g_ir=>ty_source.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
@@ -21491,10 +21254,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
                         CHANGING ir = ir context = context ).
     value_id = -1.
     before = lines( ir-sources ) + 1.
-    chain_children = zabap2g_cst=>children( dump = dump node = source_node ).
+    chain_children = zabap2g_tree=>children( i_dump = dump i_node = source_node ).
     chain = 0.
     IF lines( chain_children ) = 1.
-      chain = zabap2g_cst=>direct_child( dump = dump node = source_node level = `expression` kind = `FieldChain` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = source_node i_level = `expression` i_kind = `FieldChain` ).
     ENDIF.
     IF chain <> 0.
       chain_children = chain_parts( dump = dump chain = chain ).
@@ -22108,7 +21871,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF node = 0.
       RETURN.
     ENDIF.
-    node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `ClassDefinition` ).
+    node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `ClassDefinition` ).
     IF node <> 0.
       node = zabap2g_cst=>first_expression( dump = dump node = node kind = `ClassFriends` ).
     ENDIF.
@@ -22122,7 +21885,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF source-root = 0.
         CONTINUE.
       ENDIF.
-      children = zabap2g_cst=>children( dump = dump node = source-root ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = source-root ).
       APPEND source-root TO children.
       LOOP AT children INTO child.
         READ TABLE dump-nodes INTO row INDEX child.
@@ -22130,17 +21893,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
           CONTINUE.
         ENDIF.
         node = zabap2g_cst=>first_expression( dump = dump node = child kind = `ClassName` ).
-        IF to_upper( zabap2g_cst=>concat_tokens( dump = dump node = node ) ) = key_name( class ).
+        IF to_upper( zabap2g_tree=>text( i_dump = dump i_node = node ) ) = key_name( class ).
           APPEND child TO parts.
         ENDIF.
       ENDLOOP.
     ENDLOOP.
     LOOP AT parts INTO part.
-      children = zabap2g_cst=>children( dump = dump node = part ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = part ).
       LOOP AT children INTO child.
         READ TABLE dump-nodes INTO row INDEX child.
         IF row-level = `expression` AND row-kind = `ClassName`.
-          name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+          name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = child ) ).
           " LOCAL FRIENDS starts with the class itself, which changes nothing
           APPEND class_key( dump = dump context = context name = name ) TO friends.
         ENDIF.
@@ -22239,7 +22002,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA target_source TYPE zabap2g_ir=>ty_source.
     DATA value TYPE zabap2g_ir=>ty_source.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     form = shape( dump = dump node = node ).
     CASE form.
       WHEN `CLEAR _ .` OR `FREE _ .`.
@@ -22253,7 +22016,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
     ENDCASE.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO target_node INDEX 2.
     statement-kind = `clear`.
     " the target first, so that its subfield is checked before the value is looked at
@@ -22331,23 +22094,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF is_bit_expression( dump = dump node = node ) = abap_true.
       " a comparison takes it before (bit_comparison); elsewhere the lengths follow other rules
-      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ what } { text }: a bit expression is compiled only as the source of = and in a comparison yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
     inner = unparenthesized( dump = dump node = node ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = inner ).
     children = operand_children( dump = dump node = inner ).
     IF lines( children ) = 1.
-      constant_node = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `Constant` ).
+      constant_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `Constant` ).
       IF constant_node <> 0.
         id = constant( EXPORTING dump = dump statement = statement constant = constant_node
                        CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
-      template_node = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression`
-                                                 kind = `StringTemplate` ).
+      template_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression`
+                                                 i_kind = `StringTemplate` ).
       IF template_node <> 0.
         id = template( EXPORTING dump = dump statement = statement node = template_node
                        CHANGING ir = ir context = context ).
@@ -22375,7 +22138,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     chain = 0.
     IF lines( children ) = 1.
-      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `FieldChain` ).
     ENDIF.
     IF chain <> 0.
       id = field_chain( EXPORTING dump = dump statement = statement chain = chain whole = abap_false
@@ -22442,7 +22205,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA system_field TYPE zabap2g_ir=>ty_source.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = chain ).
     text = to_upper( text ).
     system_field = known_system_field( text ).
     IF system_field-kind IS NOT INITIAL.
@@ -22515,7 +22278,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDCASE.
     READ TABLE children INTO field INDEX 1.
     READ TABLE dump-nodes INTO row INDEX field.
-    name = zabap2g_cst=>concat_tokens( dump = dump node = field ).
+    name = zabap2g_tree=>text( i_dump = dump i_node = field ).
     " a field symbol, <fs>, stands where a field does (SourceFieldSymbol, TargetFieldSymbol)
     symbol_kind = |{ field_kind }Symbol|.
     IF origin = 0 AND row-level = `expression` AND row-kind = `NewObject` AND lines( children ) > 1
@@ -22579,7 +22342,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       expressions = abap_false.
       READ TABLE dump-nodes INTO name_row INDEX statement.
       IF name_row-kind = `Move` OR name_row-kind = `Clear` OR name_row-kind = `SetBit`.
-        parts = zabap2g_cst=>children( dump = dump node = statement ).
+        parts = zabap2g_tree=>children( i_dump = dump i_node = statement ).
         LOOP AT parts INTO next.
           READ TABLE dump-nodes INTO name_row INDEX next.
           IF name_row-level = `expression` AND name_row-kind = `Target` AND name_row-first = row-first.
@@ -22631,7 +22394,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         EXIT.
       ENDIF.
       READ TABLE children INTO name_node INDEX next.
-      dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
+      dash_text = zabap2g_tree=>text( i_dump = dump i_node = dash ).
       READ TABLE dump-nodes INTO name_row INDEX name_node.
       IF dash_text = `-` AND name_row-level = `expression` AND name_row-kind = `ComponentName`.
         APPEND name_node TO names.
@@ -22644,7 +22407,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         " the AttributeChain behind a call names what stands behind a further -> so
         APPEND 0 TO names.
         APPEND name_node TO names.
-      ELSEIF origin <> 0 AND dash_text = `->` AND zabap2g_cst=>concat_tokens( dump = dump node = name_node ) = `*`.
+      ELSEIF origin <> 0 AND dash_text = `->` AND zabap2g_tree=>text( i_dump = dump i_node = name_node ) = `*`.
         APPEND 0 TO names.
       ELSE.
         EXIT.
@@ -22857,7 +22620,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSEIF row-kind = `FieldLength` AND length_node = 0.
         length_node = node.
       ENDIF.
-      part = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      part = zabap2g_tree=>text( i_dump = dump i_node = node ).
       text = text && part.
     ENDLOOP.
     " the offset and length known when the program is built: literals and constants
@@ -22974,7 +22737,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSEIF row-kind = `FieldLength` AND length_node = 0.
         length_node = node.
       ENDIF.
-      part = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      part = zabap2g_tree=>text( i_dump = dump i_node = node ).
       text = text && part.
     ENDLOOP.
     offset_text = bound_static( dump = dump node = offset_node ).
@@ -23025,9 +22788,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA child TYPE i.
     DATA text TYPE string.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = child ).
       IF text <> `+` AND text <> `(` AND text <> `)`.
         APPEND child TO ids.
       ENDIF.
@@ -23092,7 +22855,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF node = 0 OR row-level <> `statement` OR row-kind <> `Constant`.
       RETURN.
     ENDIF.
-    value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Value` ).
+    value_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Value` ).
     IF value_node = 0.
       RETURN.
     ENDIF.
@@ -23132,7 +22895,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     values = bound_values( dump = dump node = node ).
     LOOP AT values INTO value.
-      part = zabap2g_cst=>concat_tokens( dump = dump node = value ).
+      part = zabap2g_tree=>text( i_dump = dump i_node = value ).
       text = text && part.
     ENDLOOP.
   ENDMETHOD.
@@ -23238,7 +23001,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       " a text symbol, 'abc'(001), has more tokens than the literal
       IF token-text IS INITIAL OR ( token-text(1) <> `'` AND token-text(1) <> |`| ).
-        message = |{ zabap2g_cst=>concat_tokens( dump = dump node = node ) }: a text symbol is not compiled yet|.
+        message = |{ zabap2g_tree=>text( i_dump = dump i_node = node ) }: a text symbol is not compiled yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
@@ -23281,16 +23044,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     id = 0.
-    concatenated_node = zabap2g_cst=>direct_child( dump = dump node = constant level = `expression`
-                                                   kind = `ConcatenatedConstant` ).
+    concatenated_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = constant i_level = `expression`
+                                                   i_kind = `ConcatenatedConstant` ).
     IF concatenated_node <> 0.
       id = concatenated_constant( EXPORTING dump = dump statement = statement node = concatenated_node
                                   CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
-    text_node = zabap2g_cst=>direct_child( dump = dump node = constant level = `expression` kind = `ConstantString` ).
+    text_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = constant i_level = `expression` i_kind = `ConstantString` ).
     IF text_node <> 0.
-      children = zabap2g_cst=>children( dump = dump node = text_node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = text_node ).
     ENDIF.
     IF text_node <> 0 AND lines( children ) = 1.
       raw = zabap2g_cst=>first_text( dump = dump node = text_node ).
@@ -23315,15 +23078,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = zabap2g_ir=>add_source( EXPORTING source = literal CHANGING ir = ir ).
       RETURN.
     ENDIF.
-    integer_node = zabap2g_cst=>direct_child( dump = dump node = constant level = `expression` kind = `Integer` ).
+    integer_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = constant i_level = `expression` i_kind = `Integer` ).
     IF integer_node <> 0.
-      raw = zabap2g_cst=>concat_tokens( dump = dump node = integer_node ).
+      raw = zabap2g_tree=>text( i_dump = dump i_node = integer_node ).
       raw = replace( val = raw sub = ` ` with = `` occ = 0 ).
       literal = integer_literal( raw ).
       id = zabap2g_ir=>add_source( EXPORTING source = literal CHANGING ir = ir ).
       RETURN.
     ENDIF.
-    raw = zabap2g_cst=>concat_tokens( dump = dump node = constant ).
+    raw = zabap2g_tree=>text( i_dump = dump i_node = constant ).
     message = |{ raw }: this literal is not compiled yet|.
     not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
   ENDMETHOD.
@@ -23337,7 +23100,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA operand TYPE i.
 
     id = node.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) <> 3.
       RETURN.
     ENDIF.
@@ -23345,8 +23108,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE children INTO inner INDEX 2.
     READ TABLE children INTO close INDEX 3.
     READ TABLE dump-nodes INTO row INDEX inner.
-    IF zabap2g_cst=>concat_tokens( dump = dump node = open ) <> `(`
-        OR zabap2g_cst=>concat_tokens( dump = dump node = close ) <> `)`
+    IF zabap2g_tree=>text( i_dump = dump i_node = open ) <> `(`
+        OR zabap2g_tree=>text( i_dump = dump i_node = close ) <> `)`
         OR row-level <> `expression` OR row-kind <> `Source`.
       RETURN.
     ENDIF.
@@ -23373,12 +23136,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF unparenthesized( dump = dump node = node ) <> node.
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) > 1.
       READ TABLE children INTO first INDEX 1.
       READ TABLE dump-nodes INTO row INDEX first.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = first ).
-      IF zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `ArithOperator` ) <> 0.
+      text = zabap2g_tree=>text( i_dump = dump i_node = first ).
+      IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `ArithOperator` ) <> 0.
         arithmetic = abap_true.
       ELSEIF row-level <> `expression` AND ( text = `-` OR text = `+` ).
         arithmetic = abap_true.
@@ -23454,13 +23217,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-level = `expression` AND row-kind = `MethodCallChain`.
       chain = node.
     ELSE.
-      chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodCallChain` ).
     ENDIF.
     IF chain = 0.
       RETURN.
     ENDIF.
     IF node <> chain.
-      children = zabap2g_cst=>children( dump = dump node = node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = node ).
       IF lines( children ) <> 1.
         RETURN.
       ENDIF.
@@ -23474,11 +23237,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-level <> `expression` OR row-kind <> `MethodCall`.
       RETURN.
     ENDIF.
-    method_name = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `MethodName` ).
+    method_name = zabap2g_tree=>child_of_kind( i_dump = dump i_node = call i_level = `expression` i_kind = `MethodName` ).
     IF method_name = 0.
       RETURN.
     ENDIF.
-    name = zabap2g_cst=>concat_tokens( dump = dump node = method_name ).
+    name = zabap2g_tree=>text( i_dump = dump i_node = method_name ).
     name = to_lower( name ).
   ENDMETHOD.
 
@@ -23512,7 +23275,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA stamps TYPE string.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     " utclong_current( ) has no arguments
     IF name = `utclong_current`.
       result-kind = `string_function`.
@@ -23588,23 +23351,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
       internal_error( dump = dump node = statement message = message ).
     ENDIF.
     " the arguments in the order written: a single Source is val
-    list = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `ParameterListS` ).
+    list = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `ParameterListS` ).
     IF list = 0.
-      argument = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `Source` ).
+      argument = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `Source` ).
       APPEND argument TO nodes.
       APPEND `val` TO names.
     ELSE.
-      parameters = zabap2g_cst=>children( dump = dump node = list ).
+      parameters = zabap2g_tree=>children( i_dump = dump i_node = list ).
       LOOP AT parameters INTO parameter.
         READ TABLE dump-nodes INTO row INDEX parameter.
         IF row-level <> `expression` OR row-kind <> `ParameterS`.
           CONTINUE.
         ENDIF.
-        name_node = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression`
-                                               kind = `ParameterName` ).
-        parameter_name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+        name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = parameter i_level = `expression`
+                                               i_kind = `ParameterName` ).
+        parameter_name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
         parameter_name = to_lower( parameter_name ).
-        argument = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression` kind = `Source` ).
+        argument = zabap2g_tree=>child_of_kind( i_dump = dump i_node = parameter i_level = `expression` i_kind = `Source` ).
         APPEND argument TO nodes.
         APPEND parameter_name TO names.
       ENDLOOP.
@@ -23629,7 +23392,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT names INTO parameter_name.
       index = index + 1.
       READ TABLE nodes INTO argument INDEX index.
-      argument_text = zabap2g_cst=>concat_tokens( dump = dump node = argument ).
+      argument_text = zabap2g_tree=>text( i_dump = dump i_node = argument ).
       IF find( val = numbers sub = | { parameter_name } | ) <> -1
           AND is_arithmetic( dump = dump node = argument ) = abap_true.
         " a numeric expression position: calculated with the type the value is converted to, i, or for the minutes
@@ -24105,7 +23868,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD component.
     DATA name TYPE string.
 
-    name = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = node ) ).
+    name = to_lower( zabap2g_tree=>text( i_dump = dump i_node = node ) ).
     id = component_named( EXPORTING dump = dump statement = statement base = base name = name whole = whole
                           CHANGING ir = ir context = context ).
   ENDMETHOD.
@@ -24432,12 +24195,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF node = 0.
       RETURN.
     ENDIF.
-    node = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `ClassDefinition` ).
+    node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = `ClassDefinition` ).
     node = zabap2g_cst=>first_expression( dump = dump node = node kind = `SuperClassName` ).
     IF node = 0.
       RETURN.
     ENDIF.
-    name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = node ) ).
+    name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = node ) ).
     READ TABLE dump-sources INTO source INDEX file.
     super = |{ source-object }={ name }|.
     class_place( EXPORTING dump = dump key = super kind = `ClassDefinition` IMPORTING node = node ).
@@ -24476,7 +24239,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `InterfaceName` ).
-      name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+      name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
       " the console of a class root is no interface of a compiled object
       IF name = `IF_OO_ADT_CLASSRUN` OR name = `IF_OO_ADT_CLASSRUN_OUT`.
         CONTINUE.
@@ -24504,9 +24267,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-kind = `Aliases`.
         name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `SimpleName` ).
         alias-owner = key.
-        alias-name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+        alias-name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
         name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `Field` ).
-        alias-target = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+        alias-target = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
         alias-node = node.
         APPEND alias TO dump-aliases.
         CONTINUE.
@@ -24514,7 +24277,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-tokens INTO token INDEX row-first.
       context-file = token-file.
       name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `InterfaceName` ).
-      name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+      name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
       implementation-owner = key.
       implementation-interface = class_key( dump = dump context = context name = name ).
       implementation-node = node.
@@ -24565,9 +24328,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHILE sy-subrc = 0 AND row-first <= last.
         IF row-level = `statement` AND ( row-kind = `MethodDef` OR row-kind = `Events` ).
           IF row-kind = `Events`.
-            name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `EventName` ).
+            name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `EventName` ).
           ELSE.
-            name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+            name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodName` ).
           ENDIF.
           READ TABLE dump-nodes INTO row INDEX name_node.
           READ TABLE dump-tokens INTO token INDEX row-first.
@@ -24623,7 +24386,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF sy-subrc <> 0.
           CONTINUE.
         ENDIF.
-        children = zabap2g_cst=>children( dump = dump node = node ).
+        children = zabap2g_tree=>children( i_dump = dump i_node = node ).
         LOOP AT children INTO child.
           READ TABLE dump-nodes INTO row INDEX child.
           IF row-kind <> `AttributeName`.
@@ -24641,7 +24404,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDLOOP.
         CONTINUE.
       ENDIF.
-      name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodName` ).
       IF name_node = 0.
         CONTINUE.
       ENDIF.
@@ -24697,7 +24460,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-tokens INTO token INDEX row-first.
     context-file = token-file.
     key = class_key( dump = dump context = context
-                     name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) ).
+                     name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ) ).
   ENDMETHOD.
 
   METHOD key_name.
@@ -24774,7 +24537,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     yes = abap_false.
     prefix = substring_before( val = name sub = `~` ).
     LOOP AT dump-implementations INTO implementation WHERE owner = key AND node <> 0.
-      children = zabap2g_cst=>children( dump = dump node = implementation-node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = implementation-node ).
       text = ``.
       LOOP AT children INTO child.
         text = |{ text } { upper_text( dump = dump node = child ) }|.
@@ -24795,9 +24558,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       child = zabap2g_cst=>first_expression( dump = dump node = implementation-node kind = `AbstractMethods` ).
       IF child <> 0.
-        names = zabap2g_cst=>children( dump = dump node = child ).
+        names = zabap2g_tree=>children( i_dump = dump i_node = child ).
         LOOP AT names INTO name_node.
-          text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+          text = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
           IF component_name( dump = dump key = implementation-interface name = text ) = name.
             yes = abap_true.
           ENDIF.
@@ -24861,7 +24624,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     statement = 0.
     value = 0.
     LOOP AT dump-implementations INTO implementation WHERE owner = key AND node <> 0.
-      children = zabap2g_cst=>children( dump = dump node = implementation-node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = implementation-node ).
       found = abap_false.
       LOOP AT children INTO child.
         READ TABLE dump-nodes INTO row INDEX child.
@@ -25090,7 +24853,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD has_addition.
     yes = abap_false.
-    IF zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = kind ) <> 0.
+    IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = kind ) <> 0.
       yes = abap_true.
     ENDIF.
   ENDMETHOD.
@@ -25592,7 +25355,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           CONTINUE.
         ENDIF.
         " declared by the superclass itself, under its own number where it is no root
-        name = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+        name = to_lower( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
         IF above-super <> 0.
           name = |{ name }%{ above-structure }|.
         ENDIF.
@@ -25749,7 +25512,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
 
     id = 0.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) <> 1.
       RETURN.
     ENDIF.
@@ -25758,7 +25521,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-kind <> `MethodCallChain`.
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = chain ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = chain ).
     IF lines( children ) <> 1.
       RETURN.
     ENDIF.
@@ -25786,8 +25549,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA findings TYPE i.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     READ TABLE children INTO type_node INDEX 2.
     READ TABLE dump-nodes INTO row INDEX type_node.
     READ TABLE dump-tokens INTO token INDEX row-first.
@@ -25859,8 +25622,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA cleared TYPE i.
     DATA source TYPE zabap2g_ir=>ty_source.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `expression` AND row-kind = `Target` AND statement-variable = 0.
@@ -25870,7 +25633,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           RETURN.
         ENDIF.
       ELSEIF row-level = `expression` AND row-kind = `ClassName` AND key IS INITIAL.
-        key = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+        key = to_upper( zabap2g_tree=>text( i_dump = dump i_node = child ) ).
         key = class_key( dump = dump context = context name = key ).
       ELSEIF row-level = `expression` AND row-kind = `ParameterListS`.
         parameter_list( EXPORTING dump = dump list = child kind = `importing` CHANGING actuals = actuals ).
@@ -27739,11 +27502,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX node.
     IF row-level = `statement` AND row-kind = `Call`.
       " CALL METHOD m and CALL METHOD cls=>m, with or without brackets
-      chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodSource` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodSource` ).
       IF chain <> 0.
-        children = zabap2g_cst=>children( dump = dump node = chain ).
+        children = zabap2g_tree=>children( i_dump = dump i_node = chain ).
         IF lines( children ) = 1.
-          text = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = chain ) ).
+          text = to_lower( zabap2g_tree=>text( i_dump = dump i_node = chain ) ).
           READ TABLE context-methods WITH TABLE KEY name = text TRANSPORTING NO FIELDS.
           IF sy-subrc = 0 AND context-class IS NOT INITIAL.
             id = chain.
@@ -27752,7 +27515,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           READ TABLE children INTO first INDEX 1.
           READ TABLE children INTO second INDEX 2.
           READ TABLE dump-nodes INTO row INDEX first.
-          IF row-kind = `ClassName` AND zabap2g_cst=>concat_tokens( dump = dump node = second ) = `=>`.
+          IF row-kind = `ClassName` AND zabap2g_tree=>text( i_dump = dump i_node = second ) = `=>`.
             id = chain.
           ENDIF.
         ENDIF.
@@ -27760,7 +27523,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF lines( children ) > 2 AND id = 0.
           position = lines( children ) - 1.
           READ TABLE children INTO second INDEX position.
-          IF zabap2g_cst=>concat_tokens( dump = dump node = second ) = `->`.
+          IF zabap2g_tree=>text( i_dump = dump i_node = second ) = `->`.
             id = chain.
           ENDIF.
         ENDIF.
@@ -27771,7 +27534,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       chain = node.
     ELSE.
       IF row-level = `expression`.
-        children = zabap2g_cst=>children( dump = dump node = node ).
+        children = zabap2g_tree=>children( i_dump = dump i_node = node ).
         IF lines( children ) = 4.
           " m( )-dref->* and m( )->dref->*
           READ TABLE children INTO first INDEX 1.
@@ -27789,7 +27552,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           RETURN.
         ENDIF.
       ENDIF.
-      chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodCallChain` ).
     ENDIF.
     IF chain = 0.
       RETURN.
@@ -27835,14 +27598,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX first.
     IF lines( children ) = 1 AND row-kind = `MethodCall`.
       " m( ) of a method of the class being lowered; anything else is a built-in function
-      name_node = zabap2g_cst=>direct_child( dump = dump node = first level = `expression` kind = `MethodName` ).
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = first i_level = `expression` i_kind = `MethodName` ).
       IF name_node = 0.
-        name_node = zabap2g_cst=>direct_child( dump = dump node = first level = `expression` kind = `OwnMethodName` ).
+        name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = first i_level = `expression` i_kind = `OwnMethodName` ).
       ENDIF.
       IF name_node = 0.
         RETURN.
       ENDIF.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
       text = to_lower( text ).
       READ TABLE context-methods WITH TABLE KEY name = text TRANSPORTING NO FIELDS.
       IF sy-subrc <> 0 OR context-class IS INITIAL.
@@ -27851,7 +27614,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = chain.
     ELSEIF lines( children ) = 3 AND row-kind = `ClassName`.
       READ TABLE children INTO second INDEX 2.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = second ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = second ).
       IF text = `=>`.
         id = chain.
       ENDIF.
@@ -27883,14 +27646,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " RECEIVING r = target: the result is assigned as by target = m( ... )
     parameters = call_parameters( dump = dump chain = chain ).
     IF parameters <> 0.
-      parameters = zabap2g_cst=>direct_child( dump = dump node = parameters level = `expression` kind = `MethodParameters` ).
+      parameters = zabap2g_tree=>child_of_kind( i_dump = dump i_node = parameters i_level = `expression` i_kind = `MethodParameters` ).
     ENDIF.
     IF parameters <> 0.
-      children = zabap2g_cst=>children( dump = dump node = parameters ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = parameters ).
       LOOP AT children INTO child.
         READ TABLE dump-nodes INTO row INDEX child.
         IF row-level = `expression` AND row-kind = `ParameterT`.
-          target_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Target` ).
+          target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Target` ).
         ELSEIF row-level = `expression` AND row-kind = `ParameterListExceptions`.
           exceptions = child.
         ENDIF.
@@ -27927,7 +27690,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         assigned = zabap2g_ir=>new_list( CHANGING ir = ir ).
         message = value_move( EXPORTING target = target value = statement-value list = assigned CHANGING ir = ir ).
         IF message IS NOT INITIAL.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          text = zabap2g_tree=>text( i_dump = dump i_node = node ).
           message = |{ text }: { message }|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         ENDIF.
@@ -27952,7 +27715,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         message = value_move( EXPORTING target = target value = statement-value list = list CHANGING ir = ir ).
         IF message IS NOT INITIAL.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          text = zabap2g_tree=>text( i_dump = dump i_node = node ).
           message = |{ text }: { message }|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         ENDIF.
@@ -28051,7 +27814,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           id = zabap2g_cst=>first_expression( dump = dump node = node kind = `FormName` ).
           IF id <> 0.
             CLEAR form.
-            form-name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = id ) ).
+            form-name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = id ) ).
             form-program = source-object.
             form-file = file.
             form-node = node.
@@ -28072,7 +27835,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
         ENDIF.
         IF row-level = `expression` AND row-kind = `PassByValue`.
-          id = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FormParamName` ).
+          id = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `FormParamName` ).
           IF id <> 0.
             READ TABLE dump-nodes INTO name_row INDEX id.
             READ TABLE dump-tokens INTO token INDEX name_row-first.
@@ -28165,7 +27928,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA length TYPE i.
     DATA behind TYPE abap_bool.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
@@ -28184,16 +27947,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CASE row-kind.
         WHEN `PerformUsing` OR `PerformChanging`.
         WHEN `FormName`.
-          target-name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+          target-name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = child ) ).
         WHEN `IncludeName`.
-          target-program = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+          target-program = to_upper( zabap2g_tree=>text( i_dump = dump i_node = child ) ).
           target-external = abap_true.
         WHEN `Dynamic`.
           target-external = abap_true.
-          constant = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Constant` ).
+          constant = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Constant` ).
           text = ``.
           IF constant <> 0.
-            text = zabap2g_cst=>concat_tokens( dump = dump node = constant ).
+            text = zabap2g_tree=>text( i_dump = dump i_node = constant ).
           ENDIF.
           length = strlen( text ) - 2.
           IF length < 1 OR ( find( val = text sub = `'` ) <> 0 AND find( val = text sub = '`' ) <> 0 ).
@@ -28266,7 +28029,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF source-root = 0.
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = source-root ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = source-root ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `statement` AND row-kind = `LoadOfProgram`.
@@ -28281,7 +28044,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD is_literal.
     literal = abap_false.
-    IF zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Constant` ) <> 0
+    IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Constant` ) <> 0
         OR upper_text( dump = dump node = node ) = `SPACE`.
       literal = abap_true.
     ENDIF.
@@ -28312,7 +28075,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     passes = abap_false.
     READ TABLE dump-nodes INTO row INDEX node.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     IF to_upper( text ) = `SPACE`.
       text = `' '`.
     ENDIF.
@@ -28442,13 +28205,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA created TYPE zabap2g_ir=>ty_statements.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-kind = `PerformUsing` OR row-kind = `PerformChanging`.
         " USING and CHANGING do the same: the actual parameters go to the formal ones by their positions
-        inner = zabap2g_cst=>children( dump = dump node = child ).
+        inner = zabap2g_tree=>children( i_dump = dump i_node = child ).
         LOOP AT inner INTO child.
           READ TABLE dump-nodes INTO row INDEX child.
           IF row-level = `expression`.
@@ -28507,7 +28270,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     IF method = 0.
-      head = zabap2g_cst=>direct_child( dump = dump node = found level = `statement` kind = `Form` ).
+      head = zabap2g_tree=>child_of_kind( i_dump = dump i_node = found i_level = `statement` i_kind = `Form` ).
       CLEAR entry.
       entry-name = name.
       entry-program = program.
@@ -28595,10 +28358,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF id = 0 OR component = 0 OR value = abap_false.
       RETURN.
     ENDIF.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = chain ).
     list = zabap2g_ir=>new_list( CHANGING ir = ir ).
     variable = result_variable( EXPORTING value = id list = list CHANGING ir = ir context = context ).
-    path = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = component ) ).
+    path = to_lower( zabap2g_tree=>text( i_dump = dump i_node = component ) ).
     READ TABLE dump-nodes INTO row INDEX component.
     dereference = call_dereference( dump = dump chain = chain ).
     IF row-kind = `AttributeChain` OR path CS `->` OR dereference <> 0.
@@ -28606,7 +28369,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-nodes INTO row INDEX chain.
       APPEND chain TO behind.
       APPEND row-next_sibling TO behind.
-      parts = zabap2g_cst=>children( dump = dump node = component ).
+      parts = zabap2g_tree=>children( i_dump = dump i_node = component ).
       LOOP AT parts INTO call.
         APPEND call TO behind.
       ENDLOOP.
@@ -28676,7 +28439,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                      CHANGING ir = ir context = context ).
     context-origin = 0.
     IF id = -1.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: what stands behind this call is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       id = 0.
@@ -28712,7 +28475,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     result-handled = context-handled.
     context-handled = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = chain ).
     children = parts.
     position = lines( children ).
     READ TABLE children INTO call INDEX position.
@@ -28721,7 +28484,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       class = context-class.
     ELSE.
       READ TABLE children INTO class_node INDEX position.
-      IF zabap2g_cst=>concat_tokens( dump = dump node = class_node ) = `->`.
+      IF zabap2g_tree=>text( i_dump = dump i_node = class_node ) = `->`.
         " the calls in front of this one come before its actual parameters
         inner = children.
         DELETE inner INDEX lines( children ).
@@ -28747,7 +28510,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
       ELSE.
         READ TABLE children INTO class_node INDEX 1.
-        class = zabap2g_cst=>concat_tokens( dump = dump node = class_node ).
+        class = zabap2g_tree=>text( i_dump = dump i_node = class_node ).
         class = class_key( dump = dump context = context name = to_upper( class ) ).
       ENDIF.
     ENDIF.
@@ -28761,9 +28524,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " CALL METHOD m, with or without brackets
       name_node = call.
     ELSE.
-      name_node = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `MethodName` ).
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = call i_level = `expression` i_kind = `MethodName` ).
       IF name_node = 0.
-        name_node = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `OwnMethodName` ).
+        name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = call i_level = `expression` i_kind = `OwnMethodName` ).
       ENDIF.
     ENDIF.
     IF name_node = 0 OR ( param = 0 AND row-kind = `MethodCall` ).
@@ -28771,7 +28534,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+    name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
     name = component_name( dump = dump key = class name = to_upper( name ) ).
     method = method_of( EXPORTING dump = dump statement = statement class = class name = name
                         CHANGING ir = ir context = context ).
@@ -28842,7 +28605,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     yes = abap_false.
     READ TABLE parts INTO first INDEX 1.
-    IF lines( parts ) = 3 AND to_lower( zabap2g_cst=>concat_tokens( dump = dump node = first ) ) = `super`.
+    IF lines( parts ) = 3 AND to_lower( zabap2g_tree=>text( i_dump = dump i_node = first ) ) = `super`.
       yes = abap_true.
     ENDIF.
   ENDMETHOD.
@@ -29136,11 +28899,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " with dref->*, a data object that is passed by reference
     children = operand_children( dump = dump node = inner ).
     IF lines( children ) = 1.
-      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `FieldChain` ).
       IF chain <> 0
-          OR zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `Constant` ) <> 0.
+          OR zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `Constant` ) <> 0.
         data_object = abap_true.
-      ELSEIF zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `StringTemplate` ) <> 0.
+      ELSEIF zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `StringTemplate` ) <> 0.
         text = abap_true.
       ENDIF.
     ELSEIF chain_operator( dump = dump node = inner ) <> 0 AND is_value( dump = dump node = inner ) = abap_false.
@@ -29218,7 +28981,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       literal = id.
     ENDIF.
     IF context-external = abap_true AND fits = abap_false AND is_literal( dump = dump node = node ) = abap_false.
-      message = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      message = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ message }: only an actual parameter of the type of { parameter_name( formal_source ) } is compiled|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       id = 0.
@@ -29287,7 +29050,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     READ TABLE dump-nodes INTO row INDEX node.
     IF row-kind = `Target`.
-      inline_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `InlineData` ).
+      inline_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `InlineData` ).
       IF inline_node <> 0.
         declare = context-declare.
         id = inline_variable( EXPORTING dump = dump statement = statement node = inline_node list = declare
@@ -29296,13 +29059,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
           RETURN.
         ENDIF.
       ELSE.
-        children = zabap2g_cst=>children( dump = dump node = node ).
+        children = zabap2g_tree=>children( i_dump = dump i_node = node ).
         children = without_body( dump = dump children = children ).
         field_kind = `TargetField`.
       ENDIF.
     ELSE.
-      chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FieldChain` ).
-      IF chain = 0 AND zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Constant` ) = 0.
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `FieldChain` ).
+      IF chain = 0 AND zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Constant` ) = 0.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
@@ -29328,8 +29091,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = row_place( EXPORTING dump = dump statement = statement children = children field_kind = field_kind
                                 list = list
                       CHANGING ir = ir context = context ).
-    ELSEIF id = 0 AND chain <> 0 AND to_upper( zabap2g_cst=>concat_tokens( dump = dump node = node ) ) <> `SY-SUBRC`
-        AND to_upper( zabap2g_cst=>concat_tokens( dump = dump node = node ) ) <> `SY-TABIX`.
+    ELSEIF id = 0 AND chain <> 0 AND to_upper( zabap2g_tree=>text( i_dump = dump i_node = node ) ) <> `SY-SUBRC`
+        AND to_upper( zabap2g_tree=>text( i_dump = dump i_node = node ) ) <> `SY-TABIX`.
       id = field_chain( EXPORTING dump = dump statement = statement chain = chain whole = abap_true
                         CHANGING ir = ir context = context ).
       IF id = -1.
@@ -29457,7 +29220,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO source INDEX value.
     ENDIF.
     IF source-kind <> `variable` AND source-kind <> `component`.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: only a row, or a component of one, is compiled as an actual parameter with a table expression yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -29548,13 +29311,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       definition = row-parent.
       READ TABLE dump-nodes INTO row INDEX definition.
     ENDWHILE.
-    node = zabap2g_cst=>direct_child( dump = dump node = formal-default_node level = `expression` kind = `Constant` ).
+    node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = formal-default_node i_level = `expression` i_kind = `Constant` ).
     IF node <> 0.
       value = constant( EXPORTING dump = dump statement = definition constant = node
                         CHANGING ir = ir context = context ).
     ELSE.
-      node = zabap2g_cst=>direct_child( dump = dump node = formal-default_node level = `expression`
-                                        kind = `FieldChain` ).
+      node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = formal-default_node i_level = `expression`
+                                        i_kind = `FieldChain` ).
       value = -1.
       IF node <> 0.
         value = field_chain( EXPORTING dump = dump statement = definition chain = node whole = abap_true
@@ -29581,7 +29344,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       zabap2g_ir=>append_statement( EXPORTING list = list statement = started CHANGING ir = ir ).
     ENDIF.
     IF value = -1.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = formal-default_node ).
+      text = zabap2g_tree=>text( i_dump = dump i_node = formal-default_node ).
       message = |{ parameter_name( formal_source ) }: { text }: only a literal or a constant is compiled as DEFAULT yet|.
       not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
       RETURN.
@@ -30272,9 +30035,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA actual TYPE ty_actual.
 
     success = abap_true.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = param ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = param ).
     message = |{ text }: only actual parameters for EXPORTING, IMPORTING, CHANGING and RECEIVING are compiled yet|.
-    children = zabap2g_cst=>children( dump = dump node = param ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = param ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `expression`.
@@ -30289,7 +30052,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN `ParameterListS`.
           parameter_list( EXPORTING dump = dump list = child kind = `importing` CHANGING actuals = actuals ).
         WHEN `MethodParameters`.
-          inner = zabap2g_cst=>children( dump = dump node = child ).
+          inner = zabap2g_tree=>children( i_dump = dump i_node = child ).
           LOOP AT inner INTO child.
             READ TABLE dump-nodes INTO row INDEX child.
             IF row-level = `token`.
@@ -30325,15 +30088,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA name_node TYPE i.
     DATA actual TYPE ty_actual.
 
-    children = zabap2g_cst=>children( dump = dump node = list ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = list ).
     LOOP AT children INTO child.
-      name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `ParameterName` ).
-      actual-name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `ParameterName` ).
+      actual-name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
       actual-name = to_upper( actual-name ).
       IF kind = `importing`.
-        actual-node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
+        actual-node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Source` ).
       ELSE.
-        actual-node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Target` ).
+        actual-node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Target` ).
       ENDIF.
       actual-kind = kind.
       APPEND actual TO actuals.
@@ -30355,7 +30118,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     inner = unparenthesized( dump = dump node = node ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = inner ).
     message = |{ text }: only a literal, a constant, a variable, a component, a template or a chain of && is compiled as an actual parameter yet|.
     IF is_value( dump = dump node = inner ) = abap_true.
       id = whole_value( EXPORTING dump = dump statement = statement node = inner CHANGING ir = ir context = context ).
@@ -30363,10 +30126,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     children = operand_children( dump = dump node = inner ).
     IF lines( children ) = 1.
-      constant_node = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `Constant` ).
-      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
-      template_node = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression`
-                                                 kind = `StringTemplate` ).
+      constant_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `Constant` ).
+      chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression` i_kind = `FieldChain` ).
+      template_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = inner i_level = `expression`
+                                                 i_kind = `StringTemplate` ).
     ENDIF.
     " a template or a chain is computed when the call is made and passed as a copy, as a literal is. It is passed to
     " a parameter of type string only, so ALPHA takes the length of its operand
@@ -30561,9 +30324,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " only a program with a method that is named as a function
     LOOP AT dump-nodes INTO row.
       IF row-kind = `MethodDef` AND row-level = `statement`.
-        name_node = zabap2g_cst=>direct_child( dump = dump node = sy-tabix level = `expression` kind = `MethodName` ).
+        name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = sy-tabix i_level = `expression` i_kind = `MethodName` ).
         IF name_node <> 0.
-          text = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+          text = to_lower( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
           IF is_built_in( text ) = abap_true.
             found = abap_true.
           ENDIF.
@@ -30578,7 +30341,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-kind = `ClassImplementation` AND row-level = `structure`.
         class = row.
         name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `ClassName` ).
-        text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+        text = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
         file = 0.
         LOOP AT dump-sources INTO source.
           IF source-root <= node.
@@ -30597,11 +30360,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF name_row-kind <> `MethodCallChain` OR name_row-first <> row-first.
         CONTINUE.
       ENDIF.
-      name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodName` ).
       IF name_node = 0.
         CONTINUE.
       ENDIF.
-      text = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+      text = to_lower( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
       READ TABLE names INTO method WITH TABLE KEY name = text.
       IF sy-subrc = 0 AND is_built_in( text ) = abap_true.
         READ TABLE dump-nodes INTO name_row INDEX name_node.
@@ -30842,7 +30605,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA part TYPE string.
     DATA length TYPE i.
 
-    text = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = node ) ).
+    text = to_lower( zabap2g_tree=>text( i_dump = dump i_node = node ) ).
     READ TABLE dump-nodes INTO row INDEX node.
     READ TABLE dump-tokens INTO token INDEX row-first.
     IF token-definition = 0.
@@ -30946,7 +30709,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-kind = `ClassDefinition` OR row-kind = `ClassImplementation` OR row-kind = `Interface`.
       APPEND node TO children.
     ELSE.
-      children = zabap2g_cst=>children( dump = dump node = node ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     ENDIF.
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -30959,7 +30722,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSE.
         name_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `ClassName` ).
       ENDIF.
-      IF name_node <> 0 AND to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) = name.
+      IF name_node <> 0 AND to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ) = name.
         id = child.
         RETURN.
       ENDIF.
@@ -30999,7 +30762,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF row-level = `statement` AND row-kind = `ClassDefinition`.
           name_node = zabap2g_cst=>first_expression( dump = dump node = scan kind = `SuperClassName` ).
           IF name_node <> 0.
-            text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+            text = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
             " a local class of the same object hides a global one
             READ TABLE dump-sources INTO source INDEX file.
             next = |{ source-object }={ text }|.
@@ -31009,9 +30772,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
             ENDIF.
           ENDIF.
         ELSEIF row-level = `statement` AND row-kind = `MethodDef`.
-          name_node = zabap2g_cst=>direct_child( dump = dump node = scan level = `expression` kind = `MethodName` ).
+          name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = scan i_level = `expression` i_kind = `MethodName` ).
           IF name_node <> 0.
-            text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+            text = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
             IF text = `CLASS_CONSTRUCTOR`.
               found = abap_true.
             ENDIF.
@@ -31064,9 +30827,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     result = abap_false.
     LOOP AT dump-nodes INTO row WHERE kind = `MethodDef`.
       IF row-level = `statement`.
-        name_node = zabap2g_cst=>direct_child( dump = dump node = sy-tabix level = `expression` kind = `MethodName` ).
+        name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = sy-tabix i_level = `expression` i_kind = `MethodName` ).
         IF name_node <> 0
-            AND to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) = `CLASS_CONSTRUCTOR`.
+            AND to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ) = `CLASS_CONSTRUCTOR`.
           result = abap_true.
           RETURN.
         ENDIF.
@@ -31159,9 +30922,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX node.
     WHILE sy-subrc = 0 AND row-first <= class-last AND row-first >= class-first.
       IF row-level = `statement` AND row-kind = `MethodDef`.
-        name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+        name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodName` ).
         IF name_node <> 0.
-          method-name = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+          method-name = to_lower( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
           INSERT method INTO TABLE names.
         ENDIF.
       ENDIF.
@@ -31324,7 +31087,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX chain.
     IF row-kind <> `MethodSource`.
       " of the last call of the chain
-      parts = zabap2g_cst=>children( dump = dump node = chain ).
+      parts = zabap2g_tree=>children( i_dump = dump i_node = chain ).
       last = chain.
       position = last_call( dump = dump parts = parts ).
       IF position <> 0.
@@ -31339,7 +31102,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE dump-nodes INTO next_row INDEX row-next_sibling.
     IF next_row-level = `expression` AND next_row-kind = `MethodCallBody`.
-      id = zabap2g_cst=>direct_child( dump = dump node = row-next_sibling level = `expression` kind = `MethodCallParam` ).
+      id = zabap2g_tree=>child_of_kind( i_dump = dump i_node = row-next_sibling i_level = `expression` i_kind = `MethodCallParam` ).
       IF id = 0.
         id = row-next_sibling.
       ENDIF.
@@ -31381,7 +31144,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-next_sibling = 0.
       RETURN.
     ENDIF.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = next ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = next ).
     next = row-next_sibling.
     READ TABLE dump-nodes INTO row INDEX next.
     IF row-level = `expression` AND ( ( text = `-` AND row-kind = `ComponentChain` )
@@ -31428,9 +31191,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     READ TABLE dump-nodes INTO row INDEX node.
     IF row-level = `statement` AND row-kind = `MethodDef`.
-      method_name = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+      method_name = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `MethodName` ).
       IF method_name <> 0.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = method_name ).
+        text = zabap2g_tree=>text( i_dump = dump i_node = method_name ).
         IF to_upper( text ) = name.
           id = node.
         ENDIF.
@@ -31441,7 +31204,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-level <> `structure` OR row-kind = `ClassImplementation`.
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       id = find_definition( dump = dump node = child name = name ).
       IF id <> 0.
@@ -31461,8 +31224,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     success = abap_true.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = definition ).
-    children = zabap2g_cst=>children( dump = dump node = definition ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = definition ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = definition ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `expression`.
@@ -31485,11 +31248,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN `MethodDefRaising`.
           raising( EXPORTING dump = dump context = context node = child CHANGING method = method ).
         WHEN `MethodDefExceptions`.
-          names = zabap2g_cst=>children( dump = dump node = child ).
+          names = zabap2g_tree=>children( i_dump = dump i_node = child ).
           LOOP AT names INTO name_node.
             READ TABLE dump-nodes INTO name_row INDEX name_node.
             IF name_row-level = `expression`.
-              method-exceptions = |{ method-exceptions },{ to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) }|.
+              method-exceptions = |{ method-exceptions },{ to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ) }|.
             ENDIF.
           ENDLOOP.
           IF method-exceptions IS NOT INITIAL.
@@ -31506,7 +31269,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             success = abap_false.
           ENDIF.
         WHEN `MethodDefReturning`.
-          name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `MethodParamName` ).
+          name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `MethodParamName` ).
           READ TABLE dump-nodes INTO name_row INDEX name_node.
           method-returning = variable_of( EXPORTING dump = dump statement = definition token = name_row-first
                                                     whole = abap_true
@@ -31538,7 +31301,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA preferred TYPE abap_bool.
 
     success = abap_true.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
@@ -31561,7 +31324,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " MethodParam, in MethodParamOptional for IMPORTING and CHANGING
       param = child.
       IF row-kind = `MethodParamOptional`.
-        inner = zabap2g_cst=>children( dump = dump node = child ).
+        inner = zabap2g_tree=>children( i_dump = dump i_node = child ).
         LOOP AT inner INTO part.
           READ TABLE dump-nodes INTO row INDEX part.
           IF row-level = `expression`.
@@ -31576,7 +31339,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         parameter-optional = abap_true.
       ENDIF.
       " by reference: the name first, or REFERENCE( name ); VALUE( name ) passes by value
-      name_node = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `MethodParamName` ).
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `MethodParamName` ).
       READ TABLE dump-nodes INTO row INDEX param.
       READ TABLE dump-nodes INTO name_row INDEX name_node.
       " those of an event are copied by each handler
@@ -31611,8 +31374,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA parameter TYPE zabap2g_ir=>ty_argument.
 
     success = abap_true.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = head ).
-    children = zabap2g_cst=>children( dump = dump node = head ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = head ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = head ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level <> `expression` OR row-kind = `FormName`.
@@ -31633,7 +31396,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           success = abap_false.
           CONTINUE.
       ENDCASE.
-      inner = zabap2g_cst=>children( dump = dump node = child ).
+      inner = zabap2g_tree=>children( i_dump = dump i_node = child ).
       LOOP AT inner INTO param.
         READ TABLE dump-nodes INTO row INDEX param.
         IF row-level <> `expression`.
@@ -31641,7 +31404,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         CLEAR parameter.
         parameter-kind = kind.
-        value_node = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `PassByValue` ).
+        value_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = param i_level = `expression` i_kind = `PassByValue` ).
         IF value_node <> 0.
           parameter-by_value = abap_true.
         ENDIF.
@@ -31807,7 +31570,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         inherited_definition( EXPORTING dump = dump key = entry-class name = entry-name redefined = abap_false
                               IMPORTING definition = implementation ).
         entry-missing = `fail`.
-        IF find( val = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = implementation ) ) sub = ` DEFAULT IGNORE` ) > 0.
+        IF find( val = to_upper( zabap2g_tree=>text( i_dump = dump i_node = implementation ) ) sub = ` DEFAULT IGNORE` ) > 0.
           entry-missing = `ignore`.
         ENDIF.
       ENDIF.
@@ -31854,7 +31617,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       value_parameters( EXPORTING method = index CHANGING ir = ir ).
       " without METHOD and ENDMETHOD, FORM and ENDFORM
-      children = zabap2g_cst=>children( dump = dump node = implementation ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = implementation ).
       count = lines( children ).
       position = 0.
       CLEAR body.
@@ -31956,8 +31719,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA class TYPE zabap2g_ir=>ty_object_class.
     DATA value TYPE zabap2g_ir=>ty_source.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
@@ -32032,9 +31795,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA bound TYPE abap_bool.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `EventName` ).
-    name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `EventName` ).
+    name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
     number = event_of( EXPORTING dump = dump key = context-class name = name CHANGING ir = ir ).
     IF number = 0.
       message = |{ text }: only an event of the class, a superclass or an interface is compiled yet|.
@@ -32056,7 +31819,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF event-static = abap_false.
       call-receiver = own_object( EXPORTING context = context CHANGING ir = ir ).
     ENDIF.
-    list_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `ParameterListS` ).
+    list_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `ParameterListS` ).
     IF list_node <> 0.
       parameter_list( EXPORTING dump = dump list = list_node kind = `importing` CHANGING actuals = actuals ).
     ENDIF.
@@ -32097,8 +31860,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA constructor TYPE i.
     DATA position TYPE i.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
@@ -32236,11 +31999,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     number = 0.
     object = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     count = lines( children ).
     READ TABLE children INTO last INDEX count.
-    name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = last ) ).
+    name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = last ) ).
     IF count = 1.
       class = context-class.
     ELSE.
@@ -32250,8 +32013,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       DELETE children INDEX count.
       READ TABLE children INTO first INDEX 1.
       READ TABLE dump-nodes INTO row INDEX first.
-      IF zabap2g_cst=>concat_tokens( dump = dump node = last ) = `=>`.
-        class = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = first ) ).
+      IF zabap2g_tree=>text( i_dump = dump i_node = last ) = `=>`.
+        class = to_upper( zabap2g_tree=>text( i_dump = dump i_node = first ) ).
         class = class_key( dump = dump context = context name = class ).
       ELSE.
         object = designator( EXPORTING dump = dump statement = statement children = children field_kind = row-kind
@@ -32362,15 +32125,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     event = 0.
     of = ``.
-    node = zabap2g_cst=>direct_child( dump = dump node = definition level = `expression` kind = `EventHandler` ).
+    node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = definition i_level = `expression` i_kind = `EventHandler` ).
     IF node = 0.
       RETURN.
     ENDIF.
-    name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `ClassName` ).
-    of = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+    name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `ClassName` ).
+    of = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
     of = class_key( dump = dump context = context name = of ).
-    name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `EventName` ).
-    name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+    name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `EventName` ).
+    name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
     event = event_of( EXPORTING dump = dump key = of name = name CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -32436,8 +32199,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE dump-nodes INTO row INDEX node.
     IF row-level = `statement` AND row-kind = `Events`.
-      name_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `EventName` ).
-      IF to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) = name.
+      name_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `EventName` ).
+      IF to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ) = name.
         id = node.
       ENDIF.
       RETURN.
@@ -32446,7 +32209,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-level <> `structure` OR row-kind = `ClassImplementation`.
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       id = find_event( dump = dump node = child name = name ).
       IF id <> 0.
@@ -32465,13 +32228,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     optional = abap_false.
     default_node = 0.
-    children = zabap2g_cst=>children( dump = dump node = definition ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = definition ).
     LOOP AT children INTO child.
       name_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `MethodParamName` ).
       IF name_node = 0.
         CONTINUE.
       ENDIF.
-      text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+      text = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
       IF text <> name.
         CONTINUE.
       ENDIF.
@@ -32479,7 +32242,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF default_node <> 0.
         optional = abap_true.
       ENDIF.
-      parts = zabap2g_cst=>children( dump = dump node = child ).
+      parts = zabap2g_tree=>children( i_dump = dump i_node = child ).
       LOOP AT parts INTO part.
         IF upper_text( dump = dump node = part ) = `OPTIONAL`.
           optional = abap_true.
@@ -32551,13 +32314,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     handled_event( EXPORTING dump = dump definition = definition IMPORTING event = number
                    CHANGING ir = ir context = context ).
     IF number = 0.
-      message = |{ zabap2g_cst=>concat_tokens( dump = dump node = definition ) }: this handler is not compiled yet|.
+      message = |{ zabap2g_tree=>text( i_dump = dump i_node = definition ) }: this handler is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
       success = abap_false.
       RETURN.
     ENDIF.
     READ TABLE ir-events INTO event INDEX number.
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-kind <> `MethodParamName`.
@@ -32566,7 +32329,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR parameter.
       parameter-kind = `importing`.
       parameter-by_value = abap_true.
-      name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+      name = to_upper( zabap2g_tree=>text( i_dump = dump i_node = child ) ).
       event_parameter( EXPORTING dump = dump definition = event-definition name = name
                        IMPORTING optional = parameter-optional default_node = parameter-default_node ).
       parameter-default_class = event-key.
@@ -32926,8 +32689,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA resumable TYPE abap_bool.
     DATA raised TYPE abap_bool VALUE abap_true.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
@@ -32944,7 +32707,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       CASE row-kind.
         WHEN `ClassName`.
-          key = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+          key = to_upper( zabap2g_tree=>text( i_dump = dump i_node = child ) ).
           key = class_key( dump = dump context = context name = key ).
         WHEN `ParameterListS`.
           parameter_list( EXPORTING dump = dump list = child kind = `importing` CHANGING actuals = actuals ).
@@ -32993,9 +32756,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     statement-kind = `raise_classic`.
-    statement-options = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+    statement-options = to_upper( zabap2g_tree=>text( i_dump = dump i_node = name_node ) ).
     READ TABLE ir-methods INTO entry INDEX context-procedure.
     IF sy-subrc = 0.
       SPLIT entry-exceptions AT `,` INTO TABLE names.
@@ -33063,10 +32826,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA found TYPE string.
 
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
-      parts = zabap2g_cst=>children( dump = dump node = child ).
+      parts = zabap2g_tree=>children( i_dump = dump i_node = child ).
       CLEAR name.
       value = 0.
       LOOP AT parts INTO part.
@@ -33074,10 +32837,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF row-kind = `ParameterName` OR row-level = `token` AND name IS INITIAL.
           name = upper_text( dump = dump node = part ).
         ELSEIF row-kind = `Integer`.
-          source = integer_literal( replace( val = zabap2g_cst=>concat_tokens( dump = dump node = part ) sub = ` ` with = `` ) ).
+          source = integer_literal( replace( val = zabap2g_tree=>text( i_dump = dump i_node = part ) sub = ` ` with = `` ) ).
           value = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
         ELSEIF row-kind = `SimpleFieldChain`.
-          fields = zabap2g_cst=>children( dump = dump node = part ).
+          fields = zabap2g_tree=>children( i_dump = dump i_node = part ).
           READ TABLE fields INTO field INDEX 1.
           READ TABLE dump-nodes INTO row INDEX field.
           " a constant of a class is a SourceField since static_attributes
@@ -33139,7 +32902,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA key TYPE string.
     DATA resumable TYPE abap_bool.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
+    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
@@ -33151,7 +32914,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDCASE.
         CONTINUE.
       ENDIF.
-      key = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
+      key = to_upper( zabap2g_tree=>text( i_dump = dump i_node = child ) ).
       key = class_key( dump = dump context = context name = key ).
       IF method-raising IS NOT INITIAL.
         method-raising = method-raising && `,`.
@@ -33175,7 +32938,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF context-object = 0.
       RETURN.
     ENDIF.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     text = to_upper( replace( val = text sub = ` ` with = `` occ = 0 ) ).
     " a call as every other, or nothing where no superclass has a constructor
     IF find( val = text sub = `SUPER->CONSTRUCTOR` ) = 0 OR find( val = text sub = `CALLMETHODSUPER->CONSTRUCTOR` ) = 0.
@@ -33212,8 +32975,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD component_chain.
-    chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `SimpleFieldChain` ).
-    IF chain <> 0 AND zabap2g_cst=>direct_child( dump = dump node = chain level = `expression` kind = `ComponentName` ) = 0.
+    chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `SimpleFieldChain` ).
+    IF chain <> 0 AND zabap2g_tree=>child_of_kind( i_dump = dump i_node = chain i_level = `expression` i_kind = `ComponentName` ) = 0.
       chain = 0.
     ENDIF.
   ENDMETHOD.
@@ -33233,7 +32996,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA name TYPE string.
 
     id = 0.
-    parts = zabap2g_cst=>children( dump = dump node = chain ).
+    parts = zabap2g_tree=>children( i_dump = dump i_node = chain ).
     LOOP AT parts INTO part.
       READ TABLE dump-nodes INTO row INDEX part.
       IF row-level <> `expression`.
@@ -33268,7 +33031,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       place = found.
       " the type of the component, and the statement that declares it
-      name = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = part ) ).
+      name = to_lower( zabap2g_tree=>text( i_dump = dump i_node = part ) ).
       CLEAR component.
       LOOP AT dump-components INTO component WHERE structure = definition-type.
         IF to_lower( component-name ) = name.
@@ -33286,20 +33049,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       found = 0.
-      children = zabap2g_cst=>children( dump = dump node = place ).
+      children = zabap2g_tree=>children( i_dump = dump i_node = place ).
       LOOP AT children INTO child.
         READ TABLE dump-nodes INTO row INDEX child.
         begin = 0.
         IF row-kind = `Constant` AND row-level = `statement`.
           begin = child.
         ELSEIF row-kind = `Constants` AND row-level = `structure`.
-          begin = zabap2g_cst=>direct_child( dump = dump node = child level = `statement` kind = `ConstantBegin` ).
+          begin = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `statement` i_kind = `ConstantBegin` ).
         ENDIF.
         IF begin = 0.
           CONTINUE.
         ENDIF.
         begin = zabap2g_cst=>first_expression( dump = dump node = begin kind = `DefinitionName` ).
-        IF begin <> 0 AND to_lower( zabap2g_cst=>concat_tokens( dump = dump node = begin ) ) = name.
+        IF begin <> 0 AND to_lower( zabap2g_tree=>text( i_dump = dump i_node = begin ) ) = name.
           found = child.
           READ TABLE dump-nodes INTO row INDEX begin.
           definition-token = row-first.
@@ -33343,18 +33106,18 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-nodes INTO row INDEX node.
     ENDIF.
     IF node <> 0 AND row-level = `statement` AND row-kind = `Constant`.
-      value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Value` ).
+      value_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Value` ).
     ENDIF.
     IF value_node = 0.
       RETURN.
     ENDIF.
-    constant_node = zabap2g_cst=>direct_child( dump = dump node = value_node level = `expression` kind = `Constant` ).
+    constant_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = value_node i_level = `expression` i_kind = `Constant` ).
     IF constant_node <> 0.
       id = constant( EXPORTING dump = dump statement = statement constant = constant_node
                      CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
-    IF to_upper( zabap2g_cst=>concat_tokens( dump = dump node = value_node ) ) = `VALUE IS INITIAL`.
+    IF to_upper( zabap2g_tree=>text( i_dump = dump i_node = value_node ) ) = `VALUE IS INITIAL`.
       id = initial_literal( EXPORTING dump = dump type = definition-type CHANGING ir = ir ).
       RETURN.
     ENDIF.
@@ -33568,14 +33331,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       node = row-parent.
       READ TABLE dump-nodes INTO row INDEX node.
     ENDWHILE.
-    value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Value` ).
+    value_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Value` ).
     IF value_node = 0.
       digits = |{ number }|.
       value = integer_literal( digits ).
       id = zabap2g_ir=>add_source( EXPORTING source = value CHANGING ir = ir ).
       RETURN.
     ENDIF.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+    text = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
     text = to_upper( text ).
     IF text = `VALUE IS INITIAL`.
       RETURN.

@@ -53,9 +53,11 @@ of the guide, with the reason for each rule that is off on purpose.
 - **The linter is not the abaplint that parses.** abap2go parses with the latest release. The linter is the branch `abap2go-lint` of our fork,
   the state of abaplint with our rules that are not merged yet. `scripts/lint.mjs` names the commit and builds it in `external/`, which takes about a
   minute the first time.
-- The old code has tens of thousands of findings. New code has none: `npm run lint -- --file "/compiler/src/<name>*.*"`.
+- The old code has tens of thousands of findings. New code has none: `npm run lint` lists no line of its class. The option `--file` is no help
+  there, as the linter then reads only those files and knows no type of the others.
 - **No `--fix` for all rules on the old code.** It would change tens of thousands of places at once, which nobody can review.
-  `--fix-rules block_indentation` only changes the layout.
+  `--fix-rules block_indentation` only changes the layout. For one class:
+  `npm run lint -- --fix --fix-rules block_indentation --file "/compiler/src/<name>.clas.abap"`.
 
 ## Speed
 
@@ -100,6 +102,8 @@ the compiler too, and the number of its rounds varies.
   commit of its own.
 - **No finding of a refused program is lost or worded differently.** New code may add findings, where the old code stopped at the first one.
 - Old and new code work side by side in between. A step removes the old code it replaces.
+- **A helper that is replaced does not stay as a method that calls the new one.** Its callers are changed to the new one in the same step. One that returned a
+  table built it twice, and a whole compilation took 4% longer.
 - **Both work on the same data, never on copies.** The dump, the intermediate representation and the context are structures in the old code, too,
   and its methods pass them on by reference. New code gets the same variables and passes them back to old methods the same way:
   `CHANGING ir = c_ir`.
