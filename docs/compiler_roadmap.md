@@ -240,6 +240,11 @@ Decided 2026-12-30. The source is still written in the subset it was bootstrappe
   - [x] the Go (2027-01-01): the search for the row (`zabap2g_row_search_go`) and the statement (`zabap2g_read_table_go`), written through an
     object that holds the lines and their indentation (`zabap2g_code`)
 - [ ] the other statements, one at a time
+  - [ ] `LOOP AT`
+    - [x] the lowering of the loop (`zabap2g_loop_at`); the target of the rows is shared with `READ TABLE` (`zabap2g_row_target`) (2027-01-01)
+    - [ ] the lowering of `GROUP BY`
+    - [ ] the Go of the loops
+    - [ ] `AT` and `SUM`
 - [x] a row of a table expression passed to a parameter, `f( lines[ 1 ] )`, gives the tables of its type rows that never move only where the
   procedure, or one it calls, may change such a table or keeps a reference to the parameter (`zabap2g_passed_rows`) (2027-01-01)
 - [ ] references to rows that stay in their method and are only read as plain Go pointers (compiler_style.md, "Speed")

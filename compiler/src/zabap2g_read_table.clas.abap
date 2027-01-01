@@ -14,10 +14,7 @@ PUBLIC SECTION.
     TYPES transports_all     TYPE abap_bool.
     TYPES transports_nothing TYPE abap_bool.
     TYPES result             TYPE i.
-    TYPES work_area          TYPE i.
-    TYPES field_symbol       TYPE i.
-    TYPES reference          TYPE i.
-    TYPES unassigns          TYPE abap_bool.
+    TYPES target             TYPE zabap2g_row_target=>t_self.
     "! The keyword that says what the next operands are.
     TYPES addition TYPE string.
     "! There is something that is none of the other parts.
@@ -182,14 +179,6 @@ PRIVATE SECTION.
       i_ir   TYPE zabap2g_ir=>ty_ir
     RETURNING
       VALUE(r_result) TYPE i.
-  "! Whether a work area takes the rows of a table as they are.
-  CLASS-METHODS has_row_type
-    IMPORTING
-      i_ir        TYPE zabap2g_ir=>ty_ir
-      i_table     TYPE zabap2g_ir=>ty_table
-      i_work_area TYPE zabap2g_ir=>ty_source
-    RETURNING
-      VALUE(r_result) TYPE abap_bool.
   CLASS-METHODS has_invalid
     IMPORTING
       i_self TYPE zabap2g_read_table=>t_self
@@ -235,10 +224,8 @@ CLASS zabap2g_read_table IMPLEMENTATION.
       OR i_self-row-key_values IS NOT INITIAL
     ).
     DATA(l_has_target) = xsdbool(
-      i_self-work_area <> 0
-      OR i_self-field_symbol <> 0
-      OR i_self-reference <> 0
-      OR i_self-transports_nothing = abap_true
+      i_self-transports_nothing = abap_true
+      OR zabap2g_row_target=>is_written( i_self-target ) = abap_true
     ).
     DATA(l_has_key_values) = xsdbool(
       lines( i_self-row-key_names ) = lines( i_self-row-key_values )
@@ -366,33 +353,13 @@ CLASS zabap2g_read_table IMPLEMENTATION.
 
   METHOD add_result.
     c_self-result = i_node.
-    DATA(l_target) = zabap2g_tree=>child_of_kind(
-      i_dump  = i_dump
-      i_node  = i_node
-      i_level = `expression`
-      i_kind  = `Target`
-    ).
-    DATA(l_symbol) = zabap2g_tree=>child_of_kind(
-      i_dump  = i_dump
-      i_node  = i_node
-      i_level = `expression`
-      i_kind  = `FSTarget`
-    ).
-    CASE zabap2g_tree=>pattern( i_dump = i_dump i_node = i_node ).
-    WHEN `INTO _`.
-      c_self-work_area = l_target.
-    WHEN `ASSIGNING _`.
-      c_self-field_symbol = l_symbol.
-    WHEN `ASSIGNING _ ELSE UNASSIGN`.
-      c_self-field_symbol = l_symbol.
-      c_self-unassigns = abap_true.
-    WHEN `REFERENCE INTO _`.
-      c_self-reference = l_target.
-    WHEN `TRANSPORTING NO FIELDS`.
-      c_self-transports_nothing = abap_true.
-    WHEN OTHERS.
+    c_self-target = zabap2g_row_target=>parse( i_dump = i_dump i_node = i_node ).
+    IF c_self-target-is_unknown = abap_true.
       c_self-has_unknown = abap_true.
-    ENDCASE.
+    ENDIF.
+    IF c_self-target-transports_nothing = abap_true.
+      c_self-transports_nothing = abap_true.
+    ENDIF.
   ENDMETHOD.
 
   METHOD add_key_component.
@@ -524,7 +491,7 @@ CLASS zabap2g_read_table IMPLEMENTATION.
           c_context = c_context
       ).
     ENDIF.
-    IF c_self-field_symbol <> 0 OR c_self-reference <> 0.
+    IF c_self-target-field_symbol <> 0 OR c_self-target-reference <> 0.
       zabap2g_read_table=>lower_pointer(
         EXPORTING
           i_dump = i_dump
@@ -664,12 +631,12 @@ CLASS zabap2g_read_table IMPLEMENTATION.
       ).
       RETURN.
     ENDIF.
-    IF c_self-field_symbol <> 0.
+    IF c_self-target-field_symbol <> 0.
       c_self-statement-target = zabap2g_lower=>field_symbol_target(
         EXPORTING
           dump      = i_dump
           statement = c_self-node
-          node      = c_self-field_symbol
+          node      = c_self-target-field_symbol
           list      = c_self-list
         CHANGING
           ir      = c_ir
@@ -680,7 +647,7 @@ CLASS zabap2g_read_table IMPLEMENTATION.
         EXPORTING
           dump      = i_dump
           statement = c_self-node
-          node      = c_self-reference
+          node      = c_self-target-reference
           list      = c_self-list
         CHANGING
           ir      = c_ir
@@ -695,8 +662,10 @@ CLASS zabap2g_read_table IMPLEMENTATION.
     IF zabap2g_read_table=>has_invalid( i_self = c_self i_ir = c_ir ) = abap_true.
       RETURN.
     ENDIF.
-    DATA(l_unassign) = COND string( WHEN c_self-unassigns = abap_true THEN ` unassign` ELSE `` ).
-    c_self-statement-options = |{ c_self-statement-options } assigning{ l_unassign }|.
+    c_self-statement-options = |{ c_self-statement-options } assigning|.
+    IF c_self-target-unassigns = abap_true.
+      c_self-statement-options = |{ c_self-statement-options } unassign|.
+    ENDIF.
     DATA(l_table_type) = zabap2g_read_table=>table_type( i_self = c_self i_ir = c_ir ).
     zabap2g_lower=>flow_pointer(
       EXPORTING
@@ -714,7 +683,7 @@ CLASS zabap2g_read_table IMPLEMENTATION.
       EXPORTING
         dump      = i_dump
         statement = c_self-node
-        node      = c_self-work_area
+        node      = c_self-target-work_area
         list      = c_self-list
       CHANGING
         ir      = c_ir
@@ -729,7 +698,7 @@ CLASS zabap2g_read_table IMPLEMENTATION.
     DATA(l_table) = c_ir-tables[
       zabap2g_read_table=>table_type( i_self = c_self i_ir = c_ir )
     ].
-    IF zabap2g_read_table=>has_row_type(
+    IF zabap2g_row_target=>has_row_type(
       i_ir        = c_ir
       i_table     = l_table
       i_work_area = l_work_area
@@ -755,76 +724,32 @@ CLASS zabap2g_read_table IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD lower_conversion.
-    DATA(l_target) = c_self-statement-target.
-    DATA(l_work_area) = c_ir-sources[ l_target ].
     DATA(l_table) = c_ir-tables[
       zabap2g_read_table=>table_type( i_self = c_self i_ir = c_ir )
     ].
-    DATA(l_work_area_is_table) = xsdbool( l_work_area-type = `table` ).
-    DATA(l_row_is_table) = xsdbool( l_table-row_type = `table` ).
-    IF l_work_area_is_table <> l_row_is_table
-        OR c_self-compares_all = abap_true
-        OR zabap2g_read_table=>fields( c_self ) IS NOT INITIAL.
-      DATA(l_mixed) = |a work area of another type than the row type of the table is not |
+    DATA l_conversion TYPE zabap2g_row_target=>t_conversion.
+    IF c_self-compares_all = abap_true OR zabap2g_read_table=>fields( c_self ) IS NOT INITIAL.
+      l_conversion-reason = |a work area of another type than the row type of the table is not |
         && |compiled yet|.
-      zabap2g_read_table=>refuse_target(
+    ELSE.
+      zabap2g_row_target=>convert(
         EXPORTING
-          i_dump   = i_dump
-          i_reason = l_mixed
+          i_table     = l_table
+          i_work_area = c_self-statement-target
+          i_name      = `%found`
+        IMPORTING
+          e_conversion = l_conversion
         CHANGING
-          c_self    = c_self
-          c_ir      = c_ir
-          c_context = c_context
+          c_ir = c_ir
       ).
-      RETURN.
     ENDIF.
-    DATA(l_variable) = zabap2g_ir=>row_variable( i_table = l_table i_name = `%found` ).
-    zabap2g_ir=>add_variable(
-      EXPORTING
-        i_source = l_variable
-      IMPORTING
-        e_source = DATA(l_found)
-      CHANGING
-        c_self = c_ir
-    ).
-    c_self-statement-label = l_found.
-    DATA(l_reason) = ``.
-    IF l_table-row_type = `structure` OR l_work_area-type = `structure`.
-      DATA(l_row) = c_ir-sources[ l_found ].
-      l_reason = zabap2g_lower=>structure_move( ir = c_ir target = l_work_area value = l_row ).
-    ENDIF.
-    IF l_reason IS INITIAL.
-      c_self-statement-otherwise = zabap2g_ir=>new_list( CHANGING ir = c_ir ).
-      IF l_work_area_is_table = abap_true.
-        l_reason = zabap2g_lower=>table_move(
-          EXPORTING
-            target = l_target
-            value  = l_found
-            list   = c_self-statement-otherwise
-            exact  = abap_false
-          CHANGING
-            ir = c_ir
-        ).
-      ELSE.
-        DATA(l_move) = VALUE zabap2g_ir=>ty_statement(
-          kind     = `move`
-          variable = l_target
-          value    = l_found
-        ).
-        zabap2g_ir=>append_statement(
-          EXPORTING
-            list      = c_self-statement-otherwise
-            statement = l_move
-          CHANGING
-            ir = c_ir
-        ).
-      ENDIF.
-    ENDIF.
-    IF l_reason IS NOT INITIAL.
+    c_self-statement-label = l_conversion-row.
+    c_self-statement-otherwise = l_conversion-moves.
+    IF l_conversion-reason IS NOT INITIAL.
       zabap2g_read_table=>refuse_target(
         EXPORTING
           i_dump   = i_dump
-          i_reason = l_reason
+          i_reason = l_conversion-reason
         CHANGING
           c_self    = c_self
           c_ir      = c_ir
@@ -950,25 +875,6 @@ CLASS zabap2g_read_table IMPLEMENTATION.
 
   METHOD table_type.
     r_result = i_ir-sources[ i_self-statement-variable ]-table.
-  ENDMETHOD.
-
-  METHOD has_row_type.
-    IF i_work_area-kind = `substring` OR i_work_area-type <> i_table-row_type.
-      RETURN.
-    ENDIF.
-    IF i_table-row_type = `structure`.
-      r_result = zabap2g_lower=>compatible(
-        ir = i_ir
-        a  = i_table-row_structure
-        b  = i_work_area-structure
-      ).
-    ELSE.
-      r_result = xsdbool(
-        i_work_area-length = i_table-row_length
-        AND i_work_area-decimals = i_table-row_decimals
-        AND i_work_area-table = i_table-row_table
-      ).
-    ENDIF.
   ENDMETHOD.
 
   METHOD has_invalid.
