@@ -11,8 +11,11 @@ PUBLIC SECTION.
   METHODS open IMPORTING i_head TYPE string DEFAULT ``.
   "! Ends the block of an if and begins that of its else.
   METHODS otherwise.
-  "! Ends a block.
-  METHODS close.
+  "! Begins a branch of a switch, which is an open block: case and its value, or default. The line
+  "! is at the indentation of the switch.
+  METHODS add_case IMPORTING i_head TYPE string.
+  "! Ends a block. What follows its brace on the line is given.
+  METHODS close IMPORTING i_rest TYPE string DEFAULT ``.
 PRIVATE SECTION.
   DATA indentation TYPE string.
 ENDCLASS.
@@ -42,8 +45,13 @@ CLASS zabap2g_code IMPLEMENTATION.
     me->open( `} else` ).
   ENDMETHOD.
 
+  METHOD add_case.
+    DATA(l_outer) = substring( val = me->indentation off = 1 ).
+    APPEND |{ l_outer }{ i_head }:| TO me->lines.
+  ENDMETHOD.
+
   METHOD close.
     me->indentation = substring( val = me->indentation off = 1 ).
-    me->add( `}` ).
+    me->add( |\}{ i_rest }| ).
   ENDMETHOD.
 ENDCLASS.
