@@ -233,12 +233,15 @@ Decided 2026-12-30. The source is still written in the subset it was bootstrappe
 - [x] `ASSERT` with a comparison that does not hold shows the values of both operands in the text of the runtime error, for every program
   (2027-01-01): `ASSERT |unknown kind { kind }| = ||.` shows the message. A condition with `AND`, `OR` or `NOT`, a predicate and a comparison
   of structures, tables or references have no such values. It costs nothing where the condition holds
-- [ ] `READ TABLE` from the tree to the Go in the new style, its compile time compared with the old code
+- [x] `READ TABLE` from the tree to the Go in the new style, its compile time compared with the old code (2027-01-01)
   - [x] the statement is taken apart (`zabap2g_read_table`), with the syntax tree in a class of its own (`zabap2g_tree`) (2027-01-01)
   - [x] the rest of the lowering (2027-01-01): the search for the row, which table expressions use too (`zabap2g_row_search`), and the findings
     (`zabap2g_context`)
-  - [ ] the Go, with the object it is written through
+  - [x] the Go (2027-01-01): the search for the row (`zabap2g_row_search_go`) and the statement (`zabap2g_read_table_go`), written through an
+    object that holds the lines and their indentation (`zabap2g_code`)
 - [ ] the other statements, one at a time
+- [ ] a row of a table expression passed to a parameter, `f( lines[ 1 ] )`, without giving all tables of its type rows that never move
+  (compiler_style.md, "Speed")
 - [ ] references to rows that stay in their method and are only read as plain Go pointers (compiler_style.md, "Speed")
 
 ## Open, outside the milestones

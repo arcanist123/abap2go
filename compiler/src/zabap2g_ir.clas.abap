@@ -1131,6 +1131,15 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
         e_source TYPE i
       CHANGING
         c_self TYPE zabap2g_ir=>ty_ir.
+    "! Whether the options of a statement have a word, or several that follow each other. The last one
+    "! can also be the beginning of a longer word.
+    CLASS-METHODS has_option
+      IMPORTING
+        i_statement TYPE zabap2g_ir=>ty_statement
+        i_option    TYPE string
+      RETURNING
+        VALUE(r_result) TYPE abap_bool.
+
     "! Adds an argument of a kind to a statement.
     CLASS-METHODS add_argument
       IMPORTING
@@ -1655,6 +1664,11 @@ CLASS zabap2g_ir IMPLEMENTATION.
     zabap2g_ir=>add_variable( EXPORTING i_source = i_source IMPORTING e_source = e_source CHANGING c_self = c_self ).
     DATA(l_declaration) = VALUE zabap2g_ir=>ty_statement( kind = `data` variable = e_source ).
     zabap2g_ir=>append_statement( EXPORTING list = i_list statement = l_declaration CHANGING ir = c_self ).
+  ENDMETHOD.
+
+  METHOD has_option.
+    DATA(l_position) = find( val = i_statement-options sub = | { i_option }| ).
+    r_result = xsdbool( l_position >= 0 ).
   ENDMETHOD.
 
   METHOD add_argument.
