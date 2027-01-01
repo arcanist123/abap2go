@@ -74,8 +74,8 @@
     "forbidden_statement": { "statements": ["Static", "StaticBegin"] },
 
     // ---- Methods
-    // the guide says about 30 lines, and 60 for a plain CASE: only what is too long in any case is reported
-    "method_length": { "statements": 60, "errorWhenEmpty": false },
+    // the guide says at most 100 lines; the rule counts statements, so that it reports only what is too long in any case
+    "method_length": { "statements": 100, "errorWhenEmpty": false },
     "nesting": { "depth": 3 },
     "mix_returning": true,
     "returning_not_assigned": true,
