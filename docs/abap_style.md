@@ -129,8 +129,8 @@ APPEND NEW zshop_card_payment( l_card ) TO l_payments.
 ## Methods
 
 - **A method does one thing at one level.** One that handles a request reads it, checks it and builds the answer by calling three others.
-- It fits on a screen: about 30 lines, and 60 only for a plain `CASE` over kinds. A comment that heads a part of a method is usually the name
-  of a method still to be written.
+- It has at most 100 lines. The layout takes many of them, such as one for each argument of a longer call.
+- A comment that heads a part of a method is usually the name of a method still to be written.
 - At most three levels of nesting. Leave early with `RETURN` or `CONTINUE` rather than nest.
 - At most four parameters. More are a structure, or an object that is missing.
 - `RETURNING` for the result of a method that cannot fail, `EXPORTING` for one that can ([Errors](#errors)). `CHANGING` is for `c_self`, and rare
