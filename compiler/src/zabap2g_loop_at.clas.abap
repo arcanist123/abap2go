@@ -1,5 +1,5 @@
 "! The statements LOOP AT and LOOP AT GROUP: their parts as they are written, and their lowering
-"! with that of their body. The groups of GROUP BY are lowered by zabap2g_lower.
+"! with that of their body. The groups of GROUP BY are lowered by zabap2g_group_by.
 CLASS zabap2g_loop_at DEFINITION PUBLIC FINAL CREATE PRIVATE.
 PUBLIC SECTION.
   "! The parts of the statement. Those of type i are nodes of the syntax tree, 0 for what is not
@@ -856,32 +856,23 @@ CLASS zabap2g_loop_at IMPLEMENTATION.
     DATA(l_table_type) = zabap2g_loop_at=>table_type( i_self = c_self i_ir = c_ir ).
     APPEND l_table_type TO c_context-looped.
     DATA(l_parts) = zabap2g_tree=>children( i_dump = i_dump i_node = c_self-group_by ).
-    DATA(l_body) = 0.
-    DATA(l_is_compiled) = zabap2g_lower=>group_by(
+    DATA(l_groups) = zabap2g_group_by=>parse(
+      i_dump  = i_dump
+      i_head  = c_self-head
+      i_parts = l_parts
+      i_list  = c_self-list
+      i_rows  = c_self-statement
+    ).
+    zabap2g_group_by=>lower_loop(
       EXPORTING
-        dump      = i_dump
-        node      = c_self-node
-        loop_node = c_self-head
-        parts     = l_parts
-        group     = 0
-        list      = c_self-list
-        rows      = c_self-statement
+        i_dump = i_dump
+        i_node = c_self-node
       CHANGING
-        ir      = c_ir
-        context = c_context
-        body    = l_body
+        c_self    = l_groups
+        c_ir      = c_ir
+        c_context = c_context
     ).
     DELETE c_context-looped INDEX lines( c_context-looped ).
-    IF l_is_compiled = abap_false.
-      zabap2g_lower=>blocks_inside(
-        EXPORTING
-          dump = i_dump
-          node = c_self-node
-        CHANGING
-          ir      = c_ir
-          context = c_context
-      ).
-    ENDIF.
   ENDMETHOD.
 
   METHOD lower_body.

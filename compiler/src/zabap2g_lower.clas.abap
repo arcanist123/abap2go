@@ -788,24 +788,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
       RETURNING VALUE(id) TYPE i.
 
-    "! The loop over groups node, whose statement is loop_node with the GROUP BY group_node:
-    "! rows is the statement that reads its rows, a loop or members, without a body; parts is what
-    "! stands behind GROUP BY. With node 0 it is a FOR GROUPS in the statement loop_node: group is the variable of the group,
-    "! 0 for none, body is given the list that runs for each group, and the loop stays in context as in iterations. ok is
-    "! not set, with a finding, where it is not compiled.
-    CLASS-METHODS group_by
-      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
-                node       TYPE i
-                loop_node  TYPE i
-                parts      TYPE zabap2g_ir=>ty_ids
-                group      TYPE i
-                list       TYPE i
-                rows       TYPE zabap2g_ir=>ty_statement
-      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
-                context    TYPE ty_context
-                body       TYPE i
-      RETURNING VALUE(ok)  TYPE abap_bool.
-
     "! body of a loop, in which EXIT, CONTINUE and CHECK refer to it.
     CLASS-METHODS loop_body
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
@@ -849,6 +831,103 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
+
+    "! Whether the Source at node is a bit expression: one with BIT-AND, BIT-OR or BIT-XOR, or BIT-NOT before its
+    "! first operand, also inside parentheses.
+    CLASS-METHODS is_bit_expression
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                node       TYPE i
+      RETURNING VALUE(bit) TYPE abap_bool.
+
+    "! The bit expression at node as a source of kind bit_expression and
+    "! type xstring, its expression a tree of the operators BIT-NOT, BIT-AND, BIT-XOR and BIT-OR by their priorities;
+    "! 0 with the findings at the statement when a part is not compiled. abaplint parses it as an arithmetic Source,
+    "! right-recursively: BIT-NOT* operand [operator Source], an operand ( Source ) or bit-set( ) and boolx( ) as tokens
+    "! of the Source; the chain is flattened and grouped again, as arithmetic does.
+    CLASS-METHODS bit_expression
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! A Source that is one call of abs( ), sqrt( ) or a length function on a single data object
+    "! (isDataObjectFunction in src/lower_arith.ts). As an operand of a comparison it is a value of the type of its
+    "! result, not an arithmetic expression.
+    CLASS-METHODS is_data_object_function
+      IMPORTING dump            TYPE zabap2g_dump=>ty_dump
+                node            TYPE i
+      RETURNING VALUE(function) TYPE abap_bool.
+
+    "! An arithmetic expression (or a single numeric operand) as a row of the expressions (lowerArithmetic in
+    "! src/lower_arith.ts); 0 with the findings at the statement when a part is not compiled. abaplint parses an
+    "! arithmetic Source right-recursively: sign* operand [operator Source], where an operand may be ( Source ). The
+    "! chain is flattened into signs, operands and operators and grouped again by ABAP's priorities.
+    CLASS-METHODS arithmetic
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The built-in function (abs, sqrt, ipow, strlen, numofchar, charlen, xstrlen, lines) a node calls and nothing
+    "! else, lower case; "" for none (functionName in src/lower_arith.ts).
+    CLASS-METHODS function_name
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+      RETURNING VALUE(name) TYPE string.
+
+    "! An operand of a comparison that may be a structure as a whole: a variable or a component, or else what
+    "! comparand lowers.
+    CLASS-METHODS whole_comparand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The options of a move of the source value: row for a whole row of a table expression, which is taken over as a
+    "! work area takes it from READ TABLE, so that an exception of its conversion ends the program.
+    CLASS-METHODS row_options
+      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
+                value          TYPE i
+      RETURNING VALUE(options) TYPE string.
+
+    "! The component at position, from 1, of the structured type structure.
+    CLASS-METHODS component_at
+      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
+                structure      TYPE i
+                position       TYPE i
+      RETURNING VALUE(component) TYPE zabap2g_ir=>ty_component.
+
+    "! The component at position of the structure base, a row of the sources, as a row of the sources. Of a group, the
+    "! component of the structure it views.
+    CLASS-METHODS component_source
+      IMPORTING base      TYPE i
+                component TYPE zabap2g_ir=>ty_component
+                position  TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! Whether name is that of a field symbol, <name>.
+    CLASS-METHODS is_field_symbol
+      IMPORTING name          TYPE string
+      RETURNING VALUE(symbol) TYPE abap_bool.
+
+    "! The name of a source, or of a component of it, as the program writes it: without what session_part adds.
+    CLASS-METHODS plain_name
+      IMPORTING name         TYPE string
+      RETURNING VALUE(plain) TYPE string.
+
+    "! Whether the sources a and b have the same type, structures compatible ones.
+    CLASS-METHODS same_type
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                a           TYPE zabap2g_ir=>ty_source
+                b           TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(same) TYPE abap_bool.
 
   PRIVATE SECTION.
     "! The structure Method of the implementation of that method, upper case, below node however deep; 0 for none.
@@ -1395,67 +1474,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING list TYPE i
                 from TYPE i
       CHANGING  ir   TYPE zabap2g_ir=>ty_ir.
-
-    "! An operand of the key of GROUP BY: value has its type, which is the one DATA( ) gives it, and moving is the
-    "! statement that moves it into a variable of that type, without the variable. ok is not set, with a finding,
-    "! where it is not compiled.
-    CLASS-METHODS group_operand
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-                value     TYPE zabap2g_ir=>ty_source
-                moving    TYPE zabap2g_ir=>ty_statement
-      RETURNING VALUE(ok) TYPE abap_bool.
-
-    "! The type that DATA( ) takes from the calculation expression, whose expressions are those from row first on.
-    CLASS-METHODS calculation_type
-      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
-                expression   TYPE i
-                first        TYPE i
-      RETURNING VALUE(value) TYPE zabap2g_ir=>ty_source.
-
-    "! Appends the moves of the key of a group into its target to the list moves; message says why they are not
-    "! compiled, otherwise it is empty. built: the key is a structure built in place; inline: the target is declared
-    "! in place, with the type of the key.
-    CLASS-METHODS group_moves
-      IMPORTING key            TYPE i
-                target         TYPE i
-                built          TYPE abap_bool
-                inline         TYPE abap_bool
-                moves          TYPE i
-      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
-      RETURNING VALUE(message) TYPE string.
-
-    "! Why the move of a key, or of a component of one, into a target of another type is not compiled, "" where it is.
-    CLASS-METHODS group_move
-      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
-                key            TYPE zabap2g_ir=>ty_source
-                target         TYPE zabap2g_ir=>ty_source
-      RETURNING VALUE(message) TYPE string.
-
-    "! Whether the sources a and b have the same type, structures compatible ones.
-    CLASS-METHODS same_type
-      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
-                a           TYPE zabap2g_ir=>ty_source
-                b           TYPE zabap2g_ir=>ty_source
-      RETURNING VALUE(same) TYPE abap_bool.
-
-    "! Whether the structures a and b have components of the same names in the same order.
-    CLASS-METHODS same_names
-      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
-                a           TYPE i
-                b           TYPE i
-      RETURNING VALUE(same) TYPE abap_bool.
-
-    "! Appends a statement that makes the target of a loop, 0 for none, initial to the list: a variable cleared, a field
-    "! symbol that is assigned by the loop unassigned.
-    CLASS-METHODS release_target
-      IMPORTING target   TYPE i
-                assigned TYPE abap_bool
-                list     TYPE i
-      CHANGING  ir       TYPE zabap2g_ir=>ty_ir.
 
     "! Whether a loop over groups around the statement being lowered binds the source, a field symbol or a reference
     "! variable, to the key of its group.
@@ -2091,11 +2109,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 token         TYPE i
       RETURNING VALUE(is)     TYPE abap_bool.
 
-    "! Whether name is that of a field symbol, <name>.
-    CLASS-METHODS is_field_symbol
-      IMPORTING name          TYPE string
-      RETURNING VALUE(symbol) TYPE abap_bool.
-
     "! The component of the row of a WHERE condition that a ComponentChainSimple node names, a row of the sources:
     "! the part of the variable context-where_row it names; 0 with a finding at the statement for one that is not
     "! compiled.
@@ -2287,16 +2300,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! An operand of a comparison that may be a structure as a whole: a variable or a component, or else what
-    "! comparand lowers.
-    CLASS-METHODS whole_comparand
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
     "! The kind of the condition that compares the sources a and b: compare
     "! when neither is a structure; compare_structure for compatible structures, compare_fragments for flat structures
     "! of other types, compare_field for a flat structure and an elementary data object; empty, with a finding at the
@@ -2356,13 +2359,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! Whether the Source at node is a bit expression: one with BIT-AND, BIT-OR or BIT-XOR, or BIT-NOT before its
-    "! first operand, also inside parentheses.
-    CLASS-METHODS is_bit_expression
-      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
-                node       TYPE i
-      RETURNING VALUE(bit) TYPE abap_bool.
-
     "! A comparison with a bit expression on either side, op one of = <> < > <= >= O Z M: a condition of kind compare_bits.
     "! As a condition of WHERE, whose operands are computed once, before the first row, a comparison of the row with the
     "! value of the bit expression in its own length. 0 with a finding at the statement when it is not compiled.
@@ -2387,19 +2383,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! What bit_comparand gives as an expression, the tree of a bit expression or an operand.
     CLASS-METHODS bit_side
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
-    "! The bit expression at node as a source of kind bit_expression and
-    "! type xstring, its expression a tree of the operators BIT-NOT, BIT-AND, BIT-XOR and BIT-OR by their priorities;
-    "! 0 with the findings at the statement when a part is not compiled. abaplint parses it as an arithmetic Source,
-    "! right-recursively: BIT-NOT* operand [operator Source], an operand ( Source ) or bit-set( ) and boolx( ) as tokens
-    "! of the Source; the chain is flattened and grouped again, as arithmetic does.
-    CLASS-METHODS bit_expression
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
@@ -2467,29 +2450,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node               TYPE i
       RETURNING VALUE(calculation) TYPE abap_bool.
 
-    "! A Source that is one call of abs( ), sqrt( ) or a length function on a single data object
-    "! (isDataObjectFunction in src/lower_arith.ts). As an operand of a comparison it is a value of the type of its
-    "! result, not an arithmetic expression.
-    CLASS-METHODS is_data_object_function
-      IMPORTING dump            TYPE zabap2g_dump=>ty_dump
-                node            TYPE i
-      RETURNING VALUE(function) TYPE abap_bool.
-
     "! abs( ), sqrt( ) or a length function of a data object as a source of kind function, with the type of its result
     "! (dataObjectFunction in src/lower_cond.ts); 0 with a finding at the statement when it is not compiled.
     CLASS-METHODS data_object_function
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
-    "! An arithmetic expression (or a single numeric operand) as a row of the expressions (lowerArithmetic in
-    "! src/lower_arith.ts); 0 with the findings at the statement when a part is not compiled. abaplint parses an
-    "! arithmetic Source right-recursively: sign* operand [operator Source], where an operand may be ( Source ). The
-    "! chain is flattened into signs, operands and operators and grouped again by ABAP's priorities.
-    CLASS-METHODS arithmetic
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
@@ -2850,13 +2813,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 list    TYPE i
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
-
-    "! The options of a move of the source value: row for a whole row of a table expression, which is taken over as a
-    "! work area takes it from READ TABLE, so that an exception of its conversion ends the program.
-    CLASS-METHODS row_options
-      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
-                value          TYPE i
-      RETURNING VALUE(options) TYPE string.
 
     "! The assignments after the first of a multiple assignment: each target of targets but the last takes the
     "! target after it, from right to left. Elementary fields only.
@@ -3242,15 +3198,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 b           TYPE i
       RETURNING VALUE(same) TYPE abap_bool.
 
-    "! The component at position of the structure base, a row of the sources, as a row of the sources. Of a group, the
-    "! component of the structure it views.
-    CLASS-METHODS component_source
-      IMPORTING base      TYPE i
-                component TYPE zabap2g_ir=>ty_component
-                position  TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-      RETURNING VALUE(id) TYPE i.
-
     "! The group of the structure base, a row of the sources, as a row of the sources of kind group. Of a group, the
     "! group of the structure that one views.
     CLASS-METHODS group_source
@@ -3258,13 +3205,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 group     TYPE zabap2g_ir=>ty_group
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(id) TYPE i.
-
-    "! The component at position, from 1, of the structured type structure.
-    CLASS-METHODS component_at
-      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
-                structure      TYPE i
-                position       TYPE i
-      RETURNING VALUE(component) TYPE zabap2g_ir=>ty_component.
 
     "! CLEAR or FREE target, a variable, a component or a subfield, and CLEAR target WITH val [IN CHARACTER|BYTE MODE].
     CLASS-METHODS clear_statement
@@ -3531,13 +3471,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING dump              TYPE zabap2g_dump=>ty_dump
                 node              TYPE i
       RETURNING VALUE(calculated) TYPE abap_bool.
-
-    "! The built-in function (abs, sqrt, ipow, strlen, numofchar, charlen, xstrlen, lines) a node calls and nothing
-    "! else, lower case; "" for none (functionName in src/lower_arith.ts).
-    CLASS-METHODS function_name
-      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
-                node        TYPE i
-      RETURNING VALUE(name) TYPE string.
 
     "! Whether a built-in function, lower case, is a floating point function: sqrt, exp, log, log10, the trigonometric
     "! and the hyperbolic functions.
@@ -4250,11 +4183,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING definition  TYPE i
                 context     TYPE ty_context
       RETURNING VALUE(part) TYPE string.
-
-    "! The name of a source, or of a component of it, as the program writes it: without what session_part adds.
-    CLASS-METHODS plain_name
-      IMPORTING name         TYPE string
-      RETURNING VALUE(plain) TYPE string.
 
     "! Whether a definition is a static component of a class.
     CLASS-METHODS is_static
@@ -9066,6 +8994,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA group_name TYPE string.
     DATA loop_key TYPE ty_loop_key.
     DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA group_by TYPE zabap2g_group_by=>t_self.
     DATA group TYPE i.
     DATA moves TYPE i.
     DATA first TYPE i.
@@ -9297,11 +9226,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     APPEND table_source-table TO context-looped.
     IF groups = abap_true.
-      IF group_by( EXPORTING dump = dump node = 0 loop_node = statement parts = keys group = group list = list
-                             rows = loop
-                   CHANGING ir = ir context = context body = id ) = abap_false.
-        id = 0.
-      ENDIF.
+      group_by = zabap2g_group_by=>parse( i_dump = dump i_head = statement i_parts = keys i_list = list i_rows = loop ).
+      zabap2g_group_by=>lower_iteration( EXPORTING i_dump = dump i_group = group IMPORTING e_body = id
+                                         CHANGING c_self = group_by c_ir = ir c_context = context ).
       RETURN.
     ENDIF.
     loop_key-name = table_source-name.
@@ -16626,497 +16553,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
-  METHOD group_by.
-    DATA child TYPE i.
-    DATA row TYPE zabap2g_dump=>ty_node.
-    DATA part TYPE i.
-    DATA operands TYPE zabap2g_ir=>ty_ids.
-    DATA operand_node TYPE i.
-    DATA word TYPE string.
-    DATA text TYPE string.
-    DATA message TYPE string.
-    DATA number TYPE i.
-    DATA position TYPE i.
-    DATA count TYPE i.
-    DATA built TYPE abap_bool.
-    DATA same TYPE abap_bool.
-    DATA assigned TYPE abap_bool.
-    DATA target_node TYPE i.
-    DATA symbol_node TYPE i.
-    DATA reference TYPE abap_bool.
-    DATA inline TYPE abap_bool.
-    DATA grouping TYPE zabap2g_ir=>ty_grouping.
-    DATA reading TYPE zabap2g_ir=>ty_statement.
-    DATA moving TYPE zabap2g_ir=>ty_statement.
-    DATA movings TYPE zabap2g_ir=>ty_statements.
-    DATA statement TYPE zabap2g_ir=>ty_statement.
-    DATA value TYPE zabap2g_ir=>ty_source.
-    DATA key TYPE zabap2g_ir=>ty_source.
-    DATA component TYPE zabap2g_ir=>ty_component.
-    DATA components TYPE zabap2g_ir=>ty_components.
-    DATA key_table TYPE zabap2g_ir=>ty_table.
-    DATA target_source TYPE zabap2g_ir=>ty_source.
-    DATA pointed TYPE zabap2g_ir=>ty_reference.
-    DATA loop_key TYPE ty_loop_key.
-
-    ok = abap_false.
-    text = zabap2g_tree=>text( i_dump = dump i_node = loop_node ).
-    APPEND grouping TO ir-groupings.
-    number = lines( ir-groupings ).
-    grouping-table = rows-variable.
-    grouping-members = abap_true.
-    IF rows-kind = `members`.
-      grouping-outer = rows-index.
-    ENDIF.
-
-    " the parts: the key, its order, WITHOUT MEMBERS and the target of the group
-    LOOP AT parts INTO child.
-      READ TABLE dump-nodes INTO row INDEX child.
-      IF row-level = `token`.
-        word = upper_text( dump = dump node = child ).
-        CASE word.
-          WHEN `(`.
-            built = abap_true.
-          WHEN `)` OR `MEMBERS`.
-          WHEN `ASCENDING` OR `DESCENDING`.
-            grouping-order = to_lower( word ).
-          WHEN `WITHOUT`.
-            grouping-members = abap_false.
-          WHEN `AS`.
-          WHEN `TEXT`.
-            grouping-text = abap_true.
-          WHEN OTHERS.
-            message = |{ text }: this GROUP BY is not compiled yet|.
-        ENDCASE.
-      ELSEIF row-kind = `Source` OR row-kind = `LoopGroupByComponent`.
-        APPEND child TO operands.
-      ELSEIF row-kind = `LoopGroupByTarget`.
-        symbol_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `FSTarget` ).
-        target_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `Target` ).
-        word = upper_text( dump = dump node = child ).
-        IF find( val = word sub = `REFERENCE ` ) = 0.
-          reference = abap_true.
-        ENDIF.
-      ELSE.
-        message = |{ text }: this GROUP BY is not compiled yet|.
-      ENDIF.
-    ENDLOOP.
-    IF message IS NOT INITIAL.
-      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
-      RETURN.
-    ENDIF.
-
-    " the key: the statements that move its operands, and its type
-    LOOP AT operands INTO child.
-      CLEAR component.
-      operand_node = child.
-      IF built = abap_true.
-        " comp = operand, comp = GROUP SIZE or comp = GROUP INDEX
-        part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `ComponentCompareSingle` ).
-        IF part = 0.
-          part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `ComponentName` ).
-          word = zabap2g_tree=>text( i_dump = dump i_node = part ).
-          component-name = to_lower( word ).
-          component-type = `i`.
-          APPEND component TO components.
-          word = upper_text( dump = dump node = child ).
-          IF find( val = word sub = ` GROUP SIZE` ) > 0.
-            grouping-size = component-name.
-          ELSE.
-            grouping-index = component-name.
-          ENDIF.
-          CONTINUE.
-        ENDIF.
-        operand_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `Source` ).
-        part = zabap2g_tree=>child_of_kind( i_dump = dump i_node = part i_level = `expression` i_kind = `ComponentChainSimple` ).
-        word = zabap2g_tree=>text( i_dump = dump i_node = part ).
-        component-name = to_lower( word ).
-      ENDIF.
-      CLEAR value.
-      CLEAR moving.
-      IF group_operand( EXPORTING dump = dump statement = loop_node node = operand_node
-                        CHANGING ir = ir context = context value = value moving = moving ) = abap_false.
-        RETURN.
-      ENDIF.
-      IF value-type = `dref` AND grouping-order IS NOT INITIAL.
-        message = |{ text }: an order by references is not compiled yet|.
-        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
-        RETURN.
-      ENDIF.
-      component-type = value-type.
-      component-length = value-length.
-      component-decimals = value-decimals.
-      component-table = value-table.
-      component-nested = value-structure.
-      APPEND component TO components.
-      IF key_table-keys IS NOT INITIAL.
-        key_table-keys = |{ key_table-keys } |.
-      ENDIF.
-      key_table-keys = key_table-keys && component-name.
-      " the place of the component, until the key has its source
-      moving-variable = lines( components ).
-      APPEND moving TO movings.
-    ENDLOOP.
-
-    " the target of the group
-    IF symbol_node <> 0.
-      grouping-assigning = abap_true.
-      grouping-target = field_symbol_target( EXPORTING dump = dump statement = loop_node node = symbol_node list = list
-                                             CHANGING ir = ir context = context ).
-    ELSEIF reference = abap_true.
-      grouping-assigning = abap_true.
-      grouping-target = reference_target( EXPORTING dump = dump statement = loop_node node = target_node list = list
-                                          CHANGING ir = ir context = context ).
-    ELSEIF target_node <> 0.
-      grouping-target = work_target( EXPORTING dump = dump statement = loop_node node = target_node list = list
-                                     CHANGING ir = ir context = context ).
-      IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = target_node i_level = `expression` i_kind = `InlineData` ) <> 0.
-        inline = abap_true.
-      ENDIF.
-    ENDIF.
-    IF ( symbol_node <> 0 OR target_node <> 0 ) AND grouping-target = 0.
-      RETURN.
-    ENDIF.
-    IF group <> 0.
-      grouping-target = group.
-      inline = abap_true.
-      READ TABLE ir-sources INTO target_source INDEX group.
-      grouping-assigning = is_field_symbol( target_source-name ).
-    ENDIF.
-    IF grouping-target <> 0.
-      READ TABLE ir-sources INTO target_source INDEX grouping-target.
-      loop_key-group = target_source-name.
-      IF grouping-assigning = abap_true AND plain_name( target_source-name ) <> target_source-name.
-        message = |{ text }: a group assigned to a field symbol or a reference that another procedure uses too is not compiled yet|.
-        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
-        RETURN.
-      ENDIF.
-      loop_key-bound = grouping-assigning.
-      IF reference = abap_true.
-        READ TABLE ir-references INTO pointed INDEX target_source-table.
-        target_source-type = pointed-type.
-        target_source-length = pointed-length.
-        target_source-decimals = pointed-decimals.
-        target_source-structure = pointed-structure.
-        target_source-table = pointed-table.
-      ENDIF.
-    ELSEIF rows-target <> 0.
-      READ TABLE ir-sources INTO value INDEX rows-target.
-      loop_key-group = value-name.
-    ENDIF.
-
-    " the variable of the key; a structure built in place is of the type of the target where that is the same
-    key-kind = `variable`.
-    key-name = |%key{ number }|.
-    IF built = abap_true.
-      ir-structures = ir-structures + 1.
-      key-type = `structure`.
-      key-structure = ir-structures.
-      LOOP AT components INTO component.
-        component-structure = key-structure.
-        APPEND component TO ir-components.
-      ENDLOOP.
-      IF grouping-target <> 0 AND target_source-type = `structure`.
-        IF same_names( ir = ir a = key-structure b = target_source-structure ) = abap_true
-            AND compatible( ir = ir a = key-structure b = target_source-structure ) = abap_true.
-          key-structure = target_source-structure.
-        ENDIF.
-      ENDIF.
-    ELSE.
-      key-type = component-type.
-      key-length = component-length.
-      key-decimals = component-decimals.
-      key-table = component-table.
-      key-structure = component-nested.
-      key_table-keys = `table_line`.
-    ENDIF.
-    grouping-key = zabap2g_ir=>add_source( EXPORTING source = key CHANGING ir = ir ).
-    statement-kind = `data`.
-    statement-variable = grouping-key.
-    zabap2g_ir=>append_statement( EXPORTING list = context-declare statement = statement CHANGING ir = ir ).
-    key_table-kind = `group_key`.
-    key_table-row_type = key-type.
-    key_table-row_length = key-length.
-    key_table-row_decimals = key-decimals.
-    key_table-row_structure = key-structure.
-    key_table-row_table = key-table.
-    APPEND key_table TO ir-tables.
-    grouping-keys = lines( ir-tables ).
-
-    " its way into the target
-    IF grouping-assigning = abap_true.
-      same = same_type( ir = ir a = key b = target_source ).
-      IF same = abap_false.
-        message = `a target that points at another type than that of the key is not compiled yet`.
-      ENDIF.
-    ELSEIF grouping-target <> 0.
-      grouping-moves = zabap2g_ir=>new_list( CHANGING ir = ir ).
-      message = group_moves( EXPORTING key = grouping-key target = grouping-target built = built inline = inline
-                                       moves = grouping-moves
-                             CHANGING ir = ir ).
-    ENDIF.
-    IF message IS NOT INITIAL.
-      message = |{ text }: { message }|.
-      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
-      RETURN.
-    ENDIF.
-
-    " what reads the rows: the key moved and given to the grouping
-    reading = rows.
-    reading-options = |{ rows-options } grouping|.
-    reading-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
-    LOOP AT movings INTO moving.
-      position = moving-variable.
-      moving-variable = grouping-key.
-      IF built = abap_true.
-        component = component_at( ir = ir structure = key-structure position = position ).
-        moving-variable = component_source( EXPORTING base = grouping-key component = component position = position
-                                            CHANGING ir = ir ).
-      ENDIF.
-      zabap2g_ir=>append_statement( EXPORTING list = reading-body statement = moving CHANGING ir = ir ).
-    ENDLOOP.
-    CLEAR statement.
-    statement-kind = `group_add`.
-    statement-index = number.
-    zabap2g_ir=>append_statement( EXPORTING list = reading-body statement = statement CHANGING ir = ir ).
-    CLEAR statement.
-    statement-kind = `group_loop`.
-    statement-index = number.
-    statement-otherwise = zabap2g_ir=>new_list( CHANGING ir = ir ).
-    zabap2g_ir=>append_statement( EXPORTING list = statement-otherwise statement = reading CHANGING ir = ir ).
-    grouping-rows = lines( ir-statements ).
-    " the target of the rows before the first pass, that of the group behind the loop
-    IF grouping-target <> 0.
-      grouping-start = zabap2g_ir=>new_list( CHANGING ir = ir ).
-      assigned = abap_false.
-      IF find( val = rows-options sub = ` assigning` ) >= 0.
-        assigned = abap_true.
-      ENDIF.
-      release_target( EXPORTING target = rows-target assigned = assigned list = grouping-start CHANGING ir = ir ).
-      IF node <> 0.
-        grouping-leave = zabap2g_ir=>new_list( CHANGING ir = ir ).
-        release_target( EXPORTING target = grouping-target assigned = grouping-assigning list = grouping-leave
-                        CHANGING ir = ir ).
-      ENDIF.
-    ENDIF.
-    MODIFY ir-groupings FROM grouping INDEX number.
-
-    READ TABLE ir-sources INTO value INDEX rows-variable.
-    loop_key-name = value-name.
-    loop_key-table = value-table.
-    loop_key-number = -1.
-    loop_key-grouped = abap_true.
-    loop_key-grouping = number.
-    APPEND loop_key TO context-loop_keys.
-    ok = abap_true.
-    IF node = 0.
-      body = zabap2g_ir=>new_list( CHANGING ir = ir ).
-      statement-body = body.
-      statement-options = ` iteration`.
-      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-      RETURN.
-    ENDIF.
-    statement-body = loop_body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-    count = lines( context-loop_keys ).
-    DELETE context-loop_keys INDEX count.
-    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-  ENDMETHOD.
-
-  METHOD group_operand.
-    DATA id TYPE i.
-    DATA first TYPE i.
-    DATA bound_source TYPE zabap2g_ir=>ty_source.
-    DATA text TYPE string.
-    DATA message TYPE string.
-    DATA function TYPE abap_bool.
-    DATA fixed TYPE abap_bool.
-
-    ok = abap_false.
-    function = abap_false.
-    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
-    moving-kind = `move`.
-    IF is_bit_expression( dump = dump node = node ) = abap_true.
-      id = bit_expression( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
-      IF id = 0.
-        RETURN.
-      ENDIF.
-      READ TABLE ir-sources INTO value INDEX id.
-    ELSEIF is_data_object_function( dump = dump node = node ) = abap_false
-        AND is_arithmetic( dump = dump node = node ) = abap_true.
-      first = lines( ir-expressions ) + 1.
-      moving-kind = `calculate`.
-      moving-expression = arithmetic( EXPORTING dump = dump statement = statement node = node
-                                      CHANGING ir = ir context = context ).
-      IF moving-expression = 0.
-        RETURN.
-      ENDIF.
-      value = calculation_type( ir = ir expression = moving-expression first = first ).
-      IF function_name( dump = dump node = node ) IS NOT INITIAL.
-        function = abap_true.
-      ENDIF.
-    ELSE.
-      id = whole_comparand( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
-      IF id = 0.
-        RETURN.
-      ENDIF.
-      READ TABLE ir-sources INTO value INDEX id.
-      IF value-kind = `function`.
-        " calculated, its result has the type of the function
-        function = abap_true.
-        moving-kind = `calculate`.
-        moving-expression = value-expression.
-        id = 0.
-      ELSE.
-        moving-options = row_options( ir = ir value = id ).
-      ENDIF.
-      IF value-kind = `substring` AND value-type <> `string` AND value-type <> `xstring`.
-        fixed = abap_true.
-        IF value-offset <> 0.
-          READ TABLE ir-sources INTO bound_source INDEX value-offset.
-          IF bound_source-kind <> `literal`.
-            fixed = abap_false.
-          ENDIF.
-        ENDIF.
-        IF value-sub_length <> 0.
-          " a length that is static fixes it whatever the offset
-          fixed = abap_true.
-          READ TABLE ir-sources INTO bound_source INDEX value-sub_length.
-          IF bound_source-kind <> `literal`.
-            fixed = abap_false.
-          ENDIF.
-        ENDIF.
-        IF fixed = abap_false.
-          message = |{ text }: a subfield whose length is not static is no key of a group|.
-        ENDIF.
-      ENDIF.
-    ENDIF.
-    moving-value = id.
-    IF function = abap_true AND value-type = `p`.
-      " as DATA( ) = abs( pk ) declares it: p LENGTH 8 DECIMALS 0 whatever the argument, the result rounded into it
-      value-length = 8.
-      value-decimals = 0.
-    ENDIF.
-    CASE value-type.
-      WHEN `table`.
-        message = |{ text }: a table is no key of a group|.
-      WHEN `ref`.
-        message = |{ text }: an object reference is not compiled as the key of a group yet|.
-      WHEN `structure`.
-        IF zabap2g_ir=>has_tables( ir = ir structure = value-structure ) = abap_true.
-          message = |{ text }: a structure that holds a table is no key of a group|.
-        ENDIF.
-    ENDCASE.
-    IF message IS NOT INITIAL.
-      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
-      RETURN.
-    ENDIF.
-    ok = abap_true.
-  ENDMETHOD.
-
-  METHOD calculation_type.
-    DATA rank TYPE i VALUE 1.
-    DATA known TYPE abap_bool.
-    DATA row TYPE zabap2g_ir=>ty_expression.
-    DATA operand TYPE zabap2g_ir=>ty_source.
-
-    known = abap_true.
-    zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = expression CHANGING rank = rank static = known ).
-    CASE rank.
-      WHEN 1.
-        value-type = `i`.
-      WHEN 2.
-        value-type = `int8`.
-      WHEN 3.
-        value-type = `p`.
-        value-length = 8.
-      WHEN 4.
-        value-type = `f`.
-      WHEN OTHERS.
-        value-type = `decfloat16`.
-        LOOP AT ir-expressions INTO row FROM first.
-          CASE row-kind.
-            WHEN `round` OR `rescale`.
-              value-type = `decfloat34`.
-            WHEN `operand`.
-              READ TABLE ir-sources INTO operand INDEX row-source.
-              IF operand-type = `decfloat34`.
-                value-type = `decfloat34`.
-              ENDIF.
-          ENDCASE.
-        ENDLOOP.
-    ENDCASE.
-  ENDMETHOD.
-
-  METHOD group_moves.
-    DATA key_source TYPE zabap2g_ir=>ty_source.
-    DATA target_source TYPE zabap2g_ir=>ty_source.
-    DATA component TYPE zabap2g_ir=>ty_component.
-    DATA components TYPE zabap2g_ir=>ty_components.
-    DATA position TYPE i.
-    DATA same TYPE abap_bool.
-    DATA writes TYPE abap_bool.
-    DATA structure TYPE i.
-    DATA moved TYPE zabap2g_ir=>ty_statement.
-
-    message = ``.
-    READ TABLE ir-sources INTO key_source INDEX key.
-    READ TABLE ir-sources INTO target_source INDEX target.
-    same = same_type( ir = ir a = key_source b = target_source ).
-    IF same = abap_false AND inline = abap_true.
-      message = `the type the inline declaration has is not that of the key`.
-      RETURN.
-    ENDIF.
-    moved-kind = `move`.
-    IF same = abap_true OR built = abap_false OR target_source-type <> `structure`.
-      IF same = abap_false.
-        message = group_move( ir = ir key = key_source target = target_source ).
-      ENDIF.
-      moved-variable = target.
-      moved-value = key.
-      zabap2g_ir=>append_statement( EXPORTING list = moves statement = moved CHANGING ir = ir ).
-      RETURN.
-    ENDIF.
-    " one component after the other
-    IF same_names( ir = ir a = key_source-structure b = target_source-structure ) = abap_false.
-      message = `a target with other components than the key is not compiled`.
-      RETURN.
-    ENDIF.
-    writes = target_source-write.
-    structure = target_source-structure.
-    LOOP AT ir-components INTO component.
-      IF component-structure = key_source-structure.
-        APPEND component TO components.
-      ENDIF.
-    ENDLOOP.
-    LOOP AT components INTO component.
-      position = position + 1.
-      moved-value = component_source( EXPORTING base = key component = component position = position CHANGING ir = ir ).
-      component = component_at( ir = ir structure = structure position = position ).
-      moved-variable = component_source( EXPORTING base = target component = component position = position
-                                        CHANGING ir = ir ).
-      READ TABLE ir-sources INTO key_source INDEX moved-value.
-      READ TABLE ir-sources INTO target_source INDEX moved-variable.
-      target_source-write = writes.
-      MODIFY ir-sources FROM target_source INDEX moved-variable.
-      IF same_type( ir = ir a = key_source b = target_source ) = abap_false.
-        message = group_move( ir = ir key = key_source target = target_source ).
-      ENDIF.
-      IF message IS NOT INITIAL.
-        RETURN.
-      ENDIF.
-      zabap2g_ir=>append_statement( EXPORTING list = moves statement = moved CHANGING ir = ir ).
-    ENDLOOP.
-  ENDMETHOD.
-
-  METHOD group_move.
-    message = ``.
-    IF key-type = `structure` OR target-type = `structure`.
-      message = structure_move( ir = ir target = target value = key ).
-    ELSEIF target-type = `table` OR key-type = `dref` OR target-type = `dref`.
-      message = `a target of this type is not compiled as that of a group`.
-    ENDIF.
-  ENDMETHOD.
-
   METHOD same_type.
     same = abap_false.
     IF a-type <> b-type OR a-length <> b-length OR a-decimals <> b-decimals.
@@ -17127,44 +16563,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSEIF a-table = b-table.
       same = abap_true.
     ENDIF.
-  ENDMETHOD.
-
-  METHOD same_names.
-    DATA row TYPE zabap2g_ir=>ty_component.
-    DATA left TYPE string.
-    DATA right TYPE string.
-
-    LOOP AT ir-components INTO row.
-      IF row-structure = a.
-        left = |{ left } { row-name }|.
-      ENDIF.
-      IF row-structure = b.
-        right = |{ right } { row-name }|.
-      ENDIF.
-    ENDLOOP.
-    same = abap_false.
-    IF left = right.
-      same = abap_true.
-    ENDIF.
-  ENDMETHOD.
-
-  METHOD release_target.
-    DATA source TYPE zabap2g_ir=>ty_source.
-    DATA statement TYPE zabap2g_ir=>ty_statement.
-
-    IF target = 0.
-      RETURN.
-    ENDIF.
-    READ TABLE ir-sources INTO source INDEX target.
-    statement-variable = target.
-    statement-kind = `clear`.
-    " a field symbol is unassigned, also one that points at a data reference; REFERENCE INTO clears the reference, which
-    " it writes through a field symbol
-    IF assigned = abap_true AND source-write = abap_false AND ( source-type <> `dref`
-        OR ( is_field_symbol( source-name ) = abap_true AND source-kind = `variable` ) ).
-      statement-kind = `assign`.
-    ENDIF.
-    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD bound_to_group.
