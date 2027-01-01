@@ -700,6 +700,53 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 b           TYPE i
       RETURNING VALUE(same) TYPE abap_bool.
 
+    "! Whether the source name is the row of a table expression or a part of it, with whole only the row itself.
+    CLASS-METHODS is_table_line
+      IMPORTING name        TYPE string
+                whole       TYPE abap_bool
+      RETURNING VALUE(line) TYPE abap_bool.
+
+    "! What ends the data object that a source is or is a part of. owner: own, a variable of the procedure; value, a temporary
+    "! one that an actual parameter is held in; parameter, that of the actual parameter of the parameter name; pointer, that of what
+    "! the pointer name points at; row, a row of the table source table; or "", nothing: a constant, a literal, data of the session
+    "! or of an object.
+    CLASS-METHODS data_owner
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      EXPORTING owner TYPE string
+                name  TYPE string
+                table TYPE i.
+
+    "! Whether a and b are the same method, one of them or both a redefinition.
+    CLASS-METHODS same_method
+      IMPORTING a          TYPE zabap2g_ir=>ty_method
+                b          TYPE zabap2g_ir=>ty_method
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! What statement may do to the rows of tables: 0 nothing, -1 what the analysis cannot tell (a call, RAISE, a write
+    "! of a structure that holds a table as a whole), otherwise the table type, a row of the tables of the IR, that it
+    "! changes by a statement that may move its rows (any statement on a table but READ TABLE, LOOP AT, MODIFY and
+    "! DESCRIBE TABLE).
+    CLASS-METHODS row_move
+      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
+                statement    TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(table) TYPE i.
+
+    "! Whether a change of the rows of the table type moved can end the rows of the table type pointed: compatible types, or
+    "! tables of the type pointed in the rows of moved, at any depth.
+    CLASS-METHODS row_ends
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                pointed    TYPE i
+                moved      TYPE i
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! A parameter of a method and the same one of all its redefinitions.
+    CLASS-METHODS same_parameters
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                procedure   TYPE i
+                parameter   TYPE i
+      RETURNING VALUE(same) TYPE ty_formals.
+
   PRIVATE SECTION.
     "! The structure Method of the implementation of that method, upper case, below node however deep; 0 for none.
     CLASS-METHODS find_method
@@ -1888,12 +1935,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS line_target_slots
       IMPORTING from TYPE i
       CHANGING  ir   TYPE zabap2g_ir=>ty_ir.
-
-    "! Whether the source name is the row of a table expression or a part of it, with whole only the row itself.
-    CLASS-METHODS is_table_line
-      IMPORTING name        TYPE string
-                whole       TYPE abap_bool
-      RETURNING VALUE(line) TYPE abap_bool.
 
     "! The static attribute or the constant whose name is token, named behind the object reference id: reference->*=attr, the
     "! attribute after a check of the reference, just the attribute for me. It does not run the class constructor, as an
@@ -3770,12 +3811,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir         TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(id)  TYPE i.
 
-    "! Whether a and b are the same method, one of them or both a redefinition.
-    CLASS-METHODS same_method
-      IMPORTING a          TYPE zabap2g_ir=>ty_method
-                b          TYPE zabap2g_ir=>ty_method
-      RETURNING VALUE(yes) TYPE abap_bool.
-
     "! Whether objects of the class key are compiled: a class or an interface of the dump, or OBJECT.
     CLASS-METHODS is_object_class
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
@@ -3980,23 +4015,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
       RETURNING VALUE(id) TYPE i.
 
-    "! Whether a change of the rows of the table type moved can end the rows of the table type pointed: compatible types, or
-    "! tables of the type pointed in the rows of moved, at any depth.
-    CLASS-METHODS row_ends
-      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
-                pointed    TYPE i
-                moved      TYPE i
-      RETURNING VALUE(yes) TYPE abap_bool.
-
-    "! What statement may do to the rows of tables: 0 nothing, -1 what the analysis cannot tell (a call, RAISE, a write
-    "! of a structure that holds a table as a whole), otherwise the table type, a row of the tables of the IR, that it
-    "! changes by a statement that may move its rows (any statement on a table but READ TABLE, LOOP AT, MODIFY and
-    "! DESCRIBE TABLE).
-    CLASS-METHODS row_move
-      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
-                statement    TYPE zabap2g_ir=>ty_statement
-      RETURNING VALUE(table) TYPE i.
-
     "! Ends the unit of the flow being lowered (ty_unit).
     CLASS-METHODS flow_close
       IMPORTING ir      TYPE zabap2g_ir=>ty_ir
@@ -4045,17 +4063,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING dump            TYPE zabap2g_dump=>ty_dump
                 definition      TYPE zabap2g_dump=>ty_definition
       RETURNING VALUE(constant) TYPE abap_bool.
-
-    "! What ends the data object that a source is or is a part of. owner: own, a variable of the procedure; value, a temporary
-    "! one that an actual parameter is held in; parameter, that of the actual parameter of the parameter name; pointer, that of what
-    "! the pointer name points at; row, a row of the table source table; or "", nothing: a constant, a literal, data of the session
-    "! or of an object.
-    CLASS-METHODS data_owner
-      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
-                id    TYPE i
-      EXPORTING owner TYPE string
-                name  TYPE string
-                table TYPE i.
 
     "! data_owner of the table source, for a pointer at a row of it: that of the table of the row it is in where it is in one.
     "! tables: the tables passed on the way, the source first; empty where nothing ends the row but its deletion.
@@ -4496,13 +4503,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! Marks the tables pointed at by a parameter that keeps its row (checked) and gets the row of a table expression.
     CLASS-METHODS pointed_rows
       CHANGING ir TYPE zabap2g_ir=>ty_ir.
-
-    "! A parameter of a method and the same one of all its redefinitions.
-    CLASS-METHODS same_parameters
-      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
-                procedure   TYPE i
-                parameter   TYPE i
-      RETURNING VALUE(same) TYPE ty_formals.
 
     "! check_parameter for a parameter of a method and the same one of all its redefinitions.
     CLASS-METHODS check_redefined
@@ -25422,6 +25422,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     " READ TABLE … ASSIGNING | REFERENCE INTO and ASSIGN itab[ … ]: by the positions of the uses of the pointer
     flow_pointed( EXPORTING context = context CHANGING ir = ir ).
+    zabap2g_passed_rows=>mark( EXPORTING i_context = context CHANGING c_ir = ir ).
     looped_tables( CHANGING ir = ir ).
     pointed = abap_false.
     LOOP AT ir-tables INTO table.
@@ -28903,7 +28904,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         index = statements + 1.
         WHILE index <= unit-statements.
           READ TABLE ir-statements INTO statement INDEX index.
-          IF removes_rows( ir = ir statement = statement ) = abap_true.
+          IF removes_rows( ir = ir statement = statement ) = abap_true
+              AND zabap2g_passed_rows=>changes_own_data( i_ir = ir i_statement = statement ) = abap_false.
             INSERT unit-procedure INTO TABLE removers.
             EXIT.
           ENDIF.
@@ -29460,9 +29462,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA text TYPE string.
     DATA message TYPE string.
-    DATA passed TYPE zabap2g_ir=>ty_source.
-    DATA base_source TYPE zabap2g_ir=>ty_source.
-    DATA table TYPE zabap2g_ir=>ty_table.
 
     id = 0.
     inner = unparenthesized( dump = dump node = node ).
@@ -29513,19 +29512,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
                      CHANGING ir = ir context = context ).
         RETURN.
       ELSEIF id <> 0.
-        READ TABLE ir-sources INTO passed INDEX id.
-        IF passed-kind = `component` OR passed-kind = `variable` OR passed-kind = `literal`.
-          " the parameter points into the rows of a table expression, as a field symbol does (pointer_slots)
-          WHILE passed-base <> 0.
-            READ TABLE ir-sources INTO base_source INDEX passed-base.
-            IF is_table_line( name = passed-name whole = abap_true ) = abap_true.
-              READ TABLE ir-tables INTO table INDEX base_source-table.
-              table-pointed = abap_true.
-              MODIFY ir-tables FROM table INDEX base_source-table.
-            ENDIF.
-            passed = base_source.
-          ENDWHILE.
-        ENDIF.
         RETURN.
       ELSE.
         RETURN.

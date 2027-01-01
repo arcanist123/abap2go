@@ -14,6 +14,7 @@ The code from before does not follow the guide yet. New code does, and old code 
 - The subjects of the classes are things like the tree of the dump, the Go being written, or `READ TABLE`.
 - **The dump, the intermediate representation and the context are structures**, each with a class that has the methods for it. The dump is only
   read after its preparation, so it is passed as `i_dump`. The other two are passed as `c_ir` and `c_context` where a method changes them.
+  These three do not count towards the four parameters a method has at most ([abap_style.md](abap_style.md)).
 - **The Go being written is an object**, as many methods add lines to it. A class that writes Go gets it in its constructor.
 - **One class for each family of statements**, with static methods for the lowering. A new statement is a new class and
   one line where statements are told apart.
@@ -89,9 +90,6 @@ The second table has the medians of an earlier run, which was slower throughout,
 - **A reference to a row is slower than a copy of a narrow row.** It carries the row it lies in and what must not be written, and both are set and
   checked in every pass. With a plain Go pointer in their place the same method takes 28 ns. The compiler could use one where the
   reference stays in its method and is only read. Until then the simplest form is right here, too.
-- **A table expression is not passed on directly**, `f( lines[ 1 ] )`: the row goes into a variable first. The parameter points into the row, so
-  all tables of this type in the program get rows that never move, each allocated on its own. One such call for a table of strings made the
-  whole compiler a third slower. This rule ends when the compiler no longer needs it ([roadmap](compiler_roadmap.md)).
 - **Returning a table costs the table**, not the call. A search that needs one child asks for it.
 
 A change to the source is measured with a whole compilation: the ABAP compiler alone, without abaplint and `go build`, on the same source each time,
