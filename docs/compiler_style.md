@@ -89,6 +89,9 @@ The second table has the medians of an earlier run, which was slower throughout,
 - **A reference to a row is slower than a copy of a narrow row.** It carries the row it lies in and what must not be written, and both are set and
   checked in every pass. With a plain Go pointer in their place the same method takes 28 ns. The compiler could use one where the
   reference stays in its method and is only read. Until then the simplest form is right here, too.
+- **A table expression is not passed on directly**, `f( lines[ 1 ] )`: the row goes into a variable first. The parameter points into the row, so
+  all tables of this type in the program get rows that never move, each allocated on its own. One such call for a table of strings made the
+  whole compiler a third slower. This rule ends when the compiler no longer needs it ([roadmap](compiler_roadmap.md)).
 - **Returning a table costs the table**, not the call. A search that needs one child asks for it.
 
 A change to the source is measured with a whole compilation: the ABAP compiler alone, without abaplint and `go build`, on the same source each time,

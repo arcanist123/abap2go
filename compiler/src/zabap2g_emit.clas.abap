@@ -17,7 +17,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 cells       TYPE abap_bool
       RETURNING VALUE(text) TYPE string.
 
-  PRIVATE SECTION.
     "! A place of an attribute as a Go expression, for the class of that row of the object_classes, 0 for a key row; before:
     "! a statement that comes first.
     TYPES BEGIN OF ty_place.
@@ -139,6 +138,181 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES ahead TYPE i.
     TYPES END OF ty_state.
 
+    " what the classes that are written in the new style still use of this one
+
+    "! The operand with that id as a Go expression of its Go type: a subfield by its temporary.
+    CLASS-METHODS operand_at
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go type that holds a value of the operand's ABAP type.
+    CLASS-METHODS go_type
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go name of the function that searches the row of a table expression, name that of its source or of a
+    "! component of it.
+    CLASS-METHODS line_name
+      IMPORTING name      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The statements of list, each move between data objects of different types run by abap.StatementConvert, whose
+    "! exceptions end the program (the conversions of a table statement), and each take by take_operand.
+    CLASS-METHODS statement_conversions
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                list  TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
+    "! The condition of the WHERE of a loop or members statement as a function of a row.
+    CLASS-METHODS where_function
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The comparisons of the rows that the Go pointers a and b point at, rows of the table at row table of the tables,
+    "! by the components items, each "path" or "path offset length" for a subfield of a flat character-like
+    "! component, with "@row " in front where another Go pointer than b holds the operand, in their order: one Go
+    "! expression of type int for each elementary component, a structured one
+    "! compared component by component.
+    CLASS-METHODS row_comparisons
+      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
+                table        TYPE i
+                items        TYPE ty_strings
+                a            TYPE string
+                b            TYPE string
+      RETURNING VALUE(found) TYPE ty_strings.
+
+    "! The Go function literal over a row r of Go type type that orders it by the comparisons, the first one that is
+    "! not 0 deciding.
+    CLASS-METHODS order_function
+      IMPORTING comparisons TYPE ty_strings
+                type        TYPE string
+      RETURNING VALUE(go)   TYPE string.
+
+    "! The Go function literal over a row r of Go type type that holds where every comparison of comparisons gives 0,
+    "! the comparisons of r with the key row key; nil where there are none.
+    CLASS-METHODS match_function
+      IMPORTING comparisons TYPE ty_strings
+                type        TYPE string
+      RETURNING VALUE(go)   TYPE string.
+
+    "! The search of the row of the primary key of the key row, the Go pointer key, in the table go of the table type
+    "! table (a row of the tables), as READ TABLE ... FROM wa searches it: the Go call of abap.ReadSorted, ReadHashed
+    "! or ReadLinear, the first row of a standard table with an empty key.
+    CLASS-METHODS primary_search
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                table       TYPE i
+                go          TYPE string
+      RETURNING VALUE(call) TYPE string.
+
+    "! The components items of a key or of COMPARING as row_comparisons takes them, the attributes of objects behind all
+    "! others: a row that differs in another component may hold an initial reference.
+    CLASS-METHODS attributes_last
+      IMPORTING items          TYPE ty_strings
+      RETURNING VALUE(ordered) TYPE ty_strings.
+
+    "! The lock of a field symbol or a reference into a row of the table type table, a row of the tables: the variable
+    "! lockT of the type; nil for a standard table without secondary keys, whose rows a write can change as it likes.
+    CLASS-METHODS lock_name
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The lock of a field symbol or a reference into a row of the table source: lock, that of its type, unless the table is
+    "! read only as a whole. A field symbol or a reference that leads to the table tells it at run time (abap.RowLock).
+    CLASS-METHODS row_lock
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                lock      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! What ends the table source before a pointer at a row of it that may outlive the call (framed of ty_source): the frame of
+    "! the call, or the row that the pointer or the parameter that leads to the table holds; "" for nothing.
+    CLASS-METHODS row_owner
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go expression of sy-tleng for a table of the table type, as DESCRIBE TABLE and READ TABLE set it:
+    "! the length of a row in bytes, that of DESCRIBE FIELD ... LENGTH
+    "! ... IN BYTE MODE. A structure is laid out by the compiler with the alignment gaps of its components
+    "! (zabap2g_ir=>layout), a table and an object reference are 8 bytes, each a constant of the build; any other row
+    "! type, row, is given to abap.MustFieldLength.
+    CLASS-METHODS row_length
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE zabap2g_ir=>ty_table
+                row       TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source, place as a Go
+    "! expression: fn (abap.RefRow or abap.RefFound) of it, at and the lock of the row, as the type of the field symbol.
+    "! owner: what row_owner gives for the table.
+    CLASS-METHODS row_reference
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                place     TYPE string
+                target    TYPE i
+                fn        TYPE string
+                at        TYPE string
+                lock      TYPE string
+                owner     TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The abap.RefOf that a target as in sets_reference changes: the data reference or the field symbol.
+    CLASS-METHODS pointer_name
+      IMPORTING target    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! A variable's Go name: a prefix, so no ABAP name collides with a Go keyword or the generated names, and every
+    "! character other than a to z, 0 to 9 and _ as _. Of a component, its field in the Go struct of its variable,
+    "! which Go can assign to and take the address of.
+    CLASS-METHODS go_name
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go pointer to the work area target, as one to a row of the table at row table of the tables.
+    CLASS-METHODS work_pointer
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                target    TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The assignment of row, a Go expression of the Go type of the rows of the table at row table of the tables, to the
+    "! work area target, a row of the sources of a compatible type.
+    CLASS-METHODS row_assignment
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                target    TYPE i
+                row       TYPE string
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go of the key component path (see key_leaves) of the row that the Go pointer row points at.
+    CLASS-METHODS key_access
+      IMPORTING row       TYPE string
+                path      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The elementary component path of the rows of a table as a source: its type.
+    CLASS-METHODS leaf_source
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                table         TYPE i
+                path          TYPE string
+      RETURNING VALUE(source) TYPE zabap2g_ir=>ty_source.
+
+    "! The function of the runtime for a table of the table type at row table of the tables: abap. and name, then
+    "! TableOf, for a table of slots SlotTableOf, for one of rows in pages PagedTableOf (Copy and Move).
+    CLASS-METHODS table_function
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                name      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+  PRIVATE SECTION.
     "! main of a program: the processing blocks of a report write the basic list, the body of a classrun the
     "! console.
     CLASS-METHODS program
@@ -174,12 +348,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 list  TYPE i
       CHANGING  state TYPE ty_state
                 lines TYPE ty_strings.
-
-    "! The Go name of the function that searches the row of a table expression, name that of its source or of a
-    "! component of it.
-    CLASS-METHODS line_name
-      IMPORTING name      TYPE string
-      RETURNING VALUE(go) TYPE string.
 
     "! The Go variable of the row name, %line<n>, that line_value has found: hit<n>.
     CLASS-METHODS found_name
@@ -787,16 +955,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state  TYPE ty_state
                 lines  TYPE ty_strings.
 
-    "! READ TABLE: the operands of the key converted into the key row
-    "! where the table has rows, the search by the kind of the table and of the key (abap.ReadIndex, ReadLinear,
-    "! ReadSorted, ReadHashed, ReadBinary), sy-subrc, sy-tabix, sy-tfill and sy-tleng, and where a row is found the
-    "! components of COMPARING compared and the row, or the components of TRANSPORTING, taken into the work area.
-    CLASS-METHODS read_table
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                statement TYPE zabap2g_ir=>ty_statement
-      CHANGING  state     TYPE ty_state
-                lines     TYPE ty_strings.
-
     "! line_exists( ) or line_index( ), a source of kind table_function, as a Go closure called where it stands, so
     "! that it runs each time the function is evaluated: the declarations and statements of its list, the search of
     "! the statement read with the option function, which returns whether the row exists (a bool) or its line number
@@ -829,23 +987,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
-    "! The search of the row of the primary key of the key row, the Go pointer key, in the table go of the table type
-    "! table (a row of the tables), as READ TABLE ... FROM wa searches it: the Go call of abap.ReadSorted, ReadHashed
-    "! or ReadLinear, the first row of a standard table with an empty key.
-    CLASS-METHODS primary_search
-      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
-                table       TYPE i
-                go          TYPE string
-      RETURNING VALUE(call) TYPE string.
-
-    "! The statements of list, each move between data objects of different types run by abap.StatementConvert, whose
-    "! exceptions end the program (the conversions of a table statement), and each take by take_operand.
-    CLASS-METHODS statement_conversions
-      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
-                list  TYPE i
-      CHANGING  state TYPE ty_state
-                lines TYPE ty_strings.
-
     "! The statement take: the subfield or the arithmetic expression computed into a temporary that the condition of
     "! WHERE, emitted behind it, names. Its exceptions can be caught.
     CLASS-METHODS take_operand
@@ -853,39 +994,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 statement TYPE zabap2g_ir=>ty_statement
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
-
-    "! The components items of a key or of COMPARING as row_comparisons takes them, the attributes of objects behind all
-    "! others: a row that differs in another component may hold an initial reference.
-    CLASS-METHODS attributes_last
-      IMPORTING items          TYPE ty_strings
-      RETURNING VALUE(ordered) TYPE ty_strings.
-
-    "! The comparisons of the rows that the Go pointers a and b point at, rows of the table at row table of the tables,
-    "! by the components items, each "path" or "path offset length" for a subfield of a flat character-like
-    "! component, with "@row " in front where another Go pointer than b holds the operand, in their order: one Go
-    "! expression of type int for each elementary component, a structured one
-    "! compared component by component.
-    CLASS-METHODS row_comparisons
-      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
-                table        TYPE i
-                items        TYPE ty_strings
-                a            TYPE string
-                b            TYPE string
-      RETURNING VALUE(found) TYPE ty_strings.
-
-    "! The Go function literal over a row r of Go type type that holds where every comparison of comparisons gives 0,
-    "! the comparisons of r with the key row key; nil where there are none.
-    CLASS-METHODS match_function
-      IMPORTING comparisons TYPE ty_strings
-                type        TYPE string
-      RETURNING VALUE(go)   TYPE string.
-
-    "! The Go function literal over a row r of Go type type that orders it by the comparisons, the first one that is
-    "! not 0 deciding.
-    CLASS-METHODS order_function
-      IMPORTING comparisons TYPE ty_strings
-                type        TYPE string
-      RETURNING VALUE(go)   TYPE string.
 
     "! LOOP AT as an abap.TabLoop registered with the table and the session,
     "! which inserts and deletes in the table move: FROM, STEP and the operands of WHERE evaluated as it starts, TO
@@ -911,13 +1019,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 reload    TYPE ty_strings
                 lines     TYPE ty_strings.
-
-    "! The condition of the WHERE of a loop or members statement as a function of a row.
-    CLASS-METHODS where_function
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                statement TYPE zabap2g_ir=>ty_statement
-      CHANGING  state     TYPE ty_state
-      RETURNING VALUE(go) TYPE string.
 
     "! The loop over the groups of LOOP AT … GROUP BY as an abap.Groups g<n>, n the number of
     "! the grouping: its table (group_table), taken once; the loop that reads the rows and adds them; then the loop over the
@@ -1001,20 +1102,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 b         TYPE string
       RETURNING VALUE(go) TYPE string.
 
-    "! The Go pointer to the work area target, as one to a row of the table at row table of the tables.
-    CLASS-METHODS work_pointer
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                table     TYPE i
-                target    TYPE i
-      RETURNING VALUE(go) TYPE string.
-
-    "! The elementary component path of the rows of a table as a source: its type.
-    CLASS-METHODS leaf_source
-      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
-                table         TYPE i
-                path          TYPE string
-      RETURNING VALUE(source) TYPE zabap2g_ir=>ty_source.
-
     "! MOVE-CORRESPONDING between tables, statement corresponding, as
     "! abap.CorrespondingRows: its body, in a function literal of the new row and the source row, assigns the one to
     "! the other; with the option nonempty only where the source has rows. Statement move_rows, the move of a table
@@ -1067,16 +1154,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The options of a statement corresponding as an abap.CorrespondingMode.
     CLASS-METHODS corresponding_mode
       IMPORTING options   TYPE string
-      RETURNING VALUE(go) TYPE string.
-
-    "! The assignment of row, a Go expression of the Go type of the rows of the table at row table of the tables, to the
-    "! work area target, a row of the sources of a compatible type.
-    CLASS-METHODS row_assignment
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                table     TYPE i
-                target    TYPE i
-                row       TYPE string
-      CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
     "! TRY as abap.Session.Try (runtime/go/abap/try.go). Its blocks are function literals, so the jumps that leave
@@ -1325,13 +1402,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! An operand as a Go expression of its Go type; not a subfield.
     CLASS-METHODS operand
       IMPORTING source    TYPE zabap2g_ir=>ty_source
-      CHANGING  state     TYPE ty_state
-      RETURNING VALUE(go) TYPE string.
-
-    "! The operand with that id as a Go expression of its Go type: a subfield by its temporary.
-    CLASS-METHODS operand_at
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                id        TYPE i
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -1752,13 +1822,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 b           TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(same) TYPE abap_bool.
 
-    "! A variable's Go name: a prefix, so no ABAP name collides with a Go keyword or the generated names, and every
-    "! character other than a to z, 0 to 9 and _ as _. Of a component, its field in the Go struct of its variable,
-    "! which Go can assign to and take the address of.
-    CLASS-METHODS go_name
-      IMPORTING source    TYPE zabap2g_ir=>ty_source
-      RETURNING VALUE(go) TYPE string.
-
     "! The row of a table expression that the target id writes into (the field symbol <%line<n>>): found, and checked to
     "! be writable, before anything else of the statement. unchecked: found
     "! only, and checked by each statement that writes into it. Nothing for any other target.
@@ -1783,27 +1846,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 done         TYPE string
       RETURNING VALUE(lines) TYPE ty_strings.
 
-    "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source, place as a Go
-    "! expression: fn (abap.RefRow or abap.RefFound) of it, at and the lock of the row, as the type of the field symbol.
-    "! owner: what row_owner gives for the table.
-    CLASS-METHODS row_reference
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                table     TYPE i
-                place     TYPE string
-                target    TYPE i
-                fn        TYPE string
-                at        TYPE string
-                lock      TYPE string
-                owner     TYPE string
-      RETURNING VALUE(go) TYPE string.
-
-    "! What ends the table source before a pointer at a row of it that may outlive the call (framed of ty_source): the frame of
-    "! the call, or the row that the pointer or the parameter that leads to the table holds; "" for nothing.
-    CLASS-METHODS row_owner
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                table     TYPE i
-      RETURNING VALUE(go) TYPE string.
-
     "! row_owner without the question whether a pointer may outlive the call.
     CLASS-METHODS table_owner
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
@@ -1814,21 +1856,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS group_owner
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 number    TYPE i
-      RETURNING VALUE(go) TYPE string.
-
-    "! The lock of a field symbol or a reference into a row of the table source: lock, that of its type, unless the table is
-    "! read only as a whole. A field symbol or a reference that leads to the table tells it at run time (abap.RowLock).
-    CLASS-METHODS row_lock
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                table     TYPE i
-                lock      TYPE string
-      RETURNING VALUE(go) TYPE string.
-
-    "! The lock of a field symbol or a reference into a row of the table type table, a row of the tables: the variable
-    "! lockT of the type; nil for a standard table without secondary keys, whose rows a write can change as it likes.
-    CLASS-METHODS lock_name
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                table     TYPE i
       RETURNING VALUE(go) TYPE string.
 
     "! The numbers of the secondary keys of the table type table that MODIFY reaches, as further arguments of
@@ -1910,11 +1937,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING target     TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(set) TYPE abap_bool.
 
-    "! The abap.RefOf that a target as in sets_reference changes: the data reference or the field symbol.
-    CLASS-METHODS pointer_name
-      IMPORTING target    TYPE zabap2g_ir=>ty_source
-      RETURNING VALUE(go) TYPE string.
-
     "! What a target as in sets_reference points at, as an operand of that type.
     CLASS-METHODS pointer_target
       IMPORTING ir            TYPE zabap2g_ir=>ty_ir
@@ -1936,25 +1958,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! The Go type that holds a value of the operand's ABAP type.
-    CLASS-METHODS go_type
-      IMPORTING source    TYPE zabap2g_ir=>ty_source
-      RETURNING VALUE(go) TYPE string.
-
     "! The abap.Type value of the operand's ABAP type.
     CLASS-METHODS go_type_value
       IMPORTING source    TYPE zabap2g_ir=>ty_source
-      RETURNING VALUE(go) TYPE string.
-
-    "! The Go expression of sy-tleng for a table of the table type, as DESCRIBE TABLE and READ TABLE set it:
-    "! the length of a row in bytes, that of DESCRIBE FIELD ... LENGTH
-    "! ... IN BYTE MODE. A structure is laid out by the compiler with the alignment gaps of its components
-    "! (zabap2g_ir=>layout), a table and an object reference are 8 bytes, each a constant of the build; any other row
-    "! type, row, is given to abap.MustFieldLength.
-    CLASS-METHODS row_length
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                table     TYPE zabap2g_ir=>ty_table
-                row       TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
 
     "! The variable holding a text literal as ABAP text, numbered in the order of first use.
@@ -2024,12 +2030,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  types     TYPE ty_strings
                 functions TYPE ty_strings.
 
-    "! The Go of the key component path (see key_leaves) of the row that the Go pointer row points at.
-    CLASS-METHODS key_access
-      IMPORTING row       TYPE string
-                path      TYPE string
-      RETURNING VALUE(go) TYPE string.
-
     "! The Go function literal that orders two rows of Go type type by the primary key of the table at row table of the
     "! tables, as keyT does for a sorted table; nil for an empty key.
     CLASS-METHODS key_order
@@ -2089,14 +2089,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 leaf      TYPE zabap2g_ir=>ty_leaf
                 a         TYPE string
                 b         TYPE string
-      RETURNING VALUE(go) TYPE string.
-
-    "! The function of the runtime for a table of the table type at row table of the tables: abap. and name, then
-    "! TableOf, for a table of slots SlotTableOf, for one of rows in pages PagedTableOf (Copy and Move).
-    CLASS-METHODS table_function
-      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
-                table     TYPE i
-                name      TYPE string
       RETURNING VALUE(go) TYPE string.
 
     "! The Go field of a component: F_ and its name, every character other than a to z, 0 to 9 and _ as _. The field
@@ -3436,6 +3428,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD statement_only.
+    DATA code TYPE REF TO zabap2g_code.
+    DATA read_table TYPE REF TO zabap2g_read_table_go.
     DATA moved TYPE zabap2g_ir=>ty_source.
     DATA moved_to TYPE zabap2g_ir=>ty_source.
     DATA argument TYPE zabap2g_ir=>ty_argument.
@@ -3647,7 +3641,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `append` OR `insert` OR `collect`.
         row_statement( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `read`.
-        read_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+        CREATE OBJECT code.
+        CREATE OBJECT read_table EXPORTING i_code = code.
+        read_table->write( EXPORTING i_ir = ir i_statement = statement CHANGING c_state = state ).
+        APPEND LINES OF code->lines TO lines.
       WHEN `describe_table`.
         " sy-tfill the number of rows, sy-tleng the length of a row in bytes
         READ TABLE ir-sources INTO source INDEX statement-variable.
@@ -6316,476 +6313,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
     ENDIF.
     add_lines( EXPORTING more = after prefix = |\t| CHANGING lines = lines ).
-    line = `}`.
-    APPEND line TO lines.
-  ENDMETHOD.
-
-  METHOD read_table.
-    DATA owner TYPE string.
-    DATA table TYPE zabap2g_ir=>ty_source.
-    DATA table_type TYPE zabap2g_ir=>ty_table.
-    DATA row_type TYPE zabap2g_ir=>ty_source.
-    DATA key_source TYPE zabap2g_ir=>ty_source.
-    DATA searched TYPE zabap2g_ir=>ty_statement.
-    DATA work TYPE zabap2g_ir=>ty_source.
-    DATA found_row TYPE zabap2g_ir=>ty_source.
-    DATA moved TYPE zabap2g_ir=>ty_source.
-    DATA place TYPE string.
-    DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA body TYPE ty_strings.
-    DATA free TYPE ty_strings.
-    DATA whole TYPE ty_strings.
-    DATA objects TYPE ty_strings.
-    DATA keys TYPE ty_strings.
-    DATA prefix TYPE ty_strings.
-    DATA others TYPE ty_strings.
-    DATA compared TYPE ty_strings.
-    DATA transported TYPE ty_strings.
-    DATA comparisons TYPE ty_strings.
-    DATA parts TYPE ty_strings.
-    DATA leaves TYPE zabap2g_ir=>ty_leaves.
-    DATA leaf TYPE zabap2g_ir=>ty_leaf.
-    DATA next TYPE i.
-    DATA count TYPE i.
-    DATA position TYPE i.
-    DATA first TYPE i.
-    DATA last TYPE i.
-    DATA go TYPE string.
-    DATA type TYPE string.
-    DATA value TYPE string.
-    DATA call TYPE string.
-    DATA match TYPE string.
-    DATA order TYPE string.
-    DATA item TYPE string.
-    DATA path TYPE string.
-    DATA kind TYPE string.
-    DATA name TYPE string.
-    DATA target TYPE string.
-    DATA line TYPE string.
-    DATA hashed TYPE string VALUE `false`.
-    DATA missing TYPE string.
-    DATA all_named TYPE abap_bool.
-    DATA found TYPE abap_bool.
-
-    READ TABLE ir-sources INTO table INDEX statement-variable.
-    READ TABLE ir-tables INTO table_type INDEX table-table.
-    go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
-    row_type-type = table_type-row_type.
-    row_type-length = table_type-row_length.
-    row_type-decimals = table_type-row_decimals.
-    row_type-structure = table_type-row_structure.
-    row_type-table = table_type-row_table.
-    type = go_type( row_type ).
-    IF table_type-kind = `hashed`.
-      hashed = `true`.
-    ENDIF.
-    line = `{`.
-    APPEND line TO lines.
-    " a table that a table expression gives is searched once
-    IF find( val = table-name sub = `%line` ) = 0 OR find( val = table-name sub = `%value` ) = 0.
-      IF find( val = statement-options sub = ` function optional` ) >= 0.
-        missing = `nil`.
-      ELSEIF find( val = statement-options sub = ` function exists` ) >= 0.
-        missing = `false`.
-      ELSEIF find( val = statement-options sub = ` function tabix` ) >= 0.
-        missing = `0`.
-      ENDIF.
-      IF missing IS NOT INITIAL.
-        " with OPTIONAL or DEFAULT, and in line_exists( ) and line_index( ), a row in front that is missing ends the
-        " search of the chain
-        name = line_name( table-name ).
-        line = |\tbefore := { name }()|.
-        APPEND line TO lines.
-        line = `	if before == nil {`.
-        APPEND line TO lines.
-        line = |\t\treturn { missing }|.
-        APPEND line TO lines.
-        line = `	}`.
-        APPEND line TO lines.
-        name = |{ name }()|.
-        go = replace( val = go sub = name with = `before` ).
-      ELSEIF find( val = statement-options sub = ` function assign` ) >= 0.
-        " behind ASSIGN the row in front may be missing, which ends the search of the chain
-        name = line_name( table-name ).
-        line = |\tbefore := { name }()|.
-        APPEND line TO lines.
-        line = `	if before.P == nil {`.
-        APPEND line TO lines.
-        line = |\t\treturn abap.RefOf[{ type }]\{\}|.
-        APPEND line TO lines.
-        line = `	}`.
-        APPEND line TO lines.
-        name = |{ name }()|.
-        go = replace( val = go sub = name with = `before.P` ).
-      ENDIF.
-      line = |\tfrom := { go }|.
-      APPEND line TO lines.
-      go = `from`.
-    ENDIF.
-    IF statement-condition <> 0.
-      " WHERE: its operands once and in an empty table too, then the condition, a function of the row
-      IF statement-body <> 0.
-        statement_conversions( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
-        add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
-      ENDIF.
-      searched = statement.
-      searched-label = statement-value.
-      match = where_function( EXPORTING ir = ir statement = searched CHANGING state = state ).
-    ELSEIF statement-body <> 0.
-      " the operands converted where the table has rows
-      statement_conversions( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
-      line = |\tif { go }.Lines() > 0 \{|.
-      APPEND line TO lines.
-      add_lines( EXPORTING more = body prefix = |\t\t| CHANGING lines = lines ).
-      line = |\t\}|.
-      APPEND line TO lines.
-    ENDIF.
-    " the key row: the work area of FROM or the variable the operands of the key are in
-    IF statement-value <> 0 AND statement-condition = 0.
-      READ TABLE ir-sources INTO key_source INDEX statement-value.
-      value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
-      IF key_source-kind = `variable` OR key_source-kind = `component`.
-        line = |\tkey := &{ value }|.
-      ELSE.
-        line = |\tkeyValue := { value }|.
-        APPEND line TO lines.
-        line = |\tkey := &keyValue|.
-      ENDIF.
-      " a work area compatible with the row type, of another structure type, as one of the row type
-      IF key_source-type = `structure` AND key_source-structure <> table_type-row_structure.
-        position = find( val = line sub = `&` ).
-        line = |\tkey := abap.Cast[s{ table_type-row_structure }]({ substring( val = line off = position ) })|.
-      ENDIF.
-      APPEND line TO lines.
-      line = |\t_ = key|.
-      APPEND line TO lines.
-    ENDIF.
-    " the components: of the free key, of COMPARING and of TRANSPORTING
-    next = statement-arguments.
-    WHILE next <> 0.
-      READ TABLE ir-arguments INTO argument INDEX next.
-      position = find( val = argument-kind sub = ` ` ).
-      kind = argument-kind+0(position).
-      position = position + 1.
-      item = argument-kind+position.
-      CASE kind.
-        WHEN `object`.
-          " an attribute whose operand is in a key row of its own, the variable before the path
-          position = find( val = item sub = ` ` ).
-          name = substring( val = item len = position ).
-          item = |@key{ name }{ substring( val = item off = position ) }|.
-          APPEND item TO free.
-          first = name.
-          READ TABLE objects WITH KEY table_line = name TRANSPORTING NO FIELDS.
-          IF sy-subrc <> 0.
-            APPEND name TO objects.
-            value = operand_at( EXPORTING ir = ir id = first CHANGING state = state ).
-            line = |\tkey{ name } := &{ value }|.
-            APPEND line TO lines.
-          ENDIF.
-        WHEN `free`.
-          APPEND item TO free.
-          IF find( val = item sub = ` ` ) < 0.
-            APPEND item TO whole.
-          ENDIF.
-        WHEN `compare`.
-          APPEND item TO compared.
-        WHEN `transport`.
-          APPEND item TO transported.
-        WHEN `row`.
-          " the key row of a WHERE that gives the key
-          value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-          line = |\tkey := &{ value }|.
-          APPEND line TO lines.
-        WHEN `key`.
-          APPEND item TO prefix.
-      ENDCASE.
-      next = argument-next.
-    ENDWHILE.
-    SPLIT table_type-keys AT ` ` INTO TABLE keys.
-
-    " the search
-    IF find( val = statement-options sub = ` index` ) >= 0.
-      value = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
-      call = |abap.ReadIndex({ go }, { value })|.
-    ELSEIF statement-condition <> 0.
-      IF prefix IS INITIAL.
-        call = |abap.ReadLinear({ go }, { match }, { hashed })|.
-      ELSEIF table_type-kind = `hashed`.
-        call = |abap.ReadHashed({ go }, key, { match })|.
-      ELSE.
-        comparisons = row_comparisons( ir = ir table = table-table items = prefix a = `r` b = `key` ).
-        order = order_function( comparisons = comparisons type = type ).
-        call = |abap.ReadSortedWhere({ go }, { order }, { match })|.
-      ENDIF.
-    ELSEIF find( val = statement-options sub = ` free` ) < 0.
-      " the primary key: WITH TABLE KEY or FROM wa
-      call = primary_search( ir = ir table = table-table go = go ).
-    ELSE.
-      " BINARY SEARCH compares in the order written
-      IF find( val = statement-options sub = ` binary` ) < 0 OR table_type-kind <> `standard`.
-        free = attributes_last( free ).
-      ENDIF.
-      comparisons = row_comparisons( ir = ir table = table-table items = free a = `r` b = `key` ).
-      match = match_function( comparisons = comparisons type = type ).
-      " the initial part of the primary key that the free key names, each as a whole component
-      count = 0.
-      LOOP AT keys INTO path.
-        all_named = abap_false.
-        LOOP AT whole INTO item.
-          IF item = path.
-            all_named = abap_true.
-          ENDIF.
-        ENDLOOP.
-        IF all_named = abap_false.
-          EXIT.
-        ENDIF.
-        count = count + 1.
-        APPEND path TO prefix.
-      ENDLOOP.
-      all_named = abap_false.
-      IF count = lines( keys ) AND count > 0.
-        all_named = abap_true.
-      ENDIF.
-      LOOP AT free INTO item.
-        found = abap_false.
-        LOOP AT prefix INTO path.
-          IF item = path.
-            found = abap_true.
-          ENDIF.
-        ENDLOOP.
-        IF found = abap_false.
-          APPEND item TO others.
-        ENDIF.
-      ENDLOOP.
-      IF find( val = statement-options sub = ` binary` ) >= 0 AND table_type-kind = `standard`.
-        order = order_function( comparisons = comparisons type = type ).
-        call = |abap.ReadBinary({ go }, { order })|.
-      ELSEIF table_type-kind = `sorted` AND count > 0.
-        comparisons = row_comparisons( ir = ir table = table-table items = prefix a = `r` b = `key` ).
-        order = order_function( comparisons = comparisons type = type ).
-        comparisons = row_comparisons( ir = ir table = table-table items = others a = `r` b = `key` ).
-        match = match_function( comparisons = comparisons type = type ).
-        value = go_bool( all_named ).
-        call = |abap.ReadSorted({ go }, { order }, { match }, { value })|.
-      ELSEIF table_type-kind = `hashed` AND all_named = abap_true.
-        comparisons = row_comparisons( ir = ir table = table-table items = others a = `r` b = `key` ).
-        match = match_function( comparisons = comparisons type = type ).
-        call = |abap.ReadHashed({ go }, key, { match })|.
-      ELSE.
-        call = |abap.ReadLinear({ go }, { match }, { hashed })|.
-      ENDIF.
-    ENDIF.
-    IF find( val = statement-options sub = ` function` ) >= 0.
-      " line_exists( ) and line_index( ): the result returned, no system field set
-      IF find( val = statement-options sub = ` line` ) >= 0.
-        " a table expression: the row itself, which has to exist
-        line = |\trow, _, _ := { call }|.
-        APPEND line TO lines.
-        line = |\treturn abap.ExistingRow(row)|.
-        APPEND line TO lines.
-      ELSEIF find( val = statement-options sub = ` optional` ) >= 0.
-        " that of VALUE and REF with OPTIONAL or DEFAULT: the row or nil
-        line = |\trow, _, _ := { call }|.
-        APPEND line TO lines.
-        line = |\treturn row|.
-        APPEND line TO lines.
-      ELSEIF find( val = statement-options sub = ` assign` ) >= 0.
-        " that of ASSIGN: a reference to the row, the initial one where it does not exist
-        line = |\trow, rc, tabix := { call }|.
-        APPEND line TO lines.
-        line = |\tsession.Sy.Subrc = rc|.
-        APPEND line TO lines.
-        line = |\tsession.Sy.Tabix = tabix|.
-        APPEND line TO lines.
-        line = |\tif row == nil \{|.
-        APPEND line TO lines.
-        line = |\t\treturn abap.RefOf[{ type }]\{\}|.
-        APPEND line TO lines.
-        line = |\t\}|.
-        APPEND line TO lines.
-        value = `nil`.
-        IF table_type-pointed = abap_true OR table_type-written = abap_true OR table_type-base <> 0
-            OR table_type-secondary IS NOT INITIAL.
-          value = lock_name( ir = ir table = table-table ).
-        ENDIF.
-        value = row_lock( ir = ir table = statement-variable lock = value ).
-        line = |\treturn abap.RefFound({ go }, row, { value })|.
-        owner = row_owner( ir = ir table = statement-variable ).
-        IF owner IS NOT INITIAL.
-          line = |{ line }.Of({ owner })|.
-        ENDIF.
-        APPEND line TO lines.
-      ELSEIF find( val = statement-options sub = ` exists` ) >= 0.
-        line = |\t_, rc, _ := { call }|.
-        APPEND line TO lines.
-        line = |\treturn rc == 0|.
-        APPEND line TO lines.
-      ELSE.
-        IF table_type-kind = `hashed`.
-          line = |\t_, rc, _ := { call }|.
-          value = `-1`.
-        ELSE.
-          line = |\t_, rc, tabix := { call }|.
-          value = `tabix`.
-        ENDIF.
-        APPEND line TO lines.
-        line = |\tif rc != 0 \{|.
-        APPEND line TO lines.
-        line = |\t\treturn 0|.
-        APPEND line TO lines.
-        line = |\t\}|.
-        APPEND line TO lines.
-        line = |\treturn { value }|.
-        APPEND line TO lines.
-      ENDIF.
-      line = `}`.
-      APPEND line TO lines.
-      RETURN.
-    ENDIF.
-    line = |\trow, rc, tabix := { call }|.
-    APPEND line TO lines.
-    line = |\tsession.Sy.Subrc = rc|.
-    APPEND line TO lines.
-    line = |\tsession.Sy.Tabix = tabix|.
-    APPEND line TO lines.
-    line = |\tsession.Sy.Tfill = { go }.Lines()|.
-    APPEND line TO lines.
-    value = row_length( ir = ir table = table_type row = row_type ).
-    line = |\tsession.Sy.Tleng = { value }|.
-    APPEND line TO lines.
-
-    " the result
-    IF statement-target = 0.
-      line = |\t_ = row|.
-      APPEND line TO lines.
-      line = `}`.
-      APPEND line TO lines.
-      RETURN.
-    ENDIF.
-    READ TABLE ir-sources INTO work INDEX statement-target.
-    " ASSIGNING <fs>: the field symbol points at the row found; without one it stays, or with ELSE UNASSIGN it is
-    " unassigned
-    IF find( val = statement-options sub = ` assigning` ) >= 0.
-      name = pointer_name( work ).
-      value = lock_name( ir = ir table = table-table ).
-      value = row_lock( ir = ir table = statement-variable lock = value ).
-      owner = row_owner( ir = ir table = statement-variable ).
-      value = row_reference( ir = ir table = statement-variable place = go target = statement-target fn = `RefFound`
-                             at = `row` lock = value owner = owner ).
-      line = |\tif row != nil \{|.
-      APPEND line TO lines.
-      line = |\t\t{ name } = { value }|.
-      APPEND line TO lines.
-      IF find( val = statement-options sub = ` unassign` ) >= 0.
-        line = |\t\} else \{|.
-        APPEND line TO lines.
-        type = go_type( work ).
-        line = |\t\t{ name } = abap.RefOf[{ type }]\{\}|.
-        APPEND line TO lines.
-      ENDIF.
-      line = |\t\}|.
-      APPEND line TO lines.
-      line = `}`.
-      APPEND line TO lines.
-      RETURN.
-    ENDIF.
-    target = go_name( work ).
-    line = |\tif row != nil \{|.
-    APPEND line TO lines.
-    IF compared IS NOT INITIAL OR find( val = statement-options sub = ` compare_all` ) >= 0.
-      line = |\t\twa := &{ target }|.
-      APPEND line TO lines.
-      IF compared IS INITIAL.
-        IF table_type-row_type = `structure`.
-          leaves = zabap2g_ir=>leaves( ir = ir structure = table_type-row_structure ).
-          LOOP AT leaves INTO leaf.
-            APPEND leaf-name TO compared.
-          ENDLOOP.
-        ELSE.
-          path = `table_line`.
-          APPEND path TO compared.
-        ENDIF.
-      ENDIF.
-      compared = attributes_last( compared ).
-      comparisons = row_comparisons( ir = ir table = table-table items = compared a = `row` b = `wa` ).
-      CLEAR value.
-      LOOP AT comparisons INTO item.
-        IF value IS NOT INITIAL.
-          value = value && ` || `.
-        ENDIF.
-        value = |{ value }{ item } != 0|.
-      ENDLOOP.
-      line = |\t\tif { value } \{|.
-      APPEND line TO lines.
-      line = |\t\t\tsession.Sy.Subrc = 2|.
-      APPEND line TO lines.
-      line = |\t\t\}|.
-      APPEND line TO lines.
-    ENDIF.
-    IF statement-label <> 0.
-      " converted into the work area: a move of the row found, whose exceptions end the program
-      READ TABLE ir-sources INTO found_row INDEX statement-label.
-      name = go_name( found_row ).
-      line = |\t\t{ name } := *row|.
-      APPEND line TO lines.
-      CLEAR body.
-      statement_conversions( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = body ).
-      add_lines( EXPORTING more = body prefix = |\t\t| CHANGING lines = lines ).
-    ELSEIF transported IS NOT INITIAL.
-      " the components of TRANSPORTING, each into the same component of the work area, one of another, compatible
-      " structure type as one of the row type
-      place = target.
-      IF work-type = `structure` AND work-structure <> table_type-row_structure.
-        place = work_pointer( ir = ir table = table-table target = statement-target ).
-        place = |({ place })|.
-      ENDIF.
-      LOOP AT transported INTO item.
-        CLEAR parts.
-        SPLIT item AT ` ` INTO TABLE parts.
-        READ TABLE parts INTO path INDEX 1.
-        IF path = `table_line`.
-          line = row_assignment( EXPORTING ir = ir table = table-table target = statement-target row = `*row`
-                                 CHANGING state = state ).
-        ELSEIF lines( parts ) = 3.
-          " a subfield of a flat character-like component: its characters, two bytes each
-          READ TABLE parts INTO value INDEX 2.
-          READ TABLE parts INTO name INDEX 3.
-          first = value.
-          last = name.
-          last = ( first + last ) * 2.
-          first = first * 2.
-          value = key_access( row = `row` path = path ).
-          name = key_access( row = place path = path ).
-          line = |{ name } = { name }[:{ first }] + { value }[{ first }:{ last }] + { name }[{ last }:]|.
-        ELSE.
-          value = key_access( row = `row` path = path ).
-          name = key_access( row = place path = path ).
-          line = |{ name } = { value }|.
-          " a table, or a structure that holds one, is moved: the work area keeps its tables and takes copies of the
-          " rows
-          moved = leaf_source( ir = ir table = table-table path = path ).
-          IF moved-type = `table` OR ( moved-type = `structure`
-              AND zabap2g_ir=>has_tables( ir = ir structure = moved-structure ) = abap_true ).
-            IF moved-type = `table`.
-              line = table_function( ir = ir table = moved-table name = `Move` ).
-              line = |{ line }({ name }, { value })|.
-            ELSE.
-              line = |moveS{ moved-structure }(&{ name }, { value })|.
-            ENDIF.
-          ENDIF.
-        ENDIF.
-        line = |\t\t{ line }|.
-        APPEND line TO lines.
-      ENDLOOP.
-    ELSE.
-      line = row_assignment( EXPORTING ir = ir table = table-table target = statement-target row = `*row`
-                             CHANGING state = state ).
-      line = |\t\t{ line }|.
-      APPEND line TO lines.
-    ENDIF.
-    line = |\t\}|.
-    APPEND line TO lines.
     line = `}`.
     APPEND line TO lines.
   ENDMETHOD.
