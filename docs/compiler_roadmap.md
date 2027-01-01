@@ -235,7 +235,8 @@ Decided 2026-12-30. The source is still written in the subset it was bootstrappe
   of structures, tables or references have no such values. It costs nothing where the condition holds
 - [ ] `READ TABLE` from the tree to the Go in the new style, its compile time compared with the old code
   - [x] the statement is taken apart (`zabap2g_read_table`), with the syntax tree in a class of its own (`zabap2g_tree`) (2027-01-01)
-  - [ ] the rest of the lowering, with the context and its findings in a class
+  - [x] the rest of the lowering (2027-01-01): the search for the row, which table expressions use too (`zabap2g_row_search`), and the findings
+    (`zabap2g_context`)
   - [ ] the Go, with the object it is written through
 - [ ] the other statements, one at a time
 - [ ] references to rows that stay in their method and are only read as plain Go pointers (compiler_style.md, "Speed")

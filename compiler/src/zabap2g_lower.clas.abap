@@ -53,20 +53,10 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS casts
       CHANGING dump TYPE zabap2g_dump=>ty_dump.
 
-  PRIVATE SECTION.
     "! Why an order of references is refused, behind what needs it.
     CONSTANTS no_order TYPE string VALUE `references have no order in abap2go, which does not compile it`.
 
     TYPES ty_strings TYPE STANDARD TABLE OF string WITH EMPTY KEY.
-
-    "! A key row of READ TABLE and itab[ ... ]: its variable, the paths of the references with an object of their own
-    "! (key_objects) and the key components it holds.
-    TYPES BEGIN OF ty_key_row.
-      TYPES source TYPE i.
-      TYPES held TYPE ty_strings.
-      TYPES components TYPE ty_strings.
-    TYPES END OF ty_key_row.
-    TYPES ty_key_rows TYPE STANDARD TABLE OF ty_key_row WITH EMPTY KEY.
 
     TYPES BEGIN OF ty_name.
       TYPES name TYPE string.
@@ -426,6 +416,291 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_item.
     TYPES ty_items TYPE STANDARD TABLE OF ty_item WITH EMPTY KEY.
 
+    " what the classes that are written in the new style still use of this one
+
+    "! Whether a method of the program is called somewhere in node.
+    CLASS-METHODS calls_method
+      IMPORTING dump          TYPE zabap2g_dump=>ty_dump
+                node          TYPE i
+                context       TYPE ty_context
+      RETURNING VALUE(called) TYPE abap_bool.
+
+    "! A Source that is an arithmetic expression: it has an operator, a sign, a built-in function or parentheses
+    "! around one of these (isArithmetic in src/lower_arith.ts).
+    CLASS-METHODS is_arithmetic
+      IMPORTING dump              TYPE zabap2g_dump=>ty_dump
+                node              TYPE i
+      RETURNING VALUE(arithmetic) TYPE abap_bool.
+
+    "! A calculation in a numeric expression position of type i (the places of SHIFT, pos and val of SET BIT, pos of
+    "! GET BIT): the arithmetic expression at node as a source of kind calculation and type i, calculated with the i the
+    "! value is converted to; 0 with the findings at the statement when a part is not compiled.
+    CLASS-METHODS int_calculation
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! A variable of the calling procedure of the type of source, named as no ABAP name can be.
+    CLASS-METHODS argument_variable
+      IMPORTING type      TYPE zabap2g_ir=>ty_source
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! A Source that is a literal, a variable, a subfield of a variable or sy-index, perhaps in parentheses
+    "! (lowerSource in src/lower_common.ts); 0 with a finding at the statement for any other. what: how the finding
+    "! names the use, such as "WRITE of".
+    CLASS-METHODS source
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                what      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The row a Source or a SimpleSource node gives to the table of the table type table (a row of the tables): a
+    "! structure of a compatible type, or an elementary operand of exactly the row type; 0 with a finding at the
+    "! statement for any other.
+    CLASS-METHODS row_operand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                table     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The operands of a row are converted only where the table has rows, but a table expression among them raises
+    "! CX_SY_ITAB_LINE_NOT_FOUND for an empty table too: a statement line_check in list for each row of a table
+    "! expression among the sources from row from on.
+    CLASS-METHODS line_checks
+      IMPORTING list TYPE i
+                from TYPE i
+      CHANGING  ir   TYPE zabap2g_ir=>ty_ir.
+
+    "! Splits the last statement of list, where it is a move into the key component key that converts: the value goes into
+    "! a variable of its own type, which the list later moves into key. Of a method call as an operand of a key only the
+    "! conversion needs rows in the table.
+    CLASS-METHODS convert_later
+      IMPORTING key     TYPE i
+                list    TYPE i
+                later   TYPE i
+                declare TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
+
+    "! A component of READ TABLE as written, comp, a-b, table_line or comp+off(len), split into its path, lower case,
+    "! and the offset and length of its subfield, empty where not given.
+    CLASS-METHODS split_component
+      IMPORTING text   TYPE string
+      CHANGING  path   TYPE string
+                offset TYPE string
+                length TYPE string.
+
+    "! A path with ref->attr, an attribute of the object that a component of the row or the row itself points at: each
+    "! -> becomes ->*-, the form of the names of the sources, and the attributes of the classes are filled, so that
+    "! path_source and key_component find it. Any other path stays as it is. type, structure and table: the type of the row.
+    CLASS-METHODS object_path
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                type    TYPE string
+                structure TYPE i
+                table   TYPE i
+      CHANGING  path    TYPE string
+                ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The part of the variable base, a row of the sources of a structured or elementary type, that the component path
+    "! of READ TABLE names (table_line the whole of it, a component, a-b one of a nested structure), with the subfield
+    "! +off(len) where offset or length is not empty, as a row of the sources; 0 where the path names nothing.
+    CLASS-METHODS path_source
+      IMPORTING base      TYPE i
+                path      TYPE string
+                offset    TYPE string
+                length    TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! One assignment of move: target_node op source_node, the target declared inline when inline_node is not 0, the
+    "! source converted exactly when exact is set, as a lossless calculation when calculation is set too. With a
+    "! target_node of 0 the target is target_id, a row of the sources (the row of a table statement).
+    CLASS-METHODS assign
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+                target_node TYPE i
+                target_id   TYPE i
+                source_node TYPE i
+                inline_node TYPE i
+                operator    TYPE string
+                exact       TYPE abap_bool
+                calculation TYPE abap_bool
+                list        TYPE i
+      CHANGING  ir          TYPE zabap2g_ir=>ty_ir
+                context     TYPE ty_context.
+
+    "! The text without the blanks, tabs and carriage returns at its start and end.
+    CLASS-METHODS trim
+      IMPORTING text           TYPE string
+      RETURNING VALUE(trimmed) TYPE string.
+    "! table_operand of a statement, which takes the operand once: VALUE is built ahead of the statement and cleared
+    "! behind it (context-built), COND and SWITCH not cleared, as a field symbol may still point into what they gave.
+    CLASS-METHODS built_operand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The table id, a row of the sources, by the key that node names (USING KEY, WITH [TABLE] KEY, KEY): id itself for
+    "! primary_key, else a row of its own whose table type is that of the key (zabap2g_ir=>ty_table); 0 with a finding
+    "! at the statement for a key that is named dynamically or not found.
+    CLASS-METHODS by_key
+      IMPORTING dump          TYPE zabap2g_dump=>ty_dump
+                statement     TYPE i
+                id            TYPE i
+                node          TYPE i
+      CHANGING  ir            TYPE zabap2g_ir=>ty_ir
+                context       TYPE ty_context
+      RETURNING VALUE(result) TYPE i.
+
+    "! The condition of WHERE, a ComponentCond node, on the rows of the table type table (a row of the tables), set in
+    "! the statement row: label a new variable of the row type that stands for the row the condition is applied to,
+    "! condition the condition, whose components name the components of label.
+    "! False with the findings at the statement when it is not compiled.
+    CLASS-METHODS where_condition
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                table     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+                row       TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(ok) TYPE abap_bool.
+
+    "! The condition id of WHERE, whose operands that do not depend on the row (the variable row) each take
+    "! a new variable of its type, declared in list, moved into it by a move in the list moves (created where it is
+    "! 0) and named by the condition from then on. MODIFY and DELETE keep the operands that do not change while they
+    "! run (operand_origin). A subfield and an arithmetic expression keep their place in the condition: a statement
+    "! take in moves computes them once. The order: the
+    "! subfields of data objects first, then everything else from left to right.
+    CLASS-METHODS freeze_condition
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                id        TYPE i
+                row       TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                moves     TYPE i.
+
+    "! The key by which READ TABLE, LOOP AT, MODIFY and DELETE with WHERE search a sorted or hashed table (a row of the
+    "! tables), where the condition of statement gives it: the components of an initial part of a sorted key, or of the
+    "! whole hashed key, compared by = with operands that do not depend on the row, joined by AND. Sets in statement the
+    "! argument of kind "row -", the key row, a new variable declared in list, and one of kind "key path" per component,
+    "! whose operands the list moves (created where it is 0) moves into the key row. The rows the search leaves out are
+    "! those a search row by row checks without finding them, so nothing in front of these comparisons may raise an
+    "! exception (safe_comparisons), and an operand is taken only where every row it equals has the key it gives
+    "! (compares_as_key). Without such a key nothing is set.
+    CLASS-METHODS where_key
+      IMPORTING table     TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+                moves     TYPE i.
+
+    "! The field symbol of an FSTarget or a TargetFieldSymbol node; FIELD-SYMBOL(<fs>) declared by a data statement
+    "! appended to list. 0 with a finding at the statement where it is not compiled.
+    CLASS-METHODS field_symbol_target
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The data reference REFERENCE INTO of READ TABLE and LOOP AT, a Target node, as work_target gives it; 0 with a
+    "! finding where it is not a typed data reference.
+    CLASS-METHODS reference_target
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The pointer into the rows of table, a row of the tables of the IR, that the statement being lowered gives target,
+    "! a row of the sources: where target is a field symbol or a data reference variable of the procedure, named last,
+    "! pointer_slots decides by the positions of its uses (context-flow_pointers); otherwise the table type is pointed.
+    CLASS-METHODS flow_pointer
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                target  TYPE i
+                table   TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The work area INTO of READ TABLE and LOOP AT, a Target node: the variable DATA(x) declares, of the row type the
+    "! dump gives it, with its DATA statement appended to list, or else the target.
+    CLASS-METHODS work_target
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! Why a move between a structure and a data object of another type is not compiled, empty when it is: target
+    "! and value are rows of the sources, a flat structure and a variable, a flat structure of another type or an
+    "! elementary data object. Valid ABAP is assumed: what the fragment views
+    "! make a syntax error is not checked.
+    CLASS-METHODS structure_move
+      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
+                target         TYPE zabap2g_ir=>ty_source
+                value          TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(message) TYPE string.
+
+    "! Appends to list the move of the table value into the table target, rows of the sources:
+    "! a move between compatible tables; move_rows, the rows copied, into a table of another kind or key
+    "! with rows of the same type; otherwise convert_rows, whose body moves a row of value into a new row of target.
+    "! exact: a lossless move, which checks each row of an elementary type. Why it is not compiled, empty when it is.
+    CLASS-METHODS table_move
+      IMPORTING target         TYPE i
+                value          TYPE i
+                list           TYPE i
+                exact          TYPE abap_bool
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(message) TYPE string.
+
+    "! The components names of TRANSPORTING or COMPARING, each as written (comp, a-b, table_line or comp+off(len)), as
+    "! arguments of the statement row of kind "kind path" or "kind path offset length", their source the work area
+    "! source. A component that is a table or holds tables, other than for the kinds ascending and descending of
+    "! SORT, and a subfield of a component that is not of type c, n, d or t, are not compiled yet. False with a
+    "! finding at the statement for those.
+    CLASS-METHODS component_arguments
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                names     TYPE ty_strings
+                kind      TYPE string
+                table     TYPE i
+                source    TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+                row       TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(ok) TYPE abap_bool.
+
+    "! Whether the structured types a and b of the IR are compatible: as many components, of equal types one by one.
+    "! The names of the components do not count.
+    CLASS-METHODS compatible
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                a           TYPE i
+                b           TYPE i
+      RETURNING VALUE(same) TYPE abap_bool.
+
+  PRIVATE SECTION.
     "! The structure Method of the implementation of that method, upper case, below node however deep; 0 for none.
     CLASS-METHODS find_method
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
@@ -969,18 +1244,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! The table id, a row of the sources, by the key that node names (USING KEY, WITH [TABLE] KEY, KEY): id itself for
-    "! primary_key, else a row of its own whose table type is that of the key (zabap2g_ir=>ty_table); 0 with a finding
-    "! at the statement for a key that is named dynamically or not found.
-    CLASS-METHODS by_key
-      IMPORTING dump          TYPE zabap2g_dump=>ty_dump
-                statement     TYPE i
-                id            TYPE i
-                node          TYPE i
-      CHANGING  ir            TYPE zabap2g_ir=>ty_ir
-                context       TYPE ty_context
-      RETURNING VALUE(result) TYPE i.
-
     "! The components of a key of the table type type, separated by blanks, name "" for the primary key or the name of a
     "! secondary one; table the row of the table type in the IR. Not ok for a key that is not compiled: a component
     "! that is a table, a reference or a structure with a table, a sorted key with a reference, which reason says, or a
@@ -1133,21 +1396,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING level   TYPE i
       CHANGING  context TYPE ty_context.
 
-    "! The condition id of WHERE, whose operands that do not depend on the row (the variable row) each take
-    "! a new variable of its type, declared in list, moved into it by a move in the list moves (created where it is
-    "! 0) and named by the condition from then on. MODIFY and DELETE keep the operands that do not change while they
-    "! run (operand_origin). A subfield and an arithmetic expression keep their place in the condition: a statement
-    "! take in moves computes them once. The order: the
-    "! subfields of data objects first, then everything else from left to right.
-    CLASS-METHODS freeze_condition
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                id        TYPE i
-                row       TYPE i
-                list      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                moves     TYPE i.
-
     "! One pass of freeze_condition over the condition id: subfields, the subfields of data objects; values, the other
     "! operands.
     CLASS-METHODS freeze_operands
@@ -1218,17 +1466,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 id               TYPE i
                 row              TYPE i
       RETURNING VALUE(dependent) TYPE abap_bool.
-
-    "! READ TABLE itab result { INDEX idx | FROM wa | WITH TABLE KEY ... | WITH KEY ... [BINARY SEARCH] }, result INTO
-    "! wa [COMPARING ...] [TRANSPORTING ...] or TRANSPORTING NO FIELDS (kind read). The operands of a key are moved into the components of a key row, a variable of the row type:
-    "! an arithmetic expression or a function before the statement, any other operand in the body, which runs only
-    "! where the table has rows.
-    CLASS-METHODS read_statement
-      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
-                node    TYPE i
-                list    TYPE i
-      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
-                context TYPE ty_context.
 
     "! line_exists( itab[ ... ] ) or line_index( itab[ ... ] ), the MethodCallChain node calling the function name:
     "! a source of kind table_function, value the name, of type
@@ -1582,16 +1819,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context.
 
-    "! table_operand of a statement, which takes the operand once: VALUE is built ahead of the statement and cleared
-    "! behind it (context-built), COND and SWITCH not cleared, as a field symbol may still point into what they gave.
-    CLASS-METHODS built_operand
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
     "! The type of VALUE type( ... ), as the dump gives it at the token of the type, as a variable without a name;
     "! without a kind where it is not compiled. type_node is the TypeNameOrInfer.
     CLASS-METHODS value_type
@@ -1668,47 +1895,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 whole       TYPE abap_bool
       RETURNING VALUE(line) TYPE abap_bool.
 
-    "! The row of READ TABLE and of the table functions, set in statement, a read of the table at row table of the
-    "! tables: INDEX index_node (option index), FROM from_node (option from) or the key of key_names and key_nodes, the
-    "! components as written and their operands (option key for table_key, free otherwise, binary for binary). The
-    "! declarations go to declare, the calculations that run also for an empty table to list, the conversions that run
-    "! only where the table has rows to the list body. False with the findings at node when it is not compiled.
-    CLASS-METHODS read_row
-      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
-                node       TYPE i
-                list       TYPE i
-                declare    TYPE i
-                table      TYPE i
-                index_node TYPE i
-                from_node  TYPE i
-                key_names  TYPE ty_strings
-                key_nodes  TYPE zabap2g_ir=>ty_ids
-                table_key  TYPE abap_bool
-                binary     TYPE abap_bool
-      CHANGING  statement  TYPE zabap2g_ir=>ty_statement
-                ir         TYPE zabap2g_ir=>ty_ir
-                context    TYPE ty_context
-      RETURNING VALUE(ok)  TYPE abap_bool.
-
-    "! The operands of a row are converted only where the table has rows, but a table expression among them raises
-    "! CX_SY_ITAB_LINE_NOT_FOUND for an empty table too: a statement line_check in list for each row of a table
-    "! expression among the sources from row from on.
-    CLASS-METHODS line_checks
-      IMPORTING list TYPE i
-                from TYPE i
-      CHANGING  ir   TYPE zabap2g_ir=>ty_ir.
-
-    "! The part of the variable base, a row of the sources of a structured or elementary type, that the component path
-    "! of READ TABLE names (table_line the whole of it, a component, a-b one of a nested structure), with the subfield
-    "! +off(len) where offset or length is not empty, as a row of the sources; 0 where the path names nothing.
-    CLASS-METHODS path_source
-      IMPORTING base      TYPE i
-                path      TYPE string
-                offset    TYPE string
-                length    TYPE string
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-      RETURNING VALUE(id) TYPE i.
-
     "! The static attribute or the constant whose name is token, named behind the object reference id: reference->*=attr, the
     "! attribute after a check of the reference, just the attribute for me. It does not run the class constructor, as an
     "! object exists only behind that. A literal in place of a constant comes behind the check, as a value of its own.
@@ -1721,53 +1907,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
-
-    "! Splits the last statement of list, where it is a move into the key component key that converts: the value goes into
-    "! a variable of its own type, which the list later moves into key. Of a method call as an operand of a key only the
-    "! conversion needs rows in the table.
-    CLASS-METHODS convert_later
-      IMPORTING key     TYPE i
-                list    TYPE i
-                later   TYPE i
-                declare TYPE i
-      CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
-
-    "! Whether path, a component of a free key as object_path writes it, has a place in a key row next to the components
-    "! that the row holds already. A reference has none where the row holds an object for an attribute behind it, and the
-    "! other way round, as the key row has one value for both.
-    CLASS-METHODS fits_key_row
-      IMPORTING path        TYPE string
-                row         TYPE ty_key_row
-      RETURNING VALUE(fits) TYPE abap_bool.
-
-    "! Objects for a key row of READ TABLE and itab[ ... ], for path (object_path) with an attribute as a key component:
-    "! each reference on the path points at an object of its own, that holds the operand and nothing else. row gets the
-    "! paths of the references that have one and the key component.
-    CLASS-METHODS key_objects
-      IMPORTING path TYPE string
-                list TYPE i
-      CHANGING  row  TYPE ty_key_row
-                ir   TYPE zabap2g_ir=>ty_ir.
-
-    "! A component of READ TABLE as written, comp, a-b, table_line or comp+off(len), split into its path, lower case,
-    "! and the offset and length of its subfield, empty where not given.
-    CLASS-METHODS split_component
-      IMPORTING text   TYPE string
-      CHANGING  path   TYPE string
-                offset TYPE string
-                length TYPE string.
-
-    "! A path with ref->attr, an attribute of the object that a component of the row or the row itself points at: each
-    "! -> becomes ->*-, the form of the names of the sources, and the attributes of the classes are filled, so that
-    "! path_source and key_component find it. Any other path stays as it is. type, structure and table: the type of the row.
-    CLASS-METHODS object_path
-      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
-                type    TYPE string
-                structure TYPE i
-                table   TYPE i
-      CHANGING  path    TYPE string
-                ir      TYPE zabap2g_ir=>ty_ir
-                context TYPE ty_context.
 
     "! MODIFY itab (kind modify): FROM wa INDEX idx [TRANSPORTING ...], TABLE
     "! itab FROM wa [TRANSPORTING ...] and FROM wa TRANSPORTING ... WHERE cond, and the short form FROM wa
@@ -1845,17 +1984,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context.
 
-    "! The field symbol of an FSTarget or a TargetFieldSymbol node; FIELD-SYMBOL(<fs>) declared by a data statement
-    "! appended to list. 0 with a finding at the statement where it is not compiled.
-    CLASS-METHODS field_symbol_target
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-                list      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
     "! The children of a FieldChain node: of dref->*, which abaplint parses as a FieldChain followed by a Dereference,
     "! with the Dereference.
     CLASS-METHODS chain_parts
@@ -1916,20 +2044,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 conversions TYPE i
       RETURNING VALUE(id)   TYPE i.
 
-    "! The condition of WHERE, a ComponentCond node, on the rows of the table type table (a row of the tables), set in
-    "! the statement row: label a new variable of the row type that stands for the row the condition is applied to,
-    "! condition the condition, whose components name the components of label.
-    "! False with the findings at the statement when it is not compiled.
-    CLASS-METHODS where_condition
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-                table     TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-                row       TYPE zabap2g_ir=>ty_statement
-      RETURNING VALUE(ok) TYPE abap_bool.
-
     "! The component of the row of a WHERE condition that a ComponentChainSimple node names, a row of the sources:
     "! the part of the variable context-where_row it names; 0 with a finding at the statement for one that is not
     "! compiled.
@@ -1940,21 +2054,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
-
-    "! The key by which READ TABLE, LOOP AT, MODIFY and DELETE with WHERE search a sorted or hashed table (a row of the
-    "! tables), where the condition of statement gives it: the components of an initial part of a sorted key, or of the
-    "! whole hashed key, compared by = with operands that do not depend on the row, joined by AND. Sets in statement the
-    "! argument of kind "row -", the key row, a new variable declared in list, and one of kind "key path" per component,
-    "! whose operands the list moves (created where it is 0) moves into the key row. The rows the search leaves out are
-    "! those a search row by row checks without finding them, so nothing in front of these comparisons may raise an
-    "! exception (safe_comparisons), and an operand is taken only where every row it equals has the key it gives
-    "! (compares_as_key). Without such a key nothing is set.
-    CLASS-METHODS where_key
-      IMPORTING table     TYPE i
-                list      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                statement TYPE zabap2g_ir=>ty_statement
-                moves     TYPE i.
 
     "! Adds the comparisons that the condition id joins by AND to found, from left to right, up to the first that may
     "! raise an exception for a row or that is no comparison of two elementary data objects: there open is cleared.
@@ -1972,45 +2071,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING part      TYPE zabap2g_ir=>ty_source
                 value     TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(ok) TYPE abap_bool.
-
-    "! The components names of TRANSPORTING or COMPARING, each as written (comp, a-b, table_line or comp+off(len)), as
-    "! arguments of the statement row of kind "kind path" or "kind path offset length", their source the work area
-    "! source. A component that is a table or holds tables, other than for the kinds ascending and descending of
-    "! SORT, and a subfield of a component that is not of type c, n, d or t, are not compiled yet. False with a
-    "! finding at the statement for those.
-    CLASS-METHODS component_arguments
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                names     TYPE ty_strings
-                kind      TYPE string
-                table     TYPE i
-                source    TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-                row       TYPE zabap2g_ir=>ty_statement
-      RETURNING VALUE(ok) TYPE abap_bool.
-
-    "! The data reference REFERENCE INTO of READ TABLE and LOOP AT, a Target node, as work_target gives it; 0 with a
-    "! finding where it is not a typed data reference.
-    CLASS-METHODS reference_target
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-                list      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
-    "! The work area INTO of READ TABLE and LOOP AT, a Target node: the variable DATA(x) declares, of the row type the
-    "! dump gives it, with its DATA statement appended to list, or else the target.
-    CLASS-METHODS work_target
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-                list      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
 
     "! The work area a Target node names for a row of the table type table (a row of the tables): a variable or a
     "! component of exactly the row type, or a structure of a compatible type; 0 with a finding at the statement for
@@ -2385,17 +2445,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! A calculation in a numeric expression position of type i (the places of SHIFT, pos and val of SET BIT, pos of
-    "! GET BIT): the arithmetic expression at node as a source of kind calculation and type i, calculated with the i the
-    "! value is converted to; 0 with the findings at the statement when a part is not compiled.
-    CLASS-METHODS int_calculation
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
     "! The signs, operands and operators of a Source, appended to items; false with the findings when a part is
     "! not compiled. What follows an operator that is not compiled is not looked at: it need not be arithmetic.
     CLASS-METHODS flatten
@@ -2750,23 +2799,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! One assignment of move: target_node op source_node, the target declared inline when inline_node is not 0, the
-    "! source converted exactly when exact is set, as a lossless calculation when calculation is set too. With a
-    "! target_node of 0 the target is target_id, a row of the sources (the row of a table statement).
-    CLASS-METHODS assign
-      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
-                node        TYPE i
-                target_node TYPE i
-                target_id   TYPE i
-                source_node TYPE i
-                inline_node TYPE i
-                operator    TYPE string
-                exact       TYPE abap_bool
-                calculation TYPE abap_bool
-                list        TYPE i
-      CHANGING  ir          TYPE zabap2g_ir=>ty_ir
-                context     TYPE ty_context.
-
     "! The options of a move of the source value: row for a whole row of a table expression, which is taken over as a
     "! work area takes it from READ TABLE, so that an exception of its conversion ends the program.
     CLASS-METHODS row_options
@@ -2882,18 +2914,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
-    "! The row a Source or a SimpleSource node gives to the table of the table type table (a row of the tables): a
-    "! structure of a compatible type, or an elementary operand of exactly the row type; 0 with a finding at the
-    "! statement for any other.
-    CLASS-METHODS row_operand
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-                table     TYPE i
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -3141,18 +3161,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context     TYPE ty_context
       RETURNING VALUE(kept) TYPE abap_bool.
 
-    "! Appends to list the move of the table value into the table target, rows of the sources:
-    "! a move between compatible tables; move_rows, the rows copied, into a table of another kind or key
-    "! with rows of the same type; otherwise convert_rows, whose body moves a row of value into a new row of target.
-    "! exact: a lossless move, which checks each row of an elementary type. Why it is not compiled, empty when it is.
-    CLASS-METHODS table_move
-      IMPORTING target         TYPE i
-                value          TYPE i
-                list           TYPE i
-                exact          TYPE abap_bool
-      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
-      RETURNING VALUE(message) TYPE string.
-
     "! The conversion of a row of the table type value_table into a new row of the table type target_table, rows of
     "! the tables, set in statement: target the new row and index the source row,
     "! variables named as no ABAP name can be, and the list body, which moves the source row into the new row,
@@ -3264,16 +3272,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! Why a move between a structure and a data object of another type is not compiled, empty when it is: target
-    "! and value are rows of the sources, a flat structure and a variable, a flat structure of another type or an
-    "! elementary data object. Valid ABAP is assumed: what the fragment views
-    "! make a syntax error is not checked.
-    CLASS-METHODS structure_move
-      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
-                target         TYPE zabap2g_ir=>ty_source
-                value          TYPE zabap2g_ir=>ty_source
-      RETURNING VALUE(message) TYPE string.
-
     "! Whether a Source names a structure, perhaps in parentheses: a structure variable, or a chain of component
     "! names from a structure variable whose last is a structured component or a group.
     CLASS-METHODS names_structure
@@ -3298,18 +3296,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 statement TYPE i
                 node      TYPE i
                 target    TYPE zabap2g_ir=>ty_source
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
-    "! A Source that is a literal, a variable, a subfield of a variable or sy-index, perhaps in parentheses
-    "! (lowerSource in src/lower_common.ts); 0 with a finding at the statement for any other. what: how the finding
-    "! names the use, such as "WRITE of".
-    CLASS-METHODS source
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-                what      TYPE string
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -3486,13 +3472,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 id            TYPE i
       CHANGING  ir            TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(result) TYPE i.
-
-    "! A Source that is an arithmetic expression: it has an operator, a sign, a built-in function or parentheses
-    "! around one of these (isArithmetic in src/lower_arith.ts).
-    CLASS-METHODS is_arithmetic
-      IMPORTING dump              TYPE zabap2g_dump=>ty_dump
-                node              TYPE i
-      RETURNING VALUE(arithmetic) TYPE abap_bool.
 
     "! A Source that a template calculates, as an embedded expression or the value of a format option: an arithmetic
     "! expression, or line_index( ), a numeric function that is no arithmetic expression elsewhere.
@@ -4023,16 +4002,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir      TYPE zabap2g_ir=>ty_ir
       CHANGING  context TYPE ty_context.
 
-    "! The pointer into the rows of table, a row of the tables of the IR, that the statement being lowered gives target,
-    "! a row of the sources: where target is a field symbol or a data reference variable of the procedure, named last,
-    "! pointer_slots decides by the positions of its uses (context-flow_pointers); otherwise the table type is pointed.
-    CLASS-METHODS flow_pointer
-      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
-                target  TYPE i
-                table   TYPE i
-      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
-                context TYPE ty_context.
-
     "! Marks as pointed the table types of the pointers of context-flow_pointers that may be used after a change of a
     "! table of a compatible type: a change at a unit the pointer's statement may reach, followed by a use the change
     "! may reach, where a unit reaches every unit behind it and, in a loop, every unit of the outermost loop around it;
@@ -4151,26 +4120,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
-
-    "! Whether the structured types a and b of the IR are compatible: as many components, of equal types one by one.
-    "! The names of the components do not count.
-    CLASS-METHODS compatible
-      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
-                a           TYPE i
-                b           TYPE i
-      RETURNING VALUE(same) TYPE abap_bool.
-
-    "! Adds a finding at the position of a node.
-    CLASS-METHODS not_compiled
-      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
-                node    TYPE i
-                message TYPE string
-      CHANGING  context TYPE ty_context.
-
-    "! Adds a finding, each once. A finding of several lines, as of a type, is joined into one.
-    CLASS-METHODS add_finding
-      IMPORTING finding TYPE string
-      CHANGING  context TYPE ty_context.
 
     "! Raises zabap2g_cx_compiler with the findings, if there are any.
     CLASS-METHODS refuse
@@ -4510,13 +4459,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! A variable of the calling procedure of the type of source, named as no ABAP name can be.
-    CLASS-METHODS argument_variable
-      IMPORTING type      TYPE zabap2g_ir=>ty_source
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
-
     "! Whether a source has the very type of a parameter, so that a pointer to it is one to the parameter's type.
     CLASS-METHODS passes_as
       IMPORTING a           TYPE zabap2g_ir=>ty_source
@@ -4718,13 +4660,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS is_built_in
       IMPORTING name          TYPE string
       RETURNING VALUE(result) TYPE abap_bool.
-
-    "! Whether a method of the program is called somewhere in node.
-    CLASS-METHODS calls_method
-      IMPORTING dump          TYPE zabap2g_dump=>ty_dump
-                node          TYPE i
-                context       TYPE ty_context
-      RETURNING VALUE(called) TYPE abap_bool.
 
     "! The value of the source id as the statements of list leave it, as an operand of its own: a call without a method,
     "! which the emitter evaluates as any call, once and in its turn.
@@ -5091,10 +5026,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! The text without the blanks, tabs and carriage returns at its start and end.
-    CLASS-METHODS trim
-      IMPORTING text           TYPE string
-      RETURNING VALUE(trimmed) TYPE string.
 ENDCLASS.
 
 CLASS zabap2g_lower IMPLEMENTATION.
@@ -5125,7 +5056,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         subc = `unknown`.
       ENDIF.
       message = |root { entry-name }: only executable programs (SUBC 1) are compiled as roots yet, this one has SUBC { subc }|.
-      add_finding( EXPORTING finding = message CHANGING context = context ).
+      zabap2g_context=>add_finding( EXPORTING i_finding = message CHANGING c_self = context ).
       refuse( context ).
     ENDIF.
     LOOP AT dump-sources INTO source.
@@ -5223,7 +5154,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     context-methods = class_methods( dump = dump key = entry-name ).
     IF interface = abap_false.
       message = |root { entry-name }: a class root must implement IF_OO_ADT_CLASSRUN itself, other classes are not compiled as roots yet|.
-      add_finding( EXPORTING finding = message CHANGING context = context ).
+      zabap2g_context=>add_finding( EXPORTING i_finding = message CHANGING c_self = context ).
       refuse( context ).
     ENDIF.
     IF abstract = abap_true.
@@ -5462,7 +5393,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF accepted = abap_false.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -5486,7 +5417,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO value INDEX statement-value.
     IF value-type = `f` OR value-type = `decfloat16` OR value-type = `decfloat34`.
       message = |out->write of { value-type } is not compiled: it can hold an infinity or a NaN, whose output is not specified|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -5577,7 +5508,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN OTHERS.
         " a structure that is not compiled is reported, and then what the blocks inside it lack
         message = |{ row-kind } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
     ENDCASE.
     IF flow_loop-first <> 0.
@@ -5631,6 +5562,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA chain TYPE i.
     DATA message TYPE string.
     DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA read TYPE zabap2g_read_table=>t_self.
     DATA from TYPE i.
 
     from = lines( ir-sources ) + 1.
@@ -5668,7 +5600,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `Collect`.
         collect_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ReadTable`.
-        read_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+        read = zabap2g_read_table=>parse( i_dump = dump i_node = node i_list = list ).
+        zabap2g_read_table=>lower( EXPORTING i_dump = dump CHANGING c_self = read c_ir = ir c_context = context ).
       WHEN `Split`.
         split_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `SetCountry`.
@@ -5776,11 +5709,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
           out_write( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
         ELSE.
           message = |statement { row-kind } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         ENDIF.
       WHEN OTHERS.
         message = |statement { row-kind } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
     ENDCASE.
     written_statements( EXPORTING list = list from = from CHANGING ir = ir ).
   ENDMETHOD.
@@ -5872,7 +5805,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO value INDEX operand.
       IF value-type <> `dref` OR is_object_reference( ir = ir reference = value-table ) = abap_false.
         message = |{ text }: only a reference to an object of a class is compiled here yet|.
-        not_compiled( EXPORTING dump = dump node = case_node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = case_node i_message = message CHANGING c_self = context ).
         operand = 0.
       ELSEIF value-kind <> `variable` OR find( val = value-name sub = `%line` ) >= 0.
         " the operand is evaluated once
@@ -5891,7 +5824,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           AND row-kind <> `Empty`.
         text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: not compiled in CASE TYPE OF yet|.
-        not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = child i_message = message CHANGING c_self = context ).
         CONTINUE.
       ENDIF.
       IF row-level <> `structure`.
@@ -5949,7 +5882,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           READ TABLE ir-sources INTO target INDEX moved-variable.
           IF target-type <> `dref` OR is_object_reference( ir = ir reference = target-table ) = abap_false.
             message = |{ text }: only a reference to an object of a class is compiled here yet|.
-            not_compiled( EXPORTING dump = dump node = when_node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = when_node i_message = message CHANGING c_self = context ).
           ELSE.
             zabap2g_ir=>append_statement( EXPORTING list = branch-body statement = moved CHANGING ir = ir ).
           ENDIF.
@@ -5990,7 +5923,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value-type <> `dref` OR is_object_reference( ir = ir reference = value-table ) = abap_false
         OR is_object_class( dump = dump key = key ) = abap_false.
       message = |{ text }: only the type of an object is compiled here yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     tested-type = `dref`.
@@ -6055,7 +5988,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF reference = 0.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     place = context-place.
@@ -6088,7 +6021,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     id = cast_to( EXPORTING dump = dump value = value reference = reference CHANGING ir = ir ).
     IF id = 0.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -6184,7 +6117,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           AND row-kind <> `EndCase`.
         text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: not compiled in CASE yet|.
-        not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = child i_message = message CHANGING c_self = context ).
       ELSEIF row-level = `structure` AND row-kind = `When`.
         when_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `statement` i_kind = `When` ).
         IF when_node = 0.
@@ -6243,7 +6176,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF operand_source-kind = `result` AND compared-type = `utclong`.
         text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |WHEN { text }: a utclong against an arithmetic expression is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         CONTINUE.
       ENDIF.
       " a structure, a table or a data reference on either side compares as in IF operand = value
@@ -6353,7 +6286,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSEIF lines( children ) <> 2.
       text = zabap2g_tree=>text( i_dump = dump i_node = do_node ).
       message = |{ text }: only DO and DO n TIMES are compiled yet, not VARYING|.
-      not_compiled( EXPORTING dump = dump node = do_node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = do_node i_message = message CHANGING c_self = context ).
     ENDIF.
     statement-body = loop_body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -6372,7 +6305,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF lines( children ) <> 3.
       text = zabap2g_tree=>text( i_dump = dump i_node = while_node ).
       message = |{ text }: VARY is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = while_node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = while_node i_message = message CHANGING c_self = context ).
     ENDIF.
     statement-condition = statement_condition( EXPORTING dump = dump statement = while_node
                                                CHANGING ir = ir context = context ).
@@ -6585,7 +6518,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF resolved = abap_false.
       " the frontend does not resolve the target of CLEANUP
       message = |{ zabap2g_tree=>text( i_dump = dump i_node = statement ) }: this target is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       context-declare = declare.
       RETURN.
     ENDIF.
@@ -6597,7 +6530,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF target-type <> `dref` OR is_object_reference( ir = ir reference = target-table ) = abap_false.
         text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
         message = |{ text }: only a reference to an exception class is compiled as the target of INTO yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       ELSE.
         source-kind = `caught`.
         source-late = before.
@@ -6672,7 +6605,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       cond = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Cond` ).
       IF cond = 0.
         message = |{ text }: only CHECK <condition>. is compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       statement-kind = `check`.
@@ -6689,7 +6622,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     IF lines( children ) <> 2.
       message = |{ text }: no additions are compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF row-kind = `Continue`.
@@ -6717,7 +6650,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF cond = 0 OR lines( children ) <> 3 OR second <> cond.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only ASSERT <condition>. is compiled yet, no additions|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     statement-kind = `assert`.
@@ -6967,7 +6900,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN OTHERS.
           word = zabap2g_tree=>text( i_dump = dump i_node = operator ).
           message = |{ text }: the operator { word } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
       ENDCASE.
       READ TABLE sources INTO left INDEX 1.
@@ -7136,7 +7069,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO source_row INDEX condition-left.
       IF source_row-type <> `dref`.
         message = |{ text }: IS BOUND is compiled only of a data reference yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
@@ -7187,7 +7120,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF word <> `contains` AND word <> `contains_any_of` AND word <> `contains_any_not_of`
           AND word <> `line_exists`.
         message = |{ text }: a predicative method call is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       condition-kind = `predicate`.
@@ -7204,7 +7137,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
     ELSE.
       message = |{ text }: this predicate is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     id = negate( EXPORTING condition = id nots = nots CHANGING ir = ir ).
@@ -7279,8 +7212,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO sb INDEX b.
     IF zabap2g_ir=>holds_reference( ir = ir type = sa-type structure = sa-structure table = sa-table ) = abap_true
         OR zabap2g_ir=>holds_reference( ir = ir type = sb-type structure = sb-structure table = sb-table ) = abap_true.
-      not_compiled( EXPORTING dump = dump node = statement message = |{ op } of references: { no_order }|
-                    CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = |{ op } of references: { no_order }|
+                    CHANGING c_self = context ).
       ok = abap_false.
     ENDIF.
   ENDMETHOD.
@@ -7332,7 +7265,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF table_source-type <> `table` OR table_row-row_type <> `structure` OR lines( names ) <> 4.
       text = zabap2g_tree=>text( i_dump = dump i_node = right ).
       message = |IN { text }: a ranges table is a table of rows of four components|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " the variable that stands for the row compared, as the row of WHERE does
@@ -7535,7 +7468,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF sa-type = `dref` OR sb-type = `dref`.
       kind = ``.
       message = |{ sa-name } and { sb-name }: a data reference is compared only with a data reference yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " two tables whose rows compare; valid ABAP is assumed
@@ -7546,7 +7479,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF sa-type = `table` OR sb-type = `table`.
       kind = ``.
       message = |{ sa-name } and { sb-name }: a table is compared only with a table|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF sa-type <> `structure` AND sb-type <> `structure`.
@@ -7583,7 +7516,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF kind IS INITIAL.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -7720,13 +7653,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
           WHEN `literal` OR `variable` OR `component` OR `system_field` OR `substring` OR `call`.
           WHEN OTHERS.
             message = |{ text }: an argument that is not a data object is not compiled yet|.
-            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
         CASE operand-type.
           WHEN `structure` OR `table` OR `ref` OR ``.
             message = |{ text }: an argument that is not elementary is not compiled here|.
-            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
       ENDIF.
@@ -7807,7 +7740,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: a bit expression is compared only with an operand of type x or xstring|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -8046,7 +7979,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF source_id = -1.
         message = |{ word }: only variables, components and their subfields are compiled as operands yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       ELSEIF source_id <> 0.
         READ TABLE ir-sources INTO operand INDEX source_id.
         IF operand-type = `x` OR operand-type = `xstring`.
@@ -8058,13 +7991,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ELSE.
           " a syntax error, which abaplint does not report everywhere
           message = |{ word }: only operands of type x or xstring are compiled in a bit expression|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         ENDIF.
       ENDIF.
     ELSE.
       word = zabap2g_tree=>text( i_dump = dump i_node = child ).
       message = |{ word }: not compiled as an operand of a bit expression yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -8088,7 +8021,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         OR rest_row-level <> `expression` OR rest_row-kind <> `Source` OR next <> count.
       " a bit operator next to an arithmetic one is a syntax error
       message = |{ text }: only BIT-AND, BIT-OR, BIT-XOR and BIT-NOT are compiled in a bit expression|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     CLEAR item.
@@ -8430,7 +8363,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
       ENDIF.
     ELSE.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -8481,7 +8414,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         OR ( op_text <> `+` AND op_text <> `-` AND op_text <> `*` AND op_text <> `/` AND op_text <> `DIV`
              AND op_text <> `MOD` AND op_text <> `**` )
         OR rest_row-level <> `expression` OR rest_row-kind <> `Source` OR next <> count.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     CLEAR item.
@@ -8541,7 +8474,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                CHANGING ir = ir context = context ).
       IF source_id = -1.
         message = |{ text }: only variables, components and their subfields are compiled as operands yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ELSEIF row-level = `expression` AND row-kind = `MethodCallChain`.
@@ -8554,7 +8487,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ELSE.
       message = |{ text }: not compiled as an operand yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF source_id <> 0.
@@ -8856,7 +8789,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF message IS NOT INITIAL.
       text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: { message }|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -8918,7 +8851,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF name_node = 0 OR context-declare = 0.
         text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: not compiled here yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       id = helper_variable( EXPORTING dump = dump statement = statement name_node = name_node
@@ -9005,7 +8938,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF context-declare = 0.
         text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |{ text }: not compiled here yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         id = 0.
         RETURN.
       ENDIF.
@@ -9236,7 +9169,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     IF message IS NOT INITIAL OR row_node = 0 OR source_node = 0.
       message = |{ text }: this FOR is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -9254,7 +9187,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR loop_key.
       IF loop-index = 0.
         message = |{ text }: no loop over groups around it that is compiled has the group { group_name }|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       share_group( EXPORTING grouping = loop-index context = context CHANGING ir = ir ).
@@ -9345,7 +9278,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " a name that an earlier expression declared with another type: the row is moved into it
       IF groups = abap_true.
         message = |{ text }: a variable used with another type before is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       number = lines( ir-sources ).
@@ -9392,7 +9325,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       message = value_move( EXPORTING target = work value = loop-target list = id CHANGING ir = ir ).
       IF message IS NOT INITIAL.
         message = |{ text }: { message }|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       ENDIF.
     ENDIF.
   ENDMETHOD.
@@ -9579,7 +9512,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF message IS NOT INITIAL.
       text = zabap2g_tree=>text( i_dump = dump i_node = body ).
       message = |REDUCE ... ( { text } ): { message }|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -9782,7 +9715,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN OTHERS.
           text = zabap2g_tree=>text( i_dump = dump i_node = child ).
           message = |{ text }: not compiled in COND and SWITCH yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       ENDCASE.
     ENDLOOP.
     context-place = place.
@@ -9883,7 +9816,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE children INTO count INDEX 1.
       keyword = upper_text( dump = dump node = count ).
       message = |{ text }: { keyword } of this type is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     count = lines( ir-sources ).
@@ -9997,7 +9930,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN OTHERS.
           text = to_upper( row-kind ).
           message = |VALUE with { text } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
       ENDCASE.
     ENDLOOP.
@@ -10186,7 +10119,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           RETURN.
         WHEN OTHERS.
           message = |CORRESPONDING ... ( { text } ): { word } is not compiled|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
       ENDCASE.
     ENDLOOP.
@@ -10282,7 +10215,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF message IS NOT INITIAL.
       message = |CORRESPONDING ... ( { text } ): { message }|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -10359,7 +10292,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     IF context-declare = 0 OR operand = 0 OR by_node = 0 OR pairs IS INITIAL.
       message = |CORRESPONDING ... ( { text } ): not compiled here yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -10497,7 +10430,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF message IS NOT INITIAL.
       message = |CORRESPONDING ... ( { text } ): { message }|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -10617,7 +10550,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF context-declare = 0 OR table_node = 0 OR where_node = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = body ).
       message = |FILTER ... ( { text } ): not compiled here yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -10742,7 +10675,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         word = to_upper( text ).
         IF word <> `AND`.
           message = |FILTER ... WHERE ... { text }: this condition is not compiled|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
         CONTINUE.
@@ -10792,7 +10725,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF message IS NOT INITIAL.
         message = |FILTER ... WHERE { text }: { message } is not compiled|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       " the component of the table whose key is used, and the other operand
@@ -10821,7 +10754,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       comparison-right = path_source( EXPORTING base = other path = path offset = `` length = `` CHANGING ir = ir ).
       IF comparison-left = 0 OR comparison-right = 0.
         message = |FILTER ... WHERE { text }: this component is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF initial = abap_true.
@@ -10931,7 +10864,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF message IS NOT INITIAL.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |FILTER ... ( { text } ): { message }|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     cleared-kind = `clear`.
@@ -11011,7 +10944,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF message IS NOT INITIAL.
       text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: { message }|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -11145,7 +11078,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN OTHERS.
           message = zabap2g_tree=>text( i_dump = dump i_node = node ).
           message = |{ message }: not compiled in a mapping yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
       ENDCASE.
     ENDLOOP.
@@ -11475,7 +11408,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF message IS NOT INITIAL.
         text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |{ text }: { message }|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       insertion-options = insertion-options && ` convert`.
@@ -11498,7 +11431,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = argument_variable( EXPORTING type = given CHANGING ir = ir context = context ).
     message = value_move( EXPORTING target = id value = value list = list CHANGING ir = ir ).
     IF message IS NOT INITIAL.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       id = 0.
       RETURN.
     ENDIF.
@@ -11592,7 +11525,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF argument = 0.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -11603,7 +11536,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `c` OR `n` OR `x` OR `p` OR `d` OR `t` OR `i` OR `int8` OR `b` OR `s` OR `f` OR `decfloat16`
           OR `decfloat34` OR `string` OR `xstring` OR `utclong`.
       WHEN OTHERS.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     result-type = type-kind.
@@ -11626,7 +11559,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       READ TABLE ir-sources INTO value INDEX source_id.
       IF value-type = `structure` OR value-type = `table` OR value-type = `ref`.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       source_id = enumerated_operand( EXPORTING source = source_id type = result-type CHANGING ir = ir ).
@@ -11797,7 +11730,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF fits = abap_false.
       text = zabap2g_tree=>text( i_dump = dump i_node = body ).
       message = |VALUE ... ( { text } ): only VALUE of a table expression is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF word IS INITIAL.
@@ -11869,7 +11802,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF result-kind IS INITIAL OR context-declare = 0
         OR ( whole = abap_false AND ( result-type = `structure` OR result-type = `table` ) ).
       message = |{ keyword } ... ( { text } ): { keyword } of this type is not compiled as this operand yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " what the function gives is a variable of the procedure, so that a call allocates nothing
@@ -11982,7 +11915,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `c` OR `n` OR `x` OR `p` OR `d` OR `t` OR `i` OR `int8` OR `b` OR `s` OR `f` OR `decfloat16`
           OR `decfloat34` OR `string` OR `xstring` OR `utclong`.
       WHEN OTHERS.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     result-kind = `conversion`.
@@ -12002,7 +11935,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF is_arithmetic( dump = dump node = node ) = abap_true OR function_name( dump = dump node = node ) IS NOT INITIAL.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     source_id = source( EXPORTING dump = dump statement = statement node = node what = what
@@ -12012,7 +11945,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO value INDEX source_id.
     IF value-type = `structure` OR value-type = `table` OR value-type = `ref`.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     result-expression = operand_expression( EXPORTING source = source_id CHANGING ir = ir ).
@@ -12087,7 +12020,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: method calls are not compiled in arithmetic expressions yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     param = zabap2g_cst=>first_expression( dump = dump node = node kind = `MethodCallParam` ).
@@ -12141,7 +12074,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF find( val = allowed sub = | { operand-type } | ) = -1.
           text = zabap2g_tree=>text( i_dump = dump i_node = argument ).
           message = |{ what } { text }: an operand of type { operand-type } is not compiled|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       WHEN `ipow`.
@@ -12197,7 +12130,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value = 0 OR argument = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only val with dec or prec is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     row-left = arithmetic( EXPORTING dump = dump statement = statement node = value CHANGING ir = ir context = context ).
@@ -12483,7 +12416,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         index = index + 2.
       ELSE.
         message = |REPORT addition { word } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDWHILE.
@@ -12515,7 +12448,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       text = zabap2g_tree=>text( i_dump = dump i_node = position ).
       IF text <> `/`.
         message = |WRITE position { text } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       statement-new_line = abap_true.
@@ -12531,7 +12464,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     message = `only WRITE [/] <text literal or string variable>. is compiled, no additions`.
     IF row-level <> `expression` OR row-kind <> `Source` OR index + 1 <> count
         OR zabap2g_cst=>first_text( dump = dump node = node_source ) = `(`.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -12567,7 +12500,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF accepted = abap_false.
       message = |WRITE of { text }: WRITE takes strings only, a text literal, a template or a string|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -12585,7 +12518,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF name_node = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE dump-nodes INTO row INDEX name_node.
@@ -12636,7 +12569,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF name_node = 0 OR find( val = text sub = ` COMMON PART` ) <> -1 OR find( val = text sub = ` OCCURS ` ) <> -1.
       text = zabap2g_tree=>text( i_dump = dump i_node = begin ).
       message = |{ text }: only DATA BEGIN OF name without OCCURS is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = begin message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = begin i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF data_components( EXPORTING dump = dump node = node CHANGING context = context ) = abap_false.
@@ -12686,7 +12619,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           text = zabap2g_tree=>text( i_dump = dump i_node = child ).
           message = |{ text }: only components and INCLUDE TYPE \| STRUCTURE are compiled in DATA BEGIN OF yet|.
       ENDCASE.
-      not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = child i_message = message CHANGING c_self = context ).
       compiled = abap_false.
     ENDLOOP.
   ENDMETHOD.
@@ -12704,7 +12637,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF name_node = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = begin ).
       message = |{ text }: only CONSTANTS BEGIN OF name is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = begin message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = begin i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE dump-nodes INTO row INDEX name_node.
@@ -12761,7 +12694,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF inner = 0.
           text = zabap2g_tree=>text( i_dump = dump i_node = begin ).
           message = |{ text }: not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = begin message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = begin i_message = message CHANGING c_self = context ).
           CONTINUE.
         ENDIF.
         component_values( EXPORTING dump = dump node = child kind = kind base = inner list = list
@@ -12779,7 +12712,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-kind <> component_kind.
         text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: only components are compiled in CONSTANTS BEGIN OF yet|.
-        not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = child i_message = message CHANGING c_self = context ).
         CONTINUE.
       ENDIF.
       value_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `Value` ).
@@ -12797,7 +12730,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF statement-variable = 0.
         text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = child i_message = message CHANGING c_self = context ).
         CONTINUE.
       ENDIF.
       statement-value = declared_value( EXPORTING dump = dump statement = child value_node = value_node
@@ -12869,7 +12802,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF id = 0.
         text = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
         message = |{ text }: only a component that CONSTANTS BEGIN OF declares is compiled as VALUE yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       ENDIF.
       RETURN.
     ENDIF.
@@ -12917,7 +12850,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         OR ( value_source-kind <> `literal` AND value_source-kind <> `variable` ).
       text = zabap2g_tree=>text( i_dump = dump i_node = value_node ).
       message = |{ text }: only a literal or a constant is compiled as VALUE yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       id = 0.
     ENDIF.
   ENDMETHOD.
@@ -12988,7 +12921,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           exact = abap_true.
         WHEN OTHERS.
           message = |{ text }: only MOVE [EXACT] source TO target and MOVE source ?TO target are compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
       ENDCASE.
     ENDIF.
@@ -13008,14 +12941,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
             operator = `=`.
           ELSE.
             message = |{ text }: only COMPUTE [EXACT] target = source is compiled yet|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
           ENDIF.
       ENDCASE.
     ENDIF.
     message = |{ text }: only variable = literal, variable or arithmetic expression is compiled yet|.
     IF targets < 1 OR sources <> 1 OR ( targets > 1 AND keyword = `MOVE` ).
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF targets > 1.
@@ -13024,12 +12957,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       LOOP AT target_nodes INTO child.
         IF zabap2g_tree=>child_of_kind( i_dump = dump i_node = child i_level = `expression` i_kind = `InlineData` ) <> 0.
           message = |{ text }: an inline declaration is not compiled as a target of a multiple assignment|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
         IF zabap2g_cst=>first_expression( dump = dump node = child kind = `TableExpression` ) <> 0.
           message = |{ text }: a table expression is not compiled as a target of a multiple assignment|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       ENDLOOP.
@@ -13042,7 +12975,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     CASE operator.
       WHEN `=` OR `+=` OR `-=` OR `*=` OR `/=` OR `&&=`.
       WHEN OTHERS.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
 
@@ -13172,7 +13105,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           IF message IS NOT INITIAL.
             text = zabap2g_tree=>text( i_dump = dump i_node = node ).
             message = |{ text }: { message }|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           ENDIF.
         ELSEIF statement-value <> 0.
           statement-options = row_options( ir = ir value = statement-value ).
@@ -13369,7 +13302,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           IF message IS NOT INITIAL.
             text = zabap2g_tree=>text( i_dump = dump i_node = node ).
             message = |{ text }: { message }|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
           ENDIF.
           index = index - 1.
@@ -13416,7 +13349,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " the obsolete forms of ADD with THEN … UNTIL, GIVING and ACCORDING TO
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only { form } is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -13459,7 +13392,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF id = -1.
       id = 0.
       message = |{ text }: only a variable, a component or a subfield is compiled as target yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -13479,7 +13412,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF ( text <> `DATA` AND text <> `FINAL` ) OR field_node = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only DATA( ) and FINAL( ) are compiled as an inline declaration yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE dump-nodes INTO row INDEX field_node.
@@ -13509,12 +13442,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF target_source-type <> `dref`.
       text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: REFERENCE INTO is compiled only into a typed data reference yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       id = 0.
     ELSEIF bound_to_group( ir = ir source = id context = context ) = abap_true.
       text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: REFERENCE INTO a reference to the key of a group is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       id = 0.
     ENDIF.
   ENDMETHOD.
@@ -13558,7 +13491,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     text = zabap2g_tree=>text( i_dump = dump i_node = inner ).
     message = |{ text }: only a { target-type } of a compatible type is compiled as the source of a { target-type } yet|.
     IF operator <> `=`.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     chain = call_chain( dump = dump node = inner context = context ).
@@ -13604,7 +13537,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF id = -1 OR chain = 0.
         id = 0.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF id = 0.
@@ -13630,7 +13563,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = 0.
     ENDIF.
     IF id = 0.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -13861,7 +13794,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF reason IS NOT INITIAL.
       id = 0.
       message = |{ text }: { reason }|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -13979,7 +13912,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       failed = abap_true.
     ENDIF.
     IF failed = abap_true.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     statement-kind = kind.
@@ -14017,7 +13950,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         message = |{ text }: { component-name }: { no_order }|.
       ENDIF.
       IF message IS NOT INITIAL.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       statement-options = |{ statement-options } sorted_by:{ path }|.
@@ -14077,7 +14010,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                   CHANGING ir = ir statement = statement ).
         IF message IS NOT INITIAL.
           message = |{ text }: { message }|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
         statement-options = statement-options && ` convert`.
@@ -14160,7 +14093,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN OTHERS.
         text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |{ text }: only COLLECT wa INTO itab, with ASSIGNING or REFERENCE INTO, is compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     READ TABLE children INTO row_node INDEX 2.
@@ -14297,7 +14230,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         READ TABLE ir-sources INTO operand INDEX statement-value.
         IF operand-type <> `c` AND operand-type <> `string`.
           message = |{ text }: only an operand of type c or string is compiled|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       ELSEIF row-kind = `Target`.
@@ -14309,7 +14242,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         READ TABLE ir-sources INTO operand INDEX statement-variable.
         IF operand-type <> `x` AND operand-type <> `xstring`.
           message = |{ text }: only a target of type x or xstring is compiled|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       ENDIF.
@@ -14339,7 +14272,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN OTHERS.
         text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |SET COUNTRY of { text }: only a character-like operand is compiled|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -14366,7 +14299,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       WHEN OTHERS.
         message = |{ text }: only TRANSLATE ... TO UPPER CASE, TO LOWER CASE and USING are compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     children = zabap2g_tree=>children( i_dump = dump i_node = node ).
@@ -14383,7 +14316,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN OTHERS.
         text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |TRANSLATE { text }: only a target of type c, n, d, t or string is compiled|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -14483,7 +14416,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO operand INDEX statement-variable.
     IF find( val = kinds sub = | { operand-type } | ) = -1.
       message = |{ text }: the data object of type { operand-type } is not compiled here|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF statement-value <> 0.
@@ -14492,12 +14425,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CASE operand-type.
           WHEN `structure` OR `table` OR `ref` OR ``.
             message = |{ text }: a number of places that is not elementary is not compiled here|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
       ELSEIF find( val = kinds sub = | { operand-type } | ) = -1.
         message = |{ text }: an operand of type { operand-type } is not compiled here|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -14505,7 +14438,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO operand INDEX statement-target.
       IF find( val = kinds sub = | { operand-type } | ) = -1.
         message = |{ text }: an operand of type { operand-type } is not compiled here|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -14604,7 +14537,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF lines_of = abap_true.
       IF lines( ids ) > 0.
         message = |{ text }: operands beside LINES OF are not compiled|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       row_id = text_row( EXPORTING dump = dump statement = node table = table byte = byte split = abap_false
@@ -14642,7 +14575,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO operand INDEX id.
       IF find( val = kinds sub = | { operand-type } | ) = -1.
         message = |{ text }: an operand of type { operand-type } is not compiled here|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDLOOP.
@@ -14779,7 +14712,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             ENDIF.
           WHEN `INTO` OR `SUBMATCHES` OR `OCCURENCE` OR `OCCURENCES`.
             message = |{ text }: { keyword } with { word } is not compiled yet|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
         before = previous.
@@ -14790,7 +14723,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         word = upper_text( dump = dump node = child ).
         IF word = `REGEX` OR word = `PCRE`.
           message = |{ text }: { keyword } with { word } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
         CONTINUE.
@@ -14831,7 +14764,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDCASE.
       IF role IS INITIAL.
         message = |{ text }: { keyword } with { previous } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF role = `sub`.
@@ -14886,7 +14819,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF statement-variable = 0 OR ( keyword = `FIND` AND has_sub = abap_false ).
       message = |{ text }: only FIND and REPLACE with a substring and REPLACE SECTION are compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " the texts character-like, byte-like in byte mode; the numbers and the results elementary
@@ -14915,14 +14848,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSEIF entry-kind = `sub` OR entry-kind = `with` OR entry-kind = `object`.
         IF find( val = kinds sub = | { operand-type } | ) = -1.
           message = |{ text }: an operand of type { operand-type } is not compiled here|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       ELSE.
         CASE operand-type.
           WHEN `structure` OR `table` OR `ref` OR ``.
             message = |{ text }: an operand that is not elementary is not compiled here|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
       ENDIF.
@@ -14934,7 +14867,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-tables INTO table_row INDEX table_source-table.
       IF table_row-kind <> `standard` OR table_row-secondary IS NOT INITIAL.
         message = |{ text }: { keyword } ... IN TABLE takes a standard table without secondary keys|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF kinds = ` x xstring `.
@@ -14964,7 +14897,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                             CHANGING ir = ir ) = abap_false.
         message = |{ text }: RESULTS into other than a structure or a table of the type of MATCH_RESULT or REPL_RESULT |
           && |is not compiled|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -15112,14 +15045,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF previous = `OF`.
         IF operand-type <> `x` AND operand-type <> `xstring`.
           message = |{ text }: a byte string of type { operand-type } is not compiled here|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       ELSE.
         CASE operand-type.
           WHEN `structure` OR `table` OR `ref` OR ``.
             message = |{ text }: an operand that is not elementary is not compiled here|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
       ENDIF.
@@ -15128,7 +15061,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             OR `calculation` OR `string_function`.
         WHEN OTHERS.
           message = |{ text }: an operand that is not a data object, a calculation or a function is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
       ENDCASE.
     ENDLOOP.
@@ -15180,7 +15113,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF describe-variable = -1.
         describe-variable = 0.
         word = |{ word }: only a table variable is compiled as the table of DESCRIBE TABLE yet|.
-        not_compiled( EXPORTING dump = dump node = node message = word CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = word CHANGING c_self = context ).
       ENDIF.
     ENDIF.
     IF describe-variable = 0.
@@ -15361,7 +15294,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             statement-options = ` character `.
           WHEN OTHERS.
             message = |{ text }: only DESCRIBE FIELD with TYPE, COMPONENTS, LENGTH and DECIMALS is compiled yet|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
         CONTINUE.
@@ -15385,7 +15318,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             " a subfield of a structure that is all of its first fragment, a c of its length
           WHEN OTHERS.
             message = |{ text }: an operand that is not a data object is not compiled yet|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
         " a structure, a table and a data reference are described as a whole,
@@ -15411,7 +15344,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CASE operand-type.
           WHEN `structure` OR `table` OR `dref` OR `ref` OR ``.
             message = |{ text }: an operand that is not elementary is not compiled here|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
       ENDIF.
@@ -15422,7 +15355,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = character_view( EXPORTING id = statement-value CHANGING ir = ir ).
       IF id = statement-value.
         message = |{ text }: IN CHARACTER MODE of a data object that is not flat and character-like is a syntax error|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -15520,7 +15453,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         message = |{ text }: only OPEN DATASET name FOR INPUT or FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX |
           && |LINEFEED, READ DATASET name INTO s, TRANSFER s TO name [NO END OF LINE] and CLOSE DATASET name are |
           && |compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     READ TABLE children INTO child INDEX name.
@@ -15545,7 +15478,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         statement-variable = 0.
         text = zabap2g_tree=>text( i_dump = dump i_node = child ).
         message = |{ text }: only a variable of type string is compiled as the target of READ DATASET yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -15584,7 +15517,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         kinds = ` x xstring `.
       WHEN OTHERS.
         message = |{ text }: only SPLIT dobj AT sep INTO TABLE itab, in character or in byte mode, is compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     statement-kind = `split`.
@@ -15611,7 +15544,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF statement-variable <> 0 AND operand-type <> `table`.
         statement-variable = 0.
         message = |{ text }: the inline declaration is not a table|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       ENDIF.
     ELSE.
       statement-variable = table_operand( EXPORTING dump = dump statement = node node = child
@@ -15635,7 +15568,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO operand INDEX id.
       IF find( val = kinds sub = | { operand-type } | ) = -1.
         message = |{ text }: an operand of type { operand-type } is not compiled here|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDLOOP.
@@ -15749,7 +15682,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF argument = 0.
       message = |{ text }: concat_lines_of( ) without a table|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     chain = call_chain( dump = dump node = argument context = context ).
@@ -15773,7 +15706,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO operand INDEX separator.
       IF find( val = ` c n d t string ` sub = | { operand-type } | ) = -1.
         message = |{ text }: a separator of type { operand-type } is not compiled here|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -15834,7 +15767,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value-type <> `string`.
       id = 0.
       message = |{ text }: an operand of another type than string is not compiled here yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -15979,7 +15912,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         number = keyword_number( option = option keyword = keyword ).
         IF number IS INITIAL.
           message = |{ upper } = { keyword }: the keyword is not compiled|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           failed = abap_true.
           CONTINUE.
         ENDIF.
@@ -16005,7 +15938,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           value = zabap2g_ir=>add_source( EXPORTING source = setting CHANGING ir = ir ).
         ELSE.
           message = |{ what } { text }: only a data object in parentheses is compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         ENDIF.
       ELSEIF ( option = `width` OR option = `decimals` OR option = `exponent` )
           AND is_calculated( dump = dump node = value_node ) = abap_true.
@@ -16032,7 +15965,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             OR `substring` OR `call` OR `conversion`.
         WHEN OTHERS.
           message = |{ what } { text }: only a keyword, a literal, a data object, a call, CONV or EXACT is compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           failed = abap_true.
           CONTINUE.
       ENDCASE.
@@ -16424,7 +16357,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     message = |operand of && { text }: only a literal, a data object, a function, a call or a template is compiled yet|.
-    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
   ENDMETHOD.
 
   METHOD is_template_part.
@@ -16447,7 +16380,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF fits = abap_false.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only a literal, an elementary data object, a function, a call, CONV, EXACT or a template is compiled as a part yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -16585,12 +16518,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-tables INTO table_row INDEX value-table.
     IF split = abap_true AND ( table_row-kind <> `standard` OR table_row-secondary IS NOT INITIAL ).
       message = |{ text }: SPLIT ... INTO TABLE takes a standard table without secondary keys|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF table_row-kind = `hashed`.
       message = |{ text }: CONCATENATE LINES OF and concat_lines_of( ) take an index table, not a hashed one|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     row_source-kind = `variable`.
@@ -16612,7 +16545,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         AND ( byte = abap_true OR split = abap_true OR find( val = row_source-type sub = `:` ) < 0 ).
       id = 0.
       message = |{ text }: a row of type { row_source-type } is not compiled here|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -16633,7 +16566,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     name = to_lower( name ).
     IF row-kind = `Dynamic`.
       message = |{ name }: a key named dynamically is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF name = `primary_key`.
@@ -16663,7 +16596,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF found = 0.
       message = |{ plain_name( table_source-name ) }: the key { name } is not found|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     table_source-table = found.
@@ -16870,7 +16803,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         OR ( target_node = 0 AND symbol_node = 0 AND reference_node = 0 AND no_fields = abap_false ).
       message = |{ text }: only LOOP AT itab INTO wa, ASSIGNING <fs> [ELSE UNASSIGN], REFERENCE INTO dref or |
           && |TRANSPORTING NO FIELDS, with FROM, TO, STEP, WHERE and GROUP BY, is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
       blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
@@ -16894,7 +16827,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR loop_key.
       IF statement-index = 0.
         message = |{ text }: no loop over groups around it that is compiled has the group { group_name }|.
-        not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
         blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
@@ -16987,7 +16920,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         " another kind is a syntax error
         IF ( work-type = `table` AND table-row_type <> `table` ) OR ( work-type <> `table` AND table-row_type = `table` ).
           message = |{ text }: a work area of another type than the row type of the table is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
           blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
           RETURN.
         ENDIF.
@@ -17007,7 +16940,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           message = structure_move( ir = ir target = work value = new_row ).
           IF message IS NOT INITIAL.
             message = |{ text }: { message }|.
-            not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
             blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
             RETURN.
           ENDIF.
@@ -17019,7 +16952,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                 CHANGING ir = ir ).
           IF message IS NOT INITIAL.
             message = |{ text }: { message }|.
-            not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
             blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
             RETURN.
           ENDIF.
@@ -17116,7 +17049,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF value-kind <> `literal` AND value-kind <> `variable` AND value-kind <> `component`
           AND value-kind <> `system_field` AND value-kind <> `calculation`.
         message = |{ text }: TO with this operand of type i is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
         blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
@@ -17268,7 +17201,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     IF message IS NOT INITIAL.
-      not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -17306,7 +17239,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF value-type = `dref` AND grouping-order IS NOT INITIAL.
         message = |{ text }: an order by references is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       component-type = value-type.
@@ -17354,7 +17287,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       loop_key-group = target_source-name.
       IF grouping-assigning = abap_true AND plain_name( target_source-name ) <> target_source-name.
         message = |{ text }: a group assigned to a field symbol or a reference that another procedure uses too is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       loop_key-bound = grouping-assigning.
@@ -17423,7 +17356,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF message IS NOT INITIAL.
       message = |{ text }: { message }|.
-      not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = loop_node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -17573,7 +17506,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
     ENDCASE.
     IF message IS NOT INITIAL.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     ok = abap_true.
@@ -17820,13 +17753,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF count = 0 OR statement-options IS INITIAL OR dynamic = abap_true
         OR ( row-kind = `At` AND name IS INITIAL ).
       message = |{ text }: only AT FIRST, AT LAST, AT NEW comp and AT END OF comp in a LOOP AT itab are compiled yet|.
-      not_compiled( EXPORTING dump = dump node = at_node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = at_node i_message = message CHANGING c_self = context ).
       blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
     IF loop_key-converted = abap_true.
       message = |{ text }: a control level with a work area of another type than the row type is not compiled|.
-      not_compiled( EXPORTING dump = dump node = at_node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = at_node i_message = message CHANGING c_self = context ).
       blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
@@ -17837,7 +17770,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       component = zabap2g_ir=>key_component( ir = ir table = loop_key-table path = path ).
       IF component-structure = 0 OR component-type = `ref`.
         message = |{ text }: the component { name } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = at_node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = at_node i_message = message CHANGING c_self = context ).
         blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
@@ -17848,7 +17781,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           WHEN `c` OR `n` OR `d` OR `t` OR `x`.
           WHEN OTHERS.
             message = |{ text }: the subfield { name } is not compiled yet|.
-            not_compiled( EXPORTING dump = dump node = at_node message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = at_node i_message = message CHANGING c_self = context ).
             blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
             RETURN.
         ENDCASE.
@@ -17904,7 +17837,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF loop_key-converted = abap_true.
         message = `SUM: a work area of another type than the row type is not compiled`.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       statement-index = loop_key-level.
@@ -18198,242 +18131,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDCASE.
   ENDMETHOD.
 
-  METHOD read_statement.
-    DATA parts TYPE zabap2g_read_table=>t_self.
-    DATA position TYPE i.
-    DATA text TYPE string.
-    DATA message TYPE string.
-    DATA moves TYPE i.
-    DATA items TYPE ty_strings.
-    DATA names TYPE ty_strings.
-    DATA name TYPE string.
-    DATA path TYPE string.
-    DATA offset TYPE string.
-    DATA length TYPE string.
-    DATA kind TYPE string.
-    DATA count TYPE i.
-    DATA findings TYPE i.
-    DATA id TYPE i.
-    DATA link TYPE i.
-    DATA last TYPE i.
-    DATA statement TYPE zabap2g_ir=>ty_statement.
-    DATA conversion TYPE zabap2g_ir=>ty_statement.
-    DATA table_source TYPE zabap2g_ir=>ty_source.
-    DATA table TYPE zabap2g_ir=>ty_table.
-    DATA work TYPE zabap2g_ir=>ty_source.
-    DATA new_row TYPE zabap2g_ir=>ty_source.
-    DATA component TYPE zabap2g_ir=>ty_component.
-    DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA same TYPE abap_bool.
-    DATA ok TYPE abap_bool.
-
-    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
-    parts = zabap2g_read_table=>parse( i_dump = dump i_node = node ).
-    IF zabap2g_read_table=>is_compiled( parts ) = abap_false.
-      message = |{ text }: only READ TABLE itab INTO wa, ASSIGNING <fs>, REFERENCE INTO dref or TRANSPORTING NO FIELDS with INDEX, FROM, |
-          && |WITH TABLE KEY, WITH KEY or WHERE is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-      RETURN.
-    ENDIF.
-    IF parts-compares_all = abap_true.
-      statement-options = ` compare_all`.
-    ENDIF.
-
-    statement-kind = `read`.
-    statement-variable = built_operand( EXPORTING dump = dump statement = node node = parts-table
-                                        CHANGING ir = ir context = context ).
-    IF statement-variable <> 0 AND parts-key <> 0.
-      statement-variable = by_key( EXPORTING dump = dump statement = node id = statement-variable node = parts-key
-                                   CHANGING ir = ir context = context ).
-    ENDIF.
-    IF statement-variable = 0.
-      RETURN.
-    ENDIF.
-    READ TABLE ir-sources INTO table_source INDEX statement-variable.
-    READ TABLE ir-tables INTO table INDEX table_source-table.
-    findings = lines( context-findings ).
-
-    IF parts-condition <> 0.
-      " the first row a condition selects: its operands evaluated once, before the search. label and otherwise are
-      " those of the conversion into the work area, so the variable that stands for the row is value
-      statement-options = statement-options && ` where`.
-      IF where_condition( EXPORTING dump = dump statement = node node = parts-condition table = table_source-table
-                          CHANGING ir = ir context = context row = statement ) = abap_false.
-        RETURN.
-      ENDIF.
-      statement-value = statement-label.
-      statement-label = 0.
-      moves = statement-body.
-      freeze_condition( EXPORTING dump = dump statement = node id = statement-condition row = statement-value
-                                  list = list
-                        CHANGING ir = ir moves = moves ).
-      where_key( EXPORTING table = table_source-table list = list
-                 CHANGING ir = ir statement = statement moves = moves ).
-      statement-body = moves.
-    ELSE.
-      " the row: its line number, a work area or the key row
-      ok = read_row( EXPORTING dump = dump node = node list = list declare = list table = table_source-table
-                               index_node = parts-index from_node = parts-from key_names = parts-key_names
-                               key_nodes = parts-key_values table_key = parts-is_table_key binary = parts-is_binary_search
-                     CHANGING statement = statement ir = ir context = context ).
-      IF ok = abap_false.
-        RETURN.
-      ENDIF.
-    ENDIF.
-
-    " ASSIGNING <fs> and REFERENCE INTO dref: the field symbol or the reference points at the row found
-    IF parts-field_symbol <> 0 OR parts-reference <> 0.
-      IF parts-compared IS NOT INITIAL OR parts-transported IS NOT INITIAL.
-        message = |{ text }: COMPARING and TRANSPORTING with ASSIGNING and REFERENCE INTO are not compiled|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-        RETURN.
-      ENDIF.
-      IF parts-field_symbol <> 0.
-        statement-target = field_symbol_target( EXPORTING dump = dump statement = node node = parts-field_symbol list = list
-                                                CHANGING ir = ir context = context ).
-      ELSE.
-        statement-target = reference_target( EXPORTING dump = dump statement = node node = parts-reference list = list
-                                             CHANGING ir = ir context = context ).
-      ENDIF.
-      IF statement-target = 0.
-        RETURN.
-      ENDIF.
-      statement-options = statement-options && ` assigning`.
-      IF parts-unassigns = abap_true.
-        statement-options = statement-options && ` unassign`.
-      ENDIF.
-      flow_pointer( EXPORTING dump = dump target = statement-target table = table_source-table
-                    CHANGING ir = ir context = context ).
-      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-      RETURN.
-    ENDIF.
-
-    " the result: the work area, copied or converted, and the components compared and taken
-    IF parts-work_area <> 0 AND parts-transports_nothing = abap_false.
-      statement-target = work_target( EXPORTING dump = dump statement = node node = parts-work_area list = list
-                                      CHANGING ir = ir context = context ).
-      IF statement-target = 0.
-        RETURN.
-      ENDIF.
-      READ TABLE ir-sources INTO work INDEX statement-target.
-      same = abap_false.
-      IF work-kind = `substring`.
-        same = abap_false.
-      ELSEIF table-row_type = `structure`.
-        IF work-type = `structure`.
-          same = compatible( ir = ir a = table-row_structure b = work-structure ).
-        ENDIF.
-      ELSEIF work-type = table-row_type AND work-length = table-row_length AND work-decimals = table-row_decimals
-          AND work-table = table-row_table.
-        same = abap_true.
-      ENDIF.
-      IF same = abap_false.
-        " a table row into a table work area of another type is moved as tables are (table_move); a table and
-        " another kind is a syntax error
-        IF ( work-type = `table` AND table-row_type <> `table` ) OR ( work-type <> `table` AND table-row_type = `table` )
-            OR parts-compared IS NOT INITIAL
-            OR parts-transported IS NOT INITIAL OR find( val = statement-options sub = ` compare_all` ) >= 0.
-          message = |{ text }: a work area of another type than the row type of the table is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-          RETURN.
-        ENDIF.
-        " the row found moved into the work area, a variable of the list otherwise
-        CLEAR new_row.
-        new_row-kind = `variable`.
-        new_row-type = table-row_type.
-        new_row-length = table-row_length.
-        new_row-decimals = table-row_decimals.
-        new_row-structure = table-row_structure.
-        new_row-table = table-row_table.
-        count = lines( ir-sources ).
-        new_row-name = |%found{ count }|.
-        statement-label = zabap2g_ir=>add_source( EXPORTING source = new_row CHANGING ir = ir ).
-        IF table-row_type = `structure` OR work-type = `structure`.
-          READ TABLE ir-sources INTO new_row INDEX statement-label.
-          message = structure_move( ir = ir target = work value = new_row ).
-          IF message IS NOT INITIAL.
-            message = |{ text }: { message }|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-            RETURN.
-          ENDIF.
-        ENDIF.
-        statement-otherwise = zabap2g_ir=>new_list( CHANGING ir = ir ).
-        IF work-type = `table`.
-          message = table_move( EXPORTING target = statement-target value = statement-label
-                                          list = statement-otherwise exact = abap_false
-                                CHANGING ir = ir ).
-          IF message IS NOT INITIAL.
-            message = |{ text }: { message }|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-            RETURN.
-          ENDIF.
-        ELSE.
-          CLEAR conversion.
-          conversion-kind = `move`.
-          conversion-variable = statement-target.
-          conversion-value = statement-label.
-          zabap2g_ir=>append_statement( EXPORTING list = statement-otherwise statement = conversion CHANGING ir = ir ).
-        ENDIF.
-      ENDIF.
-    ENDIF.
-    " the components of COMPARING, then of TRANSPORTING, as arguments compare and transport of the work area
-    IF statement-target <> 0.
-      LOOP AT parts-compared INTO name.
-        kind = |compare { name }|.
-        APPEND kind TO items.
-      ENDLOOP.
-      IF parts-transports_all = abap_false.
-        LOOP AT parts-transported INTO name.
-          kind = |transport { name }|.
-          APPEND kind TO items.
-        ENDLOOP.
-      ENDIF.
-    ENDIF.
-    LOOP AT items INTO kind.
-      position = find( val = kind sub = ` ` ).
-      name = kind+position.
-      name = name+1.
-      kind = kind+0(position).
-      IF kind = `transport` AND find( val = statement-options sub = ` transporting` ) < 0.
-        statement-options = statement-options && ` transporting`.
-      ENDIF.
-      split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
-      IF offset IS NOT INITIAL OR length IS NOT INITIAL.
-        " a subfield of a flat character-like component, with its offset and length behind the component
-        CLEAR names.
-        APPEND name TO names.
-        id = statement-target.
-        IF component_arguments( EXPORTING dump = dump statement = node names = names kind = kind
-                                          table = table_source-table source = id
-                                CHANGING ir = ir context = context row = statement ) = abap_false.
-          RETURN.
-        ENDIF.
-        CONTINUE.
-      ENDIF.
-      IF kind = `compare`.
-        object_path( EXPORTING dump = dump type = table-row_type structure = table-row_structure
-                               table = table-row_table
-                     CHANGING path = path ir = ir context = context ).
-      ENDIF.
-      component = zabap2g_ir=>key_component( ir = ir table = table_source-table path = path ).
-      " a table, or a structure that holds one, is compared by the comparator of its type (row_comparisons) and
-      " taken as tables are moved (read_table)
-      IF component-structure = 0.
-        message = |{ text }: the component { name } of COMPARING or TRANSPORTING is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-        RETURN.
-      ENDIF.
-      link = statement-arguments.
-      zabap2g_ir=>append_argument( EXPORTING source = statement-target CHANGING ir = ir first = link ).
-      statement-arguments = link.
-      last = lines( ir-arguments ).
-      READ TABLE ir-arguments INTO argument INDEX last.
-      argument-kind = |{ kind } { path }|.
-      MODIFY ir-arguments FROM argument INDEX last.
-    ENDLOOP.
-    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-  ENDMETHOD.
-
   METHOD table_function.
     DATA param TYPE i.
     DATA argument TYPE i.
@@ -18462,7 +18159,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     text = zabap2g_tree=>text( i_dump = dump i_node = node ).
     IF context-where_row <> 0.
       message = |{ text }: { name }( ) in a condition of WHERE is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " the argument: a table, a variable, a component or what other table expressions give, with the table expression
@@ -18496,7 +18193,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF expression_node = 0 OR designators IS INITIAL.
       message = |{ text }: only { name }( ) of a table expression on a table variable or a table component is |
           && |compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " a row in front that does not exist raises nothing
@@ -18522,7 +18219,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF table_id = -1 OR table_source-type <> `table` OR table_source-kind = `substring`.
       message = |{ text }: only a table variable or a table component is compiled as the table yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       context-ahead = saved.
       RETURN.
     ENDIF.
@@ -18555,7 +18252,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       LOOP AT ir-sources INTO operand FROM before.
         IF operand-kind = `call` AND ahead = 0.
           message = |{ text }: in { name }( ) of a chain, a method call inside the brackets is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           context-ahead = saved.
           RETURN.
         ENDIF.
@@ -18591,6 +18288,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA key_nodes TYPE zabap2g_ir=>ty_ids.
     DATA key_names TYPE ty_strings.
     DATA index_node TYPE i.
+    DATA search TYPE zabap2g_row_search=>t_self.
     DATA table_source TYPE zabap2g_ir=>ty_source.
 
     ok = abap_false.
@@ -18638,15 +18336,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF unsupported = abap_true.
       message = |{ what }, only a line number or a free key of components is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
     READ TABLE ir-sources INTO table_source INDEX read-variable.
-    ok = read_row( EXPORTING dump = dump node = statement list = list declare = declare table = table_source-table
-                             index_node = index_node from_node = 0 key_names = key_names key_nodes = key_nodes
-                             table_key = abap_false binary = abap_false
-                   CHANGING statement = read ir = ir context = context ).
+    search-node = statement.
+    search-table_type = table_source-table.
+    search-row-index = index_node.
+    search-row-key_names = key_names.
+    search-row-key_values = key_nodes.
+    search-list = list.
+    search-declarations = declare.
+    search-statement = read.
+    zabap2g_row_search=>lower( EXPORTING i_dump = dump CHANGING c_self = search c_ir = ir c_context = context ).
+    read = search-statement.
+    ok = zabap2g_row_search=>is_compiled( i_self = search i_ir = ir ).
   ENDMETHOD.
 
   METHOD table_line.
@@ -18670,7 +18375,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO table_source INDEX base.
     IF table_source-type <> `table` OR context-declare = 0.
       message = |{ text }: a table expression is compiled only on a table yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE ir-tables INTO table INDEX table_source-table.
@@ -18690,7 +18395,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT ir-sources INTO operand FROM before.
       IF operand-kind = `call` AND context-ahead = 0.
         message = |{ what }, a method call inside the brackets is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDLOOP.
@@ -18809,262 +18514,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     line = abap_true.
-  ENDMETHOD.
-
-  METHOD read_row.
-    DATA text TYPE string.
-    DATA key_rows TYPE ty_key_rows.
-    DATA key_row TYPE ty_key_row.
-    DATA row_number TYPE i.
-    DATA placed TYPE abap_bool.
-    DATA called TYPE abap_bool.
-    DATA message TYPE string.
-    DATA table_row TYPE zabap2g_ir=>ty_table.
-    DATA value TYPE zabap2g_ir=>ty_source.
-    DATA new_row TYPE zabap2g_ir=>ty_source.
-    DATA declaration TYPE zabap2g_ir=>ty_statement.
-    DATA conversion TYPE zabap2g_ir=>ty_statement.
-    DATA component TYPE zabap2g_ir=>ty_component.
-    DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA count TYPE i.
-    DATA id TYPE i.
-    DATA position TYPE i.
-    DATA value_node TYPE i.
-    DATA into_list TYPE i.
-    DATA findings TYPE i.
-    DATA before TYPE i.
-    DATA link TYPE i.
-    DATA last TYPE i.
-    DATA name TYPE string.
-    DATA path TYPE string.
-    DATA offset TYPE string.
-    DATA length TYPE string.
-    DATA kind TYPE string.
-    DATA ahead TYPE i.
-
-    ok = abap_false.
-    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
-    READ TABLE ir-tables INTO table_row INDEX table.
-    findings = lines( context-findings ).
-    " for the operands of this row only: a table expression in them has a list of its own
-    ahead = context-ahead.
-    context-ahead = 0.
-    IF index_node <> 0.
-      statement-options = statement-options && ` index`.
-      IF ahead <> 0 AND calls_method( dump = dump node = index_node context = context ) = abap_true.
-        CLEAR new_row.
-        new_row-type = `i`.
-        statement-index = argument_variable( EXPORTING type = new_row CHANGING ir = ir context = context ).
-        assign( EXPORTING dump = dump node = node target_node = 0 target_id = statement-index source_node = index_node
-                          inline_node = 0 operator = `=` exact = abap_false calculation = abap_false list = ahead
-                CHANGING ir = ir context = context ).
-        IF lines( context-findings ) > findings.
-          statement-index = 0.
-        ENDIF.
-      ELSEIF is_arithmetic( dump = dump node = index_node ) = abap_true.
-        statement-index = int_calculation( EXPORTING dump = dump statement = node node = index_node
-                                           CHANGING ir = ir context = context ).
-      ELSE.
-        before = lines( ir-sources ) + 1.
-        statement-index = source( EXPORTING dump = dump statement = node node = index_node what = `index`
-                                  CHANGING ir = ir context = context ).
-        READ TABLE ir-sources INTO value INDEX statement-index.
-        IF statement-index <> 0 AND value-type <> `i`.
-          " converted to i only where the table has rows
-          CLEAR new_row.
-          new_row-kind = `variable`.
-          new_row-type = `i`.
-          count = lines( ir-sources ).
-          new_row-name = |%index{ count }|.
-          id = zabap2g_ir=>add_source( EXPORTING source = new_row CHANGING ir = ir ).
-          CLEAR declaration.
-          declaration-kind = `data`.
-          declaration-variable = id.
-          zabap2g_ir=>append_statement( EXPORTING list = declare statement = declaration CHANGING ir = ir ).
-          statement-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
-          CLEAR conversion.
-          conversion-kind = `move`.
-          conversion-variable = id.
-          conversion-value = statement-index.
-          zabap2g_ir=>append_statement( EXPORTING list = statement-body statement = conversion CHANGING ir = ir ).
-          statement-index = id.
-          line_checks( EXPORTING list = list from = before CHANGING ir = ir ).
-        ENDIF.
-      ENDIF.
-      IF statement-index = 0.
-        context-ahead = ahead.
-        RETURN.
-      ENDIF.
-    ELSEIF from_node <> 0.
-      statement-options = statement-options && ` from`.
-      statement-value = row_operand( EXPORTING dump = dump statement = node node = from_node
-                                               table = table
-                                     CHANGING ir = ir context = context ).
-      IF statement-value = 0.
-        context-ahead = ahead.
-        RETURN.
-      ENDIF.
-    ELSE.
-      IF table_key = abap_true.
-        statement-options = statement-options && ` key`.
-      ELSE.
-        statement-options = statement-options && ` free`.
-      ENDIF.
-      IF binary = abap_true.
-        statement-options = statement-options && ` binary`.
-      ENDIF.
-      " the key row, a variable of the row type
-      CLEAR new_row.
-      new_row-kind = `variable`.
-      new_row-type = table_row-row_type.
-      new_row-length = table_row-row_length.
-      new_row-decimals = table_row-row_decimals.
-      new_row-structure = table_row-row_structure.
-      new_row-table = table_row-row_table.
-      count = lines( ir-sources ).
-      new_row-name = |%key{ count }|.
-      statement-value = zabap2g_ir=>add_source( EXPORTING source = new_row CHANGING ir = ir ).
-      CLEAR declaration.
-      declaration-kind = `data`.
-      declaration-variable = statement-value.
-      zabap2g_ir=>append_statement( EXPORTING list = declare statement = declaration CHANGING ir = ir ).
-      " the components of the row are all in this key row; an attribute behind one of them that is a reference is in a
-      " further one, as is one behind an attribute
-      key_row-source = statement-value.
-      LOOP AT key_names INTO name.
-        split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
-        IF find( val = path sub = `->` ) < 0.
-          APPEND path TO key_row-components.
-        ENDIF.
-      ENDLOOP.
-      APPEND key_row TO key_rows.
-      position = 0.
-      LOOP AT key_names INTO name.
-        position = position + 1.
-        READ TABLE key_nodes INTO value_node INDEX position.
-        split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
-        object_path( EXPORTING dump = dump type = table_row-row_type structure = table_row-row_structure
-                               table = table_row-row_table
-                     CHANGING path = path ir = ir context = context ).
-        component = zabap2g_ir=>key_component( ir = ir table = table path = path ).
-        IF component-structure = 0
-            OR ( component-type = `table` AND table_key = abap_true )
-            OR ( component-type = `structure` AND zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true ).
-          message = |{ text }: the key component { name } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-          context-ahead = ahead.
-          RETURN.
-        ENDIF.
-        IF binary = abap_true AND zabap2g_ir=>holds_reference( ir = ir type = component-type
-            structure = component-nested table = component-table ) = abap_true.
-          message = |{ text }: BINARY SEARCH by { name }: { no_order }|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-          context-ahead = ahead.
-          RETURN.
-        ENDIF.
-        row_number = 1.
-        IF find( val = path sub = `->*` ) > 0.
-          row_number = 0.
-          placed = abap_false.
-          LOOP AT key_rows INTO key_row.
-            row_number = row_number + 1.
-            placed = fits_key_row( path = path row = key_row ).
-            IF placed = abap_true.
-              EXIT.
-            ENDIF.
-          ENDLOOP.
-          IF placed = abap_false.
-            CLEAR key_row.
-            count = lines( ir-sources ).
-            new_row-name = |%key{ count }|.
-            key_row-source = zabap2g_ir=>add_source( EXPORTING source = new_row CHANGING ir = ir ).
-            declaration-variable = key_row-source.
-            zabap2g_ir=>append_statement( EXPORTING list = declare statement = declaration CHANGING ir = ir ).
-            APPEND key_row TO key_rows.
-            row_number = lines( key_rows ).
-          ENDIF.
-          READ TABLE key_row-components WITH KEY table_line = path TRANSPORTING NO FIELDS.
-          count = sy-subrc.
-          key_objects( EXPORTING path = path list = declare CHANGING row = key_row ir = ir ).
-          IF count <> 0 AND ( offset IS NOT INITIAL OR length IS NOT INITIAL ).
-            " the object has no start values, and a subfield is written into the characters there are
-            CLEAR conversion.
-            conversion-kind = `clear`.
-            conversion-variable = path_source( EXPORTING base = key_row-source path = path offset = `` length = ``
-                                               CHANGING ir = ir ).
-            zabap2g_ir=>append_statement( EXPORTING list = declare statement = conversion CHANGING ir = ir ).
-          ENDIF.
-          MODIFY key_rows FROM key_row INDEX row_number.
-        ELSE.
-          READ TABLE key_rows INTO key_row INDEX 1.
-        ENDIF.
-        id = path_source( EXPORTING base = key_row-source path = path offset = offset length = length
-                          CHANGING ir = ir ).
-        IF id = 0.
-          message = |{ text }: the key component { name } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-          context-ahead = ahead.
-          RETURN.
-        ENDIF.
-        " an arithmetic expression or a method is evaluated also for an empty table, any other operand
-        " converted only where the table has rows
-        called = calls_method( dump = dump node = value_node context = context ).
-        IF ahead <> 0 AND called = abap_true.
-          into_list = ahead.
-        ELSEIF called = abap_true OR is_arithmetic( dump = dump node = value_node ) = abap_true.
-          into_list = list.
-        ELSE.
-          IF statement-body = 0.
-            statement-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
-          ENDIF.
-          into_list = statement-body.
-        ENDIF.
-        before = lines( ir-sources ) + 1.
-        context-place = `key`.
-        assign( EXPORTING dump = dump node = node target_node = 0 target_id = id source_node = value_node
-                          inline_node = 0 operator = `=` exact = abap_false calculation = abap_false list = into_list
-                CHANGING ir = ir context = context ).
-        CLEAR context-place.
-        IF lines( context-findings ) > findings.
-          context-ahead = ahead.
-          RETURN.
-        ENDIF.
-        IF called = abap_true.
-          IF statement-body = 0.
-            statement-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
-          ENDIF.
-          convert_later( EXPORTING key = id list = into_list later = statement-body declare = declare CHANGING ir = ir ).
-        ENDIF.
-        IF into_list <> list AND into_list <> ahead.
-          line_checks( EXPORTING list = list from = before CHANGING ir = ir ).
-        ENDIF.
-        IF offset IS INITIAL AND length IS INITIAL.
-          kind = |free { path }|.
-        ELSE.
-          IF offset IS INITIAL.
-            offset = `0`.
-          ENDIF.
-          IF length IS INITIAL.
-            length = `0`.
-          ENDIF.
-          kind = |free { path } { offset } { length }|.
-        ENDIF.
-        IF row_number > 1.
-          " in a key row of its own, named by its source
-          kind = |object { key_row-source } { substring( val = kind off = 5 ) }|.
-        ENDIF.
-        link = statement-arguments.
-        zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
-        statement-arguments = link.
-        last = lines( ir-arguments ).
-        READ TABLE ir-arguments INTO argument INDEX last.
-        argument-kind = kind.
-        MODIFY ir-arguments FROM argument INDEX last.
-      ENDLOOP.
-    ENDIF.
-
-    context-ahead = ahead.
-    ok = abap_true.
   ENDMETHOD.
 
   METHOD line_checks.
@@ -19329,69 +18778,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     MODIFY ir-statements FROM moved INDEX entry-last.
   ENDMETHOD.
 
-  METHOD fits_key_row.
-    DATA references TYPE ty_strings.
-    DATA reference TYPE string.
-    DATA other TYPE string.
-    DATA position TYPE i.
-    DATA after TYPE i.
-
-    fits = abap_true.
-    " the references on the path against the components of the row
-    position = find( val = path sub = `->*` ).
-    WHILE position > 0.
-      reference = path+0(position).
-      APPEND reference TO references.
-      after = position + 3.
-      position = find( val = path sub = `->*` off = after ).
-    ENDWHILE.
-    LOOP AT row-components INTO other.
-      LOOP AT references INTO reference.
-        IF other = reference OR other = `table_line` OR find( val = reference sub = |{ other }-| ) = 0.
-          fits = abap_false.
-        ENDIF.
-      ENDLOOP.
-    ENDLOOP.
-    " the component against the references of the row
-    LOOP AT row-held INTO reference.
-      IF path = reference OR path = `table_line` OR find( val = reference sub = |{ path }-| ) = 0.
-        fits = abap_false.
-      ENDIF.
-    ENDLOOP.
-  ENDMETHOD.
-
-  METHOD key_objects.
-    DATA position TYPE i.
-    DATA after TYPE i.
-    DATA reference TYPE string.
-    DATA source TYPE zabap2g_ir=>ty_source.
-    DATA holder TYPE zabap2g_ir=>ty_source.
-    DATA statement TYPE zabap2g_ir=>ty_statement.
-
-    position = find( val = path sub = `->*` ).
-    WHILE position > 0.
-      reference = path+0(position).
-      READ TABLE row-held WITH KEY table_line = reference TRANSPORTING NO FIELDS.
-      IF sy-subrc <> 0.
-        APPEND reference TO row-held.
-        CLEAR statement.
-        statement-kind = `move`.
-        statement-variable = path_source( EXPORTING base = row-source path = reference offset = `` length = ``
-                                          CHANGING ir = ir ).
-        READ TABLE ir-sources INTO source INDEX statement-variable.
-        CLEAR holder.
-        holder-kind = `holder`.
-        holder-type = `dref`.
-        holder-table = source-table.
-        statement-value = zabap2g_ir=>add_source( EXPORTING source = holder CHANGING ir = ir ).
-        zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-      ENDIF.
-      after = position + 3.
-      position = find( val = path sub = `->*` off = after ).
-    ENDWHILE.
-    APPEND path TO row-components.
-  ENDMETHOD.
-
   METHOD split_component.
     DATA rest TYPE string.
     DATA position TYPE i.
@@ -19549,7 +18935,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF unsupported = abap_true.
       message = |{ text }: only MODIFY itab FROM wa [INDEX idx], MODIFY TABLE itab FROM wa, each with ASSIGNING or |
           && |REFERENCE INTO, and MODIFY itab FROM wa TRANSPORTING ... WHERE ... are compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -19835,7 +19221,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF unsupported = abap_true OR ( key_nodes IS NOT INITIAL AND table_word = abap_false ).
       message = |{ text }: only DELETE itab INDEX idx, DELETE TABLE itab FROM wa or WITH TABLE KEY, DELETE itab with |
           && |FROM, TO, STEP or WHERE and DELETE ADJACENT DUPLICATES are compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -19903,14 +19289,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF component-structure = 0 OR component-type = `table` OR offset IS NOT INITIAL OR length IS NOT INITIAL
             OR ( component-type = `structure` AND zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true ).
           message = |{ text }: the key component { name } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
         id = path_source( EXPORTING base = statement-value path = path offset = offset length = length
                           CHANGING ir = ir ).
         IF id = 0.
           message = |{ text }: the key component { name } is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
         IF is_arithmetic( dump = dump node = value_node ) = abap_true.
@@ -20035,7 +19421,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     message = value_move( EXPORTING target = variable value = id list = list CHANGING ir = ir ).
     IF message IS NOT INITIAL.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       variable = 0.
     ENDIF.
   ENDMETHOD.
@@ -20332,7 +19718,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                       CHANGING ir = ir ).
     IF id = 0.
       message = |{ text }: this component of the row in WHERE is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -20437,7 +19823,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value_node = 0 OR target_node = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only ASSIGN dobj TO <fs> and ASSIGN dref->* TO <fs> are compiled yet, not CASTING, RANGE or the other dynamic forms|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     context-place = `assign`.
@@ -20449,7 +19835,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF statement-value = -1.
         statement-value = 0.
         message = |{ zabap2g_tree=>text( i_dump = dump i_node = node ) }: what stands behind NEW is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       ENDIF.
     ELSE.
       statement-value = whole_comparand( EXPORTING dump = dump statement = node node = value_node
@@ -20468,7 +19854,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSEIF statement-options IS NOT INITIAL.
         text = zabap2g_tree=>text( i_dump = dump i_node = node ).
         message = |{ text }: ELSE UNASSIGN is compiled only with ASSIGN dref->* and ASSIGN itab[ ... ] yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -20486,7 +19872,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " what happens where there is nothing to assign is open
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: the field symbol points at the key of a group, only ASSIGN dobj and UNASSIGN are compiled for it yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -20507,7 +19893,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF source_node = 0 OR target_node = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: only GET REFERENCE OF dobj INTO dref is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     statement-kind = `assign`.
@@ -20528,14 +19914,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF is_table_line( name = target_source-name whole = abap_false ) = abap_true.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: GET REFERENCE takes no table expression, only REF does|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX statement-variable.
     IF target_source-type <> `dref`.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: GET REFERENCE is compiled only into a typed data reference yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -20640,7 +20026,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value-type <> `dref`.
       text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: a data reference is moved only from REF #( dobj ) or another data reference yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO target INDEX variable.
@@ -20651,7 +20037,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF moved-value = 0.
         text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
         message = |{ text }: this cast is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -20679,7 +20065,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         AND bound_to_group( ir = ir source = id context = context ) = abap_true.
       text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: the field symbol points at the key of a group, only ASSIGN dobj and UNASSIGN are compiled for it yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       id = 0.
       RETURN.
     ENDIF.
@@ -20873,7 +20259,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     IF table_node = 0 OR unsupported = abap_true OR ( by = abap_true AND names IS INITIAL ).
       message = |{ text }: only SORT itab with ASCENDING, DESCENDING, STABLE, AS TEXT and BY components is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -20899,7 +20285,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF zabap2g_ir=>holds_reference( ir = ir type = component-type structure = component-nested
                                         table = component-table ) = abap_true.
           message = |{ text }: { name }: { no_order }|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       ENDLOOP.
@@ -20962,13 +20348,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
           AND kind <> `ascending_text` AND kind <> `descending_text` AND kind <> `compare` AND kind <> `transport` AND ( component-type = `table` OR ( component-type = `structure`
           AND zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true ) ) ).
         message = |{ text }: the component { name } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF ( find( val = kind sub = `ascending` ) = 0 OR find( val = kind sub = `descending` ) = 0 ) AND zabap2g_ir=>holds_reference( ir = ir type = component-type
           structure = component-nested table = component-table ) = abap_true.
         message = |{ text }: { name }: { no_order }|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       " AS TEXT on a structure that holds tables or references, which its comparator would compare
@@ -20980,7 +20366,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
         ENDLOOP.
         IF message IS NOT INITIAL.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       ENDIF.
@@ -20991,7 +20377,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           WHEN `c` OR `n` OR `d` OR `t`.
           WHEN OTHERS.
             message = |{ text }: the subfield { name } is not compiled yet|.
-            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
             RETURN.
         ENDCASE.
         IF offset IS INITIAL.
@@ -21049,7 +20435,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = 0.
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ text }: a work area of another type than the row type of the table is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -21114,7 +20500,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     id = 0.
     message = |{ text }: only a table variable or a table component is compiled as the table yet|.
-    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
   ENDMETHOD.
 
   METHOD without_body.
@@ -21177,7 +20563,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF message IS NOT INITIAL.
           text = zabap2g_tree=>text( i_dump = dump i_node = node ).
           message = |{ text }: { message }|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           id = 0.
         ENDIF.
       ENDIF.
@@ -21199,7 +20585,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value-type <> target-type OR value-length <> target-length OR value-decimals <> target-decimals.
       id = 0.
       message = |{ text }: a row of another type than the row type of the table is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -21246,7 +20632,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     IF exact = abap_true.
       message = |{ text }: MOVE-CORRESPONDING EXACT is not compiled|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " the operands: the target first, as in a move, then the source, each a variable or a component
@@ -21280,14 +20666,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     message = |{ text }: only a variable or a component is compiled as an operand of MOVE-CORRESPONDING yet|.
     IF value_id = -1.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX target_id.
     READ TABLE ir-sources INTO value_source INDEX value_id.
     IF ( target_source-kind <> `variable` AND target_source-kind <> `component` AND target_source-kind <> `group` )
         OR ( value_source-kind <> `variable` AND value_source-kind <> `component` AND value_source-kind <> `group` ).
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " any other pair than two structures or two tables is a syntax error: valid ABAP is assumed
@@ -21304,7 +20690,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF message IS NOT INITIAL.
       message = |{ text }: { message }|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -22013,7 +21399,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         statement-options = ` byte `.
       WHEN OTHERS.
         message = |{ text }: only CLEAR or FREE of a data object and CLEAR ... WITH val are compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
     ENDCASE.
     children = zabap2g_tree=>children( i_dump = dump i_node = node ).
@@ -22035,7 +21421,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF target_source-kind = `group`.
       message = |{ text }: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " CLEAR dobj WITH val: dobj and val character-like, or byte-like in byte mode, val of length 1;
@@ -22046,7 +21432,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF find( val = kinds sub = | { target_source-type } | ) = -1.
       message = |{ text }: the data object of type { target_source-type } is not compiled here|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE children INTO value_node INDEX 4.
@@ -22061,12 +21447,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO value INDEX statement-value.
     IF find( val = kinds sub = | { value-type } | ) = -1.
       message = |{ text }: a value of type { value-type } is not compiled here|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF value-kind <> `substring` AND value-type <> `string` AND value-type <> `xstring` AND value-length <> 1.
       message = |{ text }: a value of length { value-length } is not compiled, it has to have the length 1|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -22096,7 +21482,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " a comparison takes it before (bit_comparison); elsewhere the lengths follow other rules
       text = zabap2g_tree=>text( i_dump = dump i_node = node ).
       message = |{ what } { text }: a bit expression is compiled only as the source of = and in a comparison yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     inner = unparenthesized( dump = dump node = node ).
@@ -22193,7 +21579,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     message = |{ what } { text }: only a literal, a variable, a component or a subfield is compiled yet|.
-    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
   ENDMETHOD.
 
   METHOD field_chain.
@@ -22486,7 +21872,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             READ TABLE ir-sources INTO base_source INDEX id.
             IF base_source-type <> `dref` OR base_source-table = 0.
               message = |{ plain_name( base_source-name ) }: only a data reference to a complete type is dereferenced yet|.
-              not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+              zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
               id = 0.
               context-ahead = saved.
               RETURN.
@@ -22497,7 +21883,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           IF count = 0 AND whole = abap_false AND lines( bounds ) = 0
               AND ( base_source-type = `structure` OR base_source-type = `table` ).
             message = |{ plain_name( base_source-name ) }: a structure or a table is compiled only as a whole in moves and CLEAR yet|.
-            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
             id = 0.
             context-ahead = saved.
             RETURN.
@@ -22535,7 +21921,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF base_source-kind = `group` AND ( lines( bounds ) > 0 OR ( field_kind = `TargetField`
           AND row-kind <> `Move` AND row-kind <> `Clear` AND row-kind <> `Free` AND row-kind <> `MoveCorresponding` ) ).
         message = |{ plain_name( base_source-name ) }: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         id = 0.
         context-ahead = saved.
         RETURN.
@@ -22651,7 +22037,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF flat = abap_true AND size = -1.
       message = |{ text }: offset/length access to a field of type { base_source-type } is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -22752,14 +22138,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF zabap2g_ir=>is_flat( ir = ir structure = base_source-structure ) = abap_false.
       message = |{ text }: offset/length access to a structure that is not flat is not compiled|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     leaves = zabap2g_ir=>leaves( ir = ir structure = base_source-structure ).
     READ TABLE leaves INTO leaf INDEX 1.
     IF sy-subrc <> 0 OR leaf-class <> `char`.
       message = |{ text }: offset/length access to a structure whose first fragment is not character-like is not compiled|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     char = abap_true.
@@ -22938,7 +22324,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     id = -1.
     message = |{ text }: only an integer or a variable is compiled as offset or length yet|.
-    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
   ENDMETHOD.
 
   METHOD field_length.
@@ -23002,7 +22388,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " a text symbol, 'abc'(001), has more tokens than the literal
       IF token-text IS INITIAL OR ( token-text(1) <> `'` AND token-text(1) <> |`| ).
         message = |{ zabap2g_tree=>text( i_dump = dump i_node = node ) }: a text symbol is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       quote = token-text(1).
@@ -23088,7 +22474,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     raw = zabap2g_tree=>text( i_dump = dump i_node = constant ).
     message = |{ raw }: this literal is not compiled yet|.
-    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
   ENDMETHOD.
 
   METHOD unparenthesized.
@@ -23375,7 +22761,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT names INTO parameter_name.
       IF find( val = allowed sub = | { parameter_name } | ) = -1.
         message = |{ text }: the parameter { parameter_name } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       given = given && | { parameter_name } |.
@@ -23384,7 +22770,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF name = `replace` AND find( val = given sub = ` sub ` ) <> -1
         AND ( find( val = given sub = ` off ` ) <> -1 OR find( val = given sub = ` len ` ) <> -1 ).
       message = |{ text }: sub together with off or len is not compiled|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     failed = abap_false.
@@ -23426,7 +22812,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         " a time stamp: a data object or a call of type utclong
         IF operand-type <> `utclong` OR operand-kind = `calculation`.
           message = |{ argument_text }: a time stamp of type { operand-type } is not compiled here|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           failed = abap_true.
           CONTINUE.
         ENDIF.
@@ -23439,7 +22825,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             " cmax( ) and cmin( ) take a constructor expression of any type as the text |{ x }| gives it
             IF operand-kind <> `conversion` OR ( name <> `cmax` AND name <> `cmin` ).
               message = |{ argument_text }: an operand of another type than c, n, d, t or string is not compiled here|.
-              not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+              zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
               failed = abap_true.
               CONTINUE.
             ENDIF.
@@ -23448,7 +22834,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CASE operand-type.
           WHEN `structure` OR `table` OR `ref` OR ``.
             message = |{ argument_text }: an operand that is not elementary is not compiled here|.
-            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
             failed = abap_true.
             CONTINUE.
         ENDCASE.
@@ -23561,7 +22947,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-tokens INTO row INDEX token.
     IF row-definition = 0 AND context-throw = abap_true.
       message = |{ row-text }: a data object as an actual parameter of THROW is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF row-definition = 0.
@@ -23574,13 +22960,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-types INTO type INDEX definition-type.
       IF type-kind = `structure` AND whole = abap_false.
         message = |{ row-text }: a structure is compiled only as a whole in moves and CLEAR yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       id = enumerated( EXPORTING dump = dump definition = definition CHANGING ir = ir context = context ).
       IF id = 0.
         message = |{ row-text }: type { type-text } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       ENDIF.
       RETURN.
     ENDIF.
@@ -23683,7 +23069,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       attribute = is_attribute( dump = dump definition = definition ).
       IF attribute = abap_false AND declared-file <> context-file.
         message = |{ row-text }: only a constant of the procedure, or one that is a literal of its own type, is compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       read_only = abap_false.
@@ -23722,7 +23108,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ELSEIF attribute = abap_true.
       message = |{ row-text }: an attribute is compiled only as an instance attribute through a reference, ref->attr, yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " built-in data objects (abap_true, space, sy) and constants are not variables of the root
@@ -23730,7 +23116,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF definition-token = 0 OR ( declared-file <> context-file AND inherited_parameter( dump = dump definition = definition ) = abap_false )
         OR read_only = abap_true.
       message = |{ row-text }: only variables declared with DATA or as parameters, and constants, are compiled yet, not built-in data objects|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " a helper field of LET, with the type of its first declaration
@@ -23748,7 +23134,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF type-kind = `structure`.
       IF whole = abap_false.
         message = |{ row-text }: a structure is compiled only as a whole in moves and CLEAR yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       source-structure = structure_type( EXPORTING dump = dump type = definition-type CHANGING ir = ir context = context ).
@@ -23757,7 +23143,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF context-reason IS NOT INITIAL.
           message = |{ row-text }: { context-reason }|.
         ENDIF.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ELSEIF type-kind = `table`.
@@ -23767,28 +23153,28 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF context-reason IS NOT INITIAL.
           message = |{ row-text }: { context-reason }|.
         ENDIF.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF whole = abap_false.
         message = |{ row-text }: a table is compiled only as a whole in moves and CLEAR yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ELSEIF type-kind = `ref`.
       message = |{ row-text }: a reference to { substring_after( val = |={ type-text }| sub = `=` occ = -1 ) } is not compiled here yet, only one to a class|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ELSEIF type-kind = `dref`.
       source-table = reference_type( EXPORTING dump = dump type = definition-type CHANGING ir = ir context = context ).
       IF source-table = 0.
         message = |{ row-text }: a reference to a reference or to a generic type is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ELSEIF type-kind = `other`.
       message = |{ row-text }: type { type-text } is not compiled yet, only elementary types|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     source-kind = `variable`.
@@ -23886,7 +23272,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO base_source INDEX base.
     IF base_source-type <> `structure`.
       message = |{ plain_name( base_source-name ) }-{ name }: a component of a data object of type { base_source-type } is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     object_attributes( EXPORTING dump = dump structure = base_source-structure CHANGING ir = ir context = context ).
@@ -23897,12 +23283,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF row-name = named.
           IF row-type = `table` AND whole = abap_false.
             message = |{ plain_name( base_source-name ) }-{ name }: a table is compiled only as a whole in moves and CLEAR yet|.
-            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
             RETURN.
           ENDIF.
           IF row-type = `structure` AND whole = abap_false.
             message = |{ plain_name( base_source-name ) }-{ name }: a structure is compiled only as a whole in moves and CLEAR yet|.
-            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
             RETURN.
           ENDIF.
           id = component_source( EXPORTING base = base component = row position = position CHANGING ir = ir ).
@@ -23923,7 +23309,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF group-structure = base_source-structure AND group-name = name.
         IF whole = abap_false.
           message = |{ plain_name( base_source-name ) }-{ name }: a structure is compiled only as a whole in moves and CLEAR yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
         id = group_source( EXPORTING base = base group = group CHANGING ir = ir ).
@@ -23932,7 +23318,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     LOOP AT ir-object_classes INTO class WHERE structure = base_source-structure.
       message = |{ plain_name( |{ base_source-name }-{ name }| ) }: an attribute of this type is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDLOOP.
     message = |{ plain_name( base_source-name ) } has no component { name }|.
@@ -25560,7 +24946,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF type-kind <> `dref` OR type-row <> 0.
       message = |{ text }: NEW of this class or type is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     reference = reference_type( EXPORTING dump = dump type = definition-type CHANGING ir = ir context = context ).
@@ -25589,7 +24975,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           APPEND actual TO actuals.
         WHEN OTHERS.
           message = |{ text }: this form of NEW is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       ENDCASE.
     ENDLOOP.
     IF lines( context-findings ) > findings.
@@ -25661,7 +25047,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF other = abap_true.
       message = |{ text }: only CREATE OBJECT oref [TYPE class] [EXPORTING p = a ...] [EXCEPTIONS e = n ...] of a class is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF exceptions <> 0.
@@ -25990,7 +25376,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF id < 0 OR source-type <> `dref` OR is_object_reference( ir = ir reference = source-table ) = abap_false.
       message = |{ text }: a method is called only with a reference to a class yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       id = 0.
     ENDIF.
   ENDMETHOD.
@@ -27331,44 +26717,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ok = abap_true.
   ENDMETHOD.
 
-  METHOD not_compiled.
-    DATA where TYPE string.
-    DATA finding TYPE string.
-
-    where = zabap2g_cst=>where( dump = dump node = node ).
-    finding = |{ where }: { message }|.
-    add_finding( EXPORTING finding = finding CHANGING context = context ).
-  ENDMETHOD.
-
-  METHOD add_finding.
-    DATA known TYPE string.
-    DATA parts TYPE ty_strings.
-    DATA part TYPE string.
-    DATA joined TYPE string.
-    DATA first TYPE abap_bool VALUE abap_true.
-
-    joined = finding.
-    IF find( val = joined sub = |\n| ) <> -1.
-      SPLIT finding AT |\n| INTO TABLE parts.
-      joined = ``.
-      LOOP AT parts INTO part.
-        part = trim( part ).
-        IF first = abap_true.
-          joined = part.
-        ELSE.
-          joined = |{ joined } { part }|.
-        ENDIF.
-        first = abap_false.
-      ENDLOOP.
-    ENDIF.
-    LOOP AT context-findings INTO known.
-      IF known = joined.
-        RETURN.
-      ENDIF.
-    ENDLOOP.
-    APPEND joined TO context-findings.
-  ENDMETHOD.
-
   METHOD refuse.
     DATA text TYPE string.
 
@@ -27692,7 +27040,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF message IS NOT INITIAL.
           text = zabap2g_tree=>text( i_dump = dump i_node = node ).
           message = |{ text }: { message }|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         ENDIF.
         if_exception( EXPORTING number = number op = `=` body = assigned list = list CHANGING ir = ir ).
       ENDIF.
@@ -27717,7 +27065,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF message IS NOT INITIAL.
           text = zabap2g_tree=>text( i_dump = dump i_node = node ).
           message = |{ text }: { message }|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         ENDIF.
       ENDIF.
       RETURN.
@@ -28223,7 +27571,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     target = perform_target( dump = dump node = node ).
     IF target-other = abap_true.
       message = |{ text }: only PERFORM of a subroutine by its name, of the program or of one named directly or by a literal, with USING and CHANGING, is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     name = target-name.
@@ -28236,14 +27584,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF program = 0.
         message = |{ text }: no program { target-program } in the packages|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF program <> source-object.
         message = program_refusal( dump = dump object = program ).
         IF message IS NOT INITIAL.
           message = |{ text }: { message }|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
       ENDIF.
@@ -28260,7 +27608,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF target-program IS NOT INITIAL.
         message = |{ text }: no subroutine { name } in the program { target-program }|.
       ENDIF.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     LOOP AT ir-methods INTO entry.
@@ -28300,7 +27648,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF target-external = abap_true AND is_literal( dump = dump node = child ) = abap_true
           AND literal_passes( dump = dump node = child parameter = variable ) = abap_false.
         message = |{ text }: only a literal that is a value of the type of { parameter_name( variable ) } is compiled as its actual parameter|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       actual-name = parameter_name( variable ).
@@ -28311,7 +27659,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     IF index <> 0 OR lines( nodes ) <> lines( actuals ).
       message = |{ text }: another number of actual parameters than FORM { name } has is not compiled|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     called-kind = `call`.
@@ -28395,7 +27743,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = path_source( EXPORTING base = variable path = path offset = `` length = `` CHANGING ir = ir ).
     IF id = 0.
       message = |{ text }-{ path }: this component of a result is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     id = inline_value( EXPORTING id = id list = list CHANGING ir = ir ).
@@ -28441,7 +27789,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF id = -1.
       text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: what stands behind this call is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       id = 0.
     ENDIF.
   ENDMETHOD.
@@ -28531,7 +27879,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF name_node = 0 OR ( param = 0 AND row-kind = `MethodCall` ).
       message = |{ text }: this call is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     name = zabap2g_tree=>text( i_dump = dump i_node = name_node ).
@@ -28550,7 +27898,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-methods INTO entry INDEX method.
     IF value = abap_true AND entry-returning = 0.
       message = |{ text }: a method without a RETURNING parameter has no value|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
 
@@ -28565,7 +27913,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF result-receiver = 0.
         message = |{ text }: an instance method is not compiled here yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF super = abap_false AND entry-private = abap_false.
@@ -28679,7 +28027,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDWHILE.
       IF found = abap_false.
         message = |{ text }: the actual parameter for { name } is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         success = abap_false.
         CONTINUE.
       ENDIF.
@@ -28733,7 +28081,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF formal-optional = abap_false.
           READ TABLE ir-sources INTO formal_source INDEX formal-source.
           message = |{ text }: no actual parameter for { parameter_name( formal_source ) }, which is not compiled|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         ELSE.
           argument-source = default_value( EXPORTING dump = dump statement = statement method = entry parameter = id
                                                      list = before
@@ -28983,7 +28331,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF context-external = abap_true AND fits = abap_false AND is_literal( dump = dump node = node ) = abap_false.
       message = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ message }: only an actual parameter of the type of { parameter_name( formal_source ) } is compiled|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       id = 0.
       RETURN.
     ENDIF.
@@ -29066,7 +28414,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSE.
       chain = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `FieldChain` ).
       IF chain = 0 AND zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `expression` i_kind = `Constant` ) = 0.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF chain = 0.
@@ -29125,7 +28473,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF fits = abap_false.
-      not_compiled( EXPORTING dump = dump node = statement message = mismatch CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = mismatch CHANGING c_self = context ).
       id = 0.
       RETURN.
     ENDIF.
@@ -29136,11 +28484,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
                               CHANGING ir = ir context = context ).
         IF id = 0.
           message = |{ text }: a subfield is compiled as the actual parameter of { name } only with a constant offset and length, by reference only of a variable that no other procedure knows, yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         ENDIF.
         RETURN.
       WHEN OTHERS.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         id = 0.
         RETURN.
     ENDCASE.
@@ -29222,7 +28570,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF source-kind <> `variable` AND source-kind <> `component`.
       text = zabap2g_tree=>text( i_dump = dump i_node = statement ).
       message = |{ text }: only a row, or a component of one, is compiled as an actual parameter with a table expression yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " the call checks whether the row may be written, not the search
@@ -29346,7 +28694,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value = -1.
       text = zabap2g_tree=>text( i_dump = dump i_node = formal-default_node ).
       message = |{ parameter_name( formal_source ) }: { text }: only a literal or a constant is compiled as DEFAULT yet|.
-      not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = definition i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF value = 0.
@@ -29408,7 +28756,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       next = formal-next.
     ENDWHILE.
     message = |{ text }: IS SUPPLIED is compiled only of a parameter of the method|.
-    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
   ENDMETHOD.
 
   METHOD parameter_checks.
@@ -29455,7 +28803,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF note-kind = `literal`.
         READ TABLE ir-arguments INTO formal INDEX note-parameter.
         IF formal-written = abap_true.
-          not_compiled( EXPORTING dump = dump node = note-node message = note-message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = note-node i_message = note-message CHANGING c_self = context ).
         ENDIF.
         CONTINUE.
       ENDIF.
@@ -29482,7 +28830,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             statement-variable = 0.
             MODIFY ir-statements FROM statement INDEX index.
           ELSEIF argument = note-call.
-            not_compiled( EXPORTING dump = dump node = note-node message = note-message CHANGING context = context ).
+            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = note-node i_message = note-message CHANGING c_self = context ).
           ENDIF.
           READ TABLE ir-arguments INTO formal INDEX argument.
           argument = formal-next.
@@ -30078,7 +29426,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDCASE.
     ENDLOOP.
     IF success = abap_false.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
@@ -30183,7 +29531,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDIF.
-    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
   ENDMETHOD.
 
   METHOD method_of.
@@ -30232,7 +29580,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF definition = 0.
       message = |{ substring_after( val = |={ class }| sub = `=` occ = -1 ) }=>{ name }: only methods defined in the class or a superclass are compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     IF declared IS INITIAL.
@@ -30262,7 +29610,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF definition = 0.
         message = |{ substring_after( val = |={ owner }| sub = `=` occ = -1 ) }->{ name }: a redefinition is compiled only of a method that a superclass declares yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -30561,9 +29909,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       MODIFY ir-class_attributes FROM attribute INDEX index.
       READ TABLE dump-definitions INTO name INDEX attribute-definition.
       IF found = 0.
-        not_compiled( EXPORTING dump = dump node = class-node
-                                message = |{ class-name }: { to_lower( name-name ) }, declared in this way, is not compiled yet as an attribute or as data of a called program|
-                      CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = class-node
+                                i_message = |{ class-name }: { to_lower( name-name ) }, declared in this way, is not compiled yet as an attribute or as data of a called program|
+                      CHANGING c_self = context ).
       ELSEIF attribute-owner IS NOT INITIAL
           AND start_by_class( EXPORTING dump = dump key = attribute-owner node = found list = attribute-body
                               CHANGING ir = ir context = context ) = abap_true.
@@ -30988,7 +30336,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     variable = argument_variable( EXPORTING type = source CHANGING ir = ir context = context ).
     message = value_move( EXPORTING target = variable value = id list = list CHANGING ir = ir ).
     IF message IS NOT INITIAL.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     value = inline_value( EXPORTING id = variable list = list CHANGING ir = ir ).
@@ -31279,7 +30627,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
         WHEN OTHERS.
           message = |{ text }: only IMPORTING, EXPORTING, CHANGING, RETURNING, RAISING and EXCEPTIONS are compiled yet|.
-          not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = definition i_message = message CHANGING c_self = context ).
           success = abap_false.
       ENDCASE.
     ENDLOOP.
@@ -31392,7 +30740,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           kind = `changing`.
         WHEN OTHERS.
           message = |{ text }: only parameters for USING and CHANGING are compiled yet|.
-          not_compiled( EXPORTING dump = dump node = head message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = head i_message = message CHANGING c_self = context ).
           success = abap_false.
           CONTINUE.
       ENDCASE.
@@ -31758,7 +31106,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO value INDEX statement-value.
       IF value-type <> `dref` OR is_object_reference( ir = ir reference = value-table ) = abap_false.
         message = |{ text }: RAISE of this operand is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       " the class of the object decides who catches it
@@ -31774,7 +31122,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF other = abap_true OR class_node = 0
         OR ( words <> ` RAISE EXCEPTION TYPE .` AND words <> ` RAISE EXCEPTION TYPE EXPORTING .` ).
       message = |{ text }: only RAISE EXCEPTION and RAISE SHORTDUMP of oref and of TYPE cx [EXPORTING p = a ...] are compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     raise_object( EXPORTING dump = dump statement = node node = node list = list CHANGING ir = ir context = context ).
@@ -31801,7 +31149,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     number = event_of( EXPORTING dump = dump key = context-class name = name CHANGING ir = ir ).
     IF number = 0.
       message = |{ text }: only an event of the class, a superclass or an interface is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     READ TABLE ir-events INTO event INDEX number.
@@ -31920,7 +31268,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF value < 0 OR source-type <> `dref` OR is_object_reference( ir = ir reference = source-table ) = abap_false.
         message = |{ text }: only a reference to a class or an interface is compiled behind FOR yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF source-kind <> `variable` AND source-kind <> `component`.
@@ -32028,7 +31376,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         IF object < 0 OR source-type <> `dref` OR is_object_reference( ir = ir reference = source-table ) = abap_false.
           message = |{ text }: a handler is compiled only with a reference to a class or an interface yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
           RETURN.
         ENDIF.
         READ TABLE ir-references INTO reference INDEX source-table.
@@ -32051,7 +31399,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF handler-event = 0 OR ( static = abap_true AND object_class-interface = abap_true ).
       message = |{ text }: this handler is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     " an instance method is the same one through every reference to its object, a static one is that of the class named
@@ -32065,7 +31413,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF object = 0.
         message = |{ text }: an instance method is not compiled here yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -32315,7 +31663,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                    CHANGING ir = ir context = context ).
     IF number = 0.
       message = |{ zabap2g_tree=>text( i_dump = dump i_node = definition ) }: this handler is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = definition i_message = message CHANGING c_self = context ).
       success = abap_false.
       RETURN.
     ENDIF.
@@ -32718,7 +32066,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDCASE.
     ENDLOOP.
     IF message IS NOT INITIAL.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     reference = object_reference( EXPORTING dump = dump key = key CHANGING ir = ir ).
@@ -32770,7 +32118,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF statement-index = 0 OR context-cleanup = abap_true.
       message = |{ text }: only an exception of the method, outside of CLEANUP, is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -32861,7 +32209,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDLOOP.
       IF value <= 0.
         message = |{ text }: only a number or a constant of type i is compiled as the value of an exception yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = statement i_message = message CHANGING c_self = context ).
         RETURN.
       ENDIF.
       IF name = `OTHERS`.
@@ -33351,7 +32699,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO value INDEX id.
     IF value-kind <> `literal`.
       message = |{ text }: only a literal or a constant that is one is compiled as VALUE of an enumerated constant yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
     ENDIF.
   ENDMETHOD.
 
