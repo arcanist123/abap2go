@@ -58,7 +58,8 @@ of the guide, with the reason for each rule that is off on purpose.
   there, as the linter then reads only those files and knows no type of the others.
 - **No `--fix` for all rules on the old code.** It would change tens of thousands of places at once, which nobody can review.
   `--fix-rules block_indentation` only changes the layout. For one class:
-  `npm run lint -- --fix --fix-rules block_indentation --file "/compiler/src/<name>.clas.abap"`.
+  `npm run lint -- --fix --fix-rules block_indentation --file "/compiler/src/<name>.clas.abap"`. Git Bash takes the pattern for a path and
+  changes it, so that no file is found; `MSYS_NO_PATHCONV=1` in front of the command prevents that.
 
 ## Speed
 
