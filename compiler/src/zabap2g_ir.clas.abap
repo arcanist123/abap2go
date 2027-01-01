@@ -1090,6 +1090,56 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 fragment    TYPE i
       RETURNING VALUE(size) TYPE i.
 
+    "! Whether a source stands for an operand that is not compiled, which has a finding already.
+    CLASS-METHODS is_invalid
+      IMPORTING
+        i_self TYPE zabap2g_ir=>ty_ir
+        i_source TYPE i
+      RETURNING
+        VALUE(r_result) TYPE abap_bool.
+    "! Sets a source to an operand that is not compiled.
+    CLASS-METHODS set_invalid
+      CHANGING
+        c_self TYPE zabap2g_ir=>ty_ir
+        c_source TYPE i.
+    "! Methods of zabap2g_lower return 0 for an operand that is not compiled. It becomes an invalid one.
+    CLASS-METHODS take_missing_as_invalid
+      CHANGING
+        c_self TYPE zabap2g_ir=>ty_ir
+        c_source TYPE i.
+    "! A variable of the row type of a table type, which is not among the sources yet.
+    CLASS-METHODS row_variable
+      IMPORTING
+        i_table TYPE zabap2g_ir=>ty_table
+        i_name TYPE string
+      RETURNING
+        VALUE(r_result) TYPE zabap2g_ir=>ty_source.
+    "! Adds a variable, and the number of the sources in front of it to its name, which is unique then.
+    CLASS-METHODS add_variable
+      IMPORTING
+        i_source TYPE zabap2g_ir=>ty_source
+      EXPORTING
+        e_source TYPE i
+      CHANGING
+        c_self TYPE zabap2g_ir=>ty_ir.
+    "! Adds a variable as add_variable does, and its declaration to a list.
+    CLASS-METHODS declare
+      IMPORTING
+        i_list TYPE i
+        i_source TYPE zabap2g_ir=>ty_source
+      EXPORTING
+        e_source TYPE i
+      CHANGING
+        c_self TYPE zabap2g_ir=>ty_ir.
+    "! Adds an argument of a kind to a statement.
+    CLASS-METHODS add_argument
+      IMPORTING
+        i_source TYPE i
+        i_kind TYPE string
+      CHANGING
+        c_self TYPE zabap2g_ir=>ty_ir
+        c_statement TYPE zabap2g_ir=>ty_statement.
+
   PRIVATE SECTION.
     "! The elementary components of a structure, nested structures flattened, each with its name prefixed by prefix:
     "! name, type, length and decimals of a leaf, without its fragment.
@@ -1564,5 +1614,52 @@ CLASS zabap2g_ir IMPLEMENTATION.
         size = size + leaf-size.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD is_invalid.
+    IF i_source <> 0.
+      r_result = xsdbool( i_self-sources[ i_source ]-kind = `invalid` ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD set_invalid.
+    DATA(l_source) = VALUE zabap2g_ir=>ty_source( kind = `invalid` ).
+    c_source = zabap2g_ir=>add_source( EXPORTING source = l_source CHANGING ir = c_self ).
+  ENDMETHOD.
+
+  METHOD take_missing_as_invalid.
+    IF c_source = 0.
+      zabap2g_ir=>set_invalid( CHANGING c_self = c_self c_source = c_source ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD row_variable.
+    r_result = VALUE #(
+      kind = `variable`
+      type = i_table-row_type
+      length = i_table-row_length
+      decimals = i_table-row_decimals
+      name = i_name
+      structure = i_table-row_structure
+      table = i_table-row_table
+    ).
+  ENDMETHOD.
+
+  METHOD add_variable.
+    DATA(l_source) = i_source.
+    l_source-name = |{ i_source-name }{ lines( c_self-sources ) }|.
+    e_source = zabap2g_ir=>add_source( EXPORTING source = l_source CHANGING ir = c_self ).
+  ENDMETHOD.
+
+  METHOD declare.
+    zabap2g_ir=>add_variable( EXPORTING i_source = i_source IMPORTING e_source = e_source CHANGING c_self = c_self ).
+    DATA(l_declaration) = VALUE zabap2g_ir=>ty_statement( kind = `data` variable = e_source ).
+    zabap2g_ir=>append_statement( EXPORTING list = i_list statement = l_declaration CHANGING ir = c_self ).
+  ENDMETHOD.
+
+  METHOD add_argument.
+    zabap2g_ir=>append_argument( EXPORTING source = i_source CHANGING ir = c_self first = c_statement-arguments ).
+    DATA(l_last) = lines( c_self-arguments ).
+    c_self-arguments[ l_last ]-kind = i_kind.
   ENDMETHOD.
 ENDCLASS.
