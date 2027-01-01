@@ -244,7 +244,8 @@ Decided 2026-12-30. The source is still written in the subset it was bootstrappe
     - [x] the lowering of the loop (`zabap2g_loop_at`); the target of the rows is shared with `READ TABLE` (`zabap2g_row_target`) (2027-01-01)
     - [x] the lowering of `GROUP BY`, for `FOR GROUPS` too (`zabap2g_group_by`), with the key in a class of its own (`zabap2g_group_key`)
       (2027-01-01)
-    - [ ] the Go of the loops
+    - [x] the Go of the loops (2027-01-01): `LOOP AT` and `FOR` (`zabap2g_loop_at_go`), the members of a group (`zabap2g_members_go`) and the
+      loop over groups (`zabap2g_group_loop_go`, its variables in `zabap2g_grouping_go`), with what they share in `zabap2g_rows_loop_go`
     - [ ] `AT` and `SUM`
 - [x] a row of a table expression passed to a parameter, `f( lines[ 1 ] )`, gives the tables of its type rows that never move only where the
   procedure, or one it calls, may change such a table or keeps a reference to the parameter (`zabap2g_passed_rows`) (2027-01-01)
