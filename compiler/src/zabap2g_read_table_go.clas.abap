@@ -367,9 +367,8 @@ CLASS zabap2g_read_table_go IMPLEMENTATION.
     " a character has two bytes
     DATA(l_first) = CONV i( i_parts[ 2 ] ) * 2.
     DATA(l_last) = l_first + CONV i( i_parts[ 3 ] ) * 2.
-    DATA(l_path) = i_parts[ 1 ].
-    DATA(l_value) = zabap2g_emit=>key_access( row = `row` path = l_path ).
-    DATA(l_target) = zabap2g_emit=>key_access( row = i_work_area path = l_path ).
+    DATA(l_value) = zabap2g_emit=>key_access( row = `row` path = i_parts[ 1 ] ).
+    DATA(l_target) = zabap2g_emit=>key_access( row = i_work_area path = i_parts[ 1 ] ).
     r_result = |{ l_target } = { l_target }[:{ l_first }] + { l_value }[{ l_first }:{ l_last }] + |
       && |{ l_target }[{ l_last }:]|.
   ENDMETHOD.
