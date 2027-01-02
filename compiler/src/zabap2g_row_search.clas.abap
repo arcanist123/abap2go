@@ -46,6 +46,13 @@ PUBLIC SECTION.
     "! The component being lowered.
     TYPES component TYPE zabap2g_row_search=>t_component.
   TYPES END OF t_self.
+  "! An operand, a node, that is moved into a source by a statement of a list.
+  TYPES BEGIN OF t_move.
+    TYPES value       TYPE i.
+    TYPES target      TYPE i.
+    TYPES list        TYPE i.
+    TYPES is_compiled TYPE abap_bool.
+  TYPES END OF t_move.
   "! Sets the row in the statement. What needs rows in the table is in the body of the statement.
   CLASS-METHODS lower
     IMPORTING
@@ -61,13 +68,16 @@ PUBLIC SECTION.
       i_ir   TYPE zabap2g_ir=>ty_ir
     RETURNING
       VALUE(r_result) TYPE abap_bool.
+  "! Moves an operand, a node, into a variable or a component.
+  CLASS-METHODS move
+    IMPORTING
+      i_dump TYPE zabap2g_dump=>ty_dump
+      i_node TYPE i
+    CHANGING
+      c_move    TYPE zabap2g_row_search=>t_move
+      c_ir      TYPE zabap2g_ir=>ty_ir
+      c_context TYPE zabap2g_lower=>ty_context.
 PRIVATE SECTION.
-  TYPES BEGIN OF t_move.
-    TYPES value       TYPE i.
-    TYPES target      TYPE i.
-    TYPES list        TYPE i.
-    TYPES is_compiled TYPE abap_bool.
-  TYPES END OF t_move.
   CLASS-METHODS lower_index
     IMPORTING
       i_dump TYPE zabap2g_dump=>ty_dump
@@ -137,15 +147,6 @@ PRIVATE SECTION.
       i_dump TYPE zabap2g_dump=>ty_dump
     CHANGING
       c_self    TYPE zabap2g_row_search=>t_self
-      c_ir      TYPE zabap2g_ir=>ty_ir
-      c_context TYPE zabap2g_lower=>ty_context.
-  "! Moves an operand, a node, into a variable or a component.
-  CLASS-METHODS move
-    IMPORTING
-      i_dump TYPE zabap2g_dump=>ty_dump
-      i_node TYPE i
-    CHANGING
-      c_move    TYPE zabap2g_row_search=>t_move
       c_ir      TYPE zabap2g_ir=>ty_ir
       c_context TYPE zabap2g_lower=>ty_context.
   CLASS-METHODS add_key_row

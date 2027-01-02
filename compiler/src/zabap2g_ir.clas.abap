@@ -1097,6 +1097,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
         i_source TYPE i
       RETURNING
         VALUE(r_result) TYPE abap_bool.
+    "! Holds a table type in slots, which never move.
+    CLASS-METHODS set_slots
+      IMPORTING
+        i_table TYPE i
+      CHANGING
+        c_self TYPE zabap2g_ir=>ty_ir.
     "! Sets a source to an operand that is not compiled.
     CLASS-METHODS set_invalid
       CHANGING
@@ -1629,6 +1635,10 @@ CLASS zabap2g_ir IMPLEMENTATION.
     IF i_source <> 0.
       r_result = xsdbool( i_self-sources[ i_source ]-kind = `invalid` ).
     ENDIF.
+  ENDMETHOD.
+
+  METHOD set_slots.
+    c_self-tables[ i_table ]-slots = abap_true.
   ENDMETHOD.
 
   METHOD set_invalid.
