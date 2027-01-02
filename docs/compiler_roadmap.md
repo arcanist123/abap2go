@@ -249,7 +249,7 @@ Decided 2026-12-30. The source is still written in the subset it was bootstrappe
     - [x] `AT` and `SUM` (2027-01-01): the lowering (`zabap2g_control_level`) and the Go (`zabap2g_control_level_go`)
   - [ ] the statements that change the rows of a table
     - [x] the lowering of `DELETE` (`zabap2g_delete_rows`) (2027-01-02)
-    - [ ] the lowering of `MODIFY`
+    - [x] the lowering of `MODIFY` (`zabap2g_modify_rows`) (2027-01-02)
     - [ ] the lowering of `INSERT`, `APPEND` and `COLLECT`
     - [ ] their Go
   - [ ] `SORT`
