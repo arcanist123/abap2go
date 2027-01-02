@@ -929,6 +929,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 b           TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(same) TYPE abap_bool.
 
+    "! A new list with the statements of the Body directly below a node, or none: an empty list.
+    CLASS-METHODS body
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
   PRIVATE SECTION.
     "! The structure Method of the implementation of that method, upper case, below node however deep; 0 for none.
     CLASS-METHODS find_method
@@ -975,14 +983,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 list    TYPE i
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
-
-    "! A new list with the statements of the Body directly below a node, or none: an empty list.
-    CLASS-METHODS body
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                node      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-      RETURNING VALUE(id) TYPE i.
 
     "! IF cond. ... [ELSEIF cond. ...]* [ELSE. ...] ENDIF.
     CLASS-METHODS if_structure
@@ -1491,27 +1491,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 list    TYPE i
                 context TYPE ty_context
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
-
-    "! AT FIRST, AT LAST, AT NEW comp or AT END OF comp. ... ENDAT. in a LOOP AT.
-    CLASS-METHODS at_structure
-      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
-                node    TYPE i
-                list    TYPE i
-      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
-                context TYPE ty_context.
-
-    "! SUM.
-    CLASS-METHODS sum_statement
-      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
-                node    TYPE i
-                list    TYPE i
-      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
-                context TYPE ty_context.
-
-    "! Sets the control level of the innermost LOOP AT around the statement being lowered, 0 for one that is not known.
-    CLASS-METHODS set_level
-      IMPORTING level   TYPE i
-      CHANGING  context TYPE ty_context.
 
     "! One pass of freeze_condition over the condition id: subfields, the subfields of data objects; values, the other
     "! operands.
@@ -5403,7 +5382,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         loop_at = zabap2g_loop_at=>parse( i_dump = dump i_node = node i_list = list ).
         zabap2g_loop_at=>lower( EXPORTING i_dump = dump CHANGING c_self = loop_at c_ir = ir c_context = context ).
       WHEN `At` OR `AtFirst` OR `AtLast`.
-        at_structure( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+        zabap2g_control_level=>lower_at( EXPORTING i_dump = dump i_node = node i_list = list
+                                         CHANGING c_ir = ir c_context = context ).
       WHEN `While`.
         while_structure( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Try`.
@@ -5514,7 +5494,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         row_statement( EXPORTING dump = dump node = node list = list kind = `insert`
                        CHANGING ir = ir context = context ).
       WHEN `Sum`.
-        sum_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+        zabap2g_control_level=>lower_sum( EXPORTING i_dump = dump i_node = node i_list = list
+                                          CHANGING c_ir = ir c_context = context ).
       WHEN `Collect`.
         collect_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ReadTable`.
@@ -5652,7 +5633,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD loop_body.
     context-loops = context-loops + 1.
     " a later pass can be in another control level than the first one
-    set_level( EXPORTING level = 0 CHANGING context = context ).
+    zabap2g_control_level=>set( EXPORTING i_level = 0 CHANGING c_context = context ).
     id = body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
     context-loops = context-loops - 1.
   ENDMETHOD.
@@ -6247,7 +6228,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     statement-kind = `try`.
     " RETRY runs the block again, also in another control level
-    set_level( EXPORTING level = 0 CHANGING context = context ).
+    zabap2g_control_level=>set( EXPORTING i_level = 0 CHANGING c_context = context ).
     statement-body = body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
     children = zabap2g_tree=>children( i_dump = dump i_node = node ).
     LOOP AT children INTO child.
@@ -16587,174 +16568,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     statement-kind = `group_changed`.
     statement-options = options.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-  ENDMETHOD.
-
-  METHOD at_structure.
-    DATA row TYPE zabap2g_dump=>ty_node.
-    DATA part TYPE zabap2g_dump=>ty_node.
-    DATA children TYPE zabap2g_ir=>ty_ids.
-    DATA child TYPE i.
-    DATA at_node TYPE i.
-    DATA text TYPE string.
-    DATA word TYPE string.
-    DATA name TYPE string.
-    DATA path TYPE string.
-    DATA offset TYPE string.
-    DATA length TYPE string.
-    DATA message TYPE string.
-    DATA count TYPE i.
-    DATA number TYPE i.
-    DATA end TYPE i.
-    DATA dynamic TYPE abap_bool.
-    DATA loop_key TYPE ty_loop_key.
-    DATA component TYPE zabap2g_ir=>ty_component.
-    DATA level TYPE zabap2g_ir=>ty_level.
-    DATA known TYPE zabap2g_ir=>ty_level.
-    DATA statement TYPE zabap2g_ir=>ty_statement.
-
-    READ TABLE dump-nodes INTO row INDEX node.
-    at_node = zabap2g_tree=>child_of_kind( i_dump = dump i_node = node i_level = `statement` i_kind = row-kind ).
-    text = zabap2g_tree=>text( i_dump = dump i_node = at_node ).
-    count = lines( context-loop_keys ).
-    IF count > 0.
-      READ TABLE context-loop_keys INTO loop_key INDEX count.
-      IF loop_key-number = 0.
-        " in a loop that is not compiled, which is reported: the block for its findings
-        blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-        RETURN.
-      ENDIF.
-    ENDIF.
-    statement-kind = `at`.
-    IF row-kind = `AtFirst`.
-      statement-options = ` first`.
-    ELSEIF row-kind = `AtLast`.
-      statement-options = ` last`.
-    ELSE.
-      " AT NEW comp, AT END OF comp: the component and its subfield
-      children = zabap2g_tree=>children( i_dump = dump i_node = at_node ).
-      LOOP AT children INTO child.
-        READ TABLE dump-nodes INTO part INDEX child.
-        word = zabap2g_tree=>text( i_dump = dump i_node = child ).
-        IF part-level = `token`.
-          word = to_upper( word ).
-          IF word = `NEW`.
-            statement-options = ` new`.
-          ELSEIF word = `END`.
-            statement-options = ` end`.
-          ENDIF.
-        ELSEIF part-kind = `FieldSub` OR part-kind = `FieldOffset` OR part-kind = `FieldLength`.
-          name = name && word.
-        ELSE.
-          dynamic = abap_true.
-        ENDIF.
-      ENDLOOP.
-    ENDIF.
-    IF count = 0 OR statement-options IS INITIAL OR dynamic = abap_true
-        OR ( row-kind = `At` AND name IS INITIAL ).
-      message = |{ text }: only AT FIRST, AT LAST, AT NEW comp and AT END OF comp in a LOOP AT itab are compiled yet|.
-      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = at_node i_message = message CHANGING c_self = context ).
-      blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-      RETURN.
-    ENDIF.
-    IF loop_key-converted = abap_true.
-      message = |{ text }: a control level with a work area of another type than the row type is not compiled|.
-      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = at_node i_message = message CHANGING c_self = context ).
-      blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-      RETURN.
-    ENDIF.
-    level-loop = loop_key-number.
-    level-table = loop_key-table.
-    IF name IS NOT INITIAL.
-      split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
-      component = zabap2g_ir=>key_component( ir = ir table = loop_key-table path = path ).
-      IF component-structure = 0 OR component-type = `ref`.
-        message = |{ text }: the component { name } is not compiled yet|.
-        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = at_node i_message = message CHANGING c_self = context ).
-        blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-        RETURN.
-      ENDIF.
-      level-path = path.
-      " a subfield ends the key behind its last character; without a length it goes to the end of the component
-      IF length IS NOT INITIAL AND length <> `*`.
-        CASE component-type.
-          WHEN `c` OR `n` OR `d` OR `t` OR `x`.
-          WHEN OTHERS.
-            message = |{ text }: the subfield { name } is not compiled yet|.
-            zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = at_node i_message = message CHANGING c_self = context ).
-            blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-            RETURN.
-        ENDCASE.
-        end = length.
-        IF offset IS NOT INITIAL.
-          number = offset.
-          end = end + number.
-        ENDIF.
-        level-length = end.
-      ENDIF.
-    ENDIF.
-    " the same level of another AT of the loop, or a new one
-    number = 0.
-    LOOP AT ir-levels INTO known.
-      number = number + 1.
-      IF known-loop = level-loop AND known-path = level-path AND known-length = level-length.
-        statement-index = number.
-        EXIT.
-      ENDIF.
-    ENDLOOP.
-    IF statement-index = 0.
-      APPEND level TO ir-levels.
-      statement-index = lines( ir-levels ).
-    ENDIF.
-    number = statement-index.
-    set_level( EXPORTING level = number CHANGING context = context ).
-    statement-body = body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-    " behind the ENDAT the loop is in no level where the block ran, and in the one it was in where it did not
-    set_level( EXPORTING level = 0 CHANGING context = context ).
-    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-  ENDMETHOD.
-
-  METHOD sum_statement.
-    DATA statement TYPE zabap2g_ir=>ty_statement.
-    DATA loop_key TYPE ty_loop_key.
-    DATA count TYPE i.
-    DATA message TYPE string.
-
-    statement-kind = `sum`.
-    count = lines( context-loop_keys ).
-    IF count = 0.
-      statement-options = ` outside`.
-    ELSE.
-      READ TABLE context-loop_keys INTO loop_key INDEX count.
-      IF loop_key-number = 0.
-        " in a loop that is not compiled, which is reported
-        RETURN.
-      ENDIF.
-      IF loop_key-grouped = abap_true.
-        statement-options = ` grouped`.
-        zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-        RETURN.
-      ENDIF.
-      IF loop_key-converted = abap_true.
-        message = `SUM: a work area of another type than the row type is not compiled`.
-        zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
-        RETURN.
-      ENDIF.
-      statement-index = loop_key-level.
-    ENDIF.
-    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-  ENDMETHOD.
-
-  METHOD set_level.
-    DATA loop_key TYPE ty_loop_key.
-    DATA count TYPE i.
-
-    count = lines( context-loop_keys ).
-    IF count = 0.
-      RETURN.
-    ENDIF.
-    READ TABLE context-loop_keys INTO loop_key INDEX count.
-    loop_key-level = level.
-    MODIFY context-loop_keys FROM loop_key INDEX count.
   ENDMETHOD.
 
   METHOD freeze_condition.
