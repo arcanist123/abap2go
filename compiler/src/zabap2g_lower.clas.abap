@@ -955,6 +955,39 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 b           TYPE i
       RETURNING VALUE(same) TYPE abap_bool.
 
+    "! The row the work area or expression at node, a Source or a SimpleSource, gives a table of the table type
+    "! table (a row of the tables), set in the statement row: value the work area where it has the Go type of the row,
+    "! a data object; otherwise target a new row and body the move of the work area into it, with the option convert
+    "! for a move of a data object of another type, whose exceptions end the program. False with the findings at the
+    "! statement when it is not compiled.
+    CLASS-METHODS row_value
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                table     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+                row       TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(ok) TYPE abap_bool.
+
+    "! The result ASSIGNING <fs> [ELSE UNASSIGN] (symbol_node) or REFERENCE INTO dref (reference_node) of APPEND,
+    "! INSERT, COLLECT or MODIFY into the rows of table, a row of the tables: the field symbol or the reference as an
+    "! argument of kind result of statement, which points it at the row put in, added to or changed, and the options
+    "! assigning and unassign.
+    "! abap_false where it is not compiled.
+    CLASS-METHODS result_argument
+      IMPORTING dump           TYPE zabap2g_dump=>ty_dump
+                node           TYPE i
+                list           TYPE i
+                symbol_node    TYPE i
+                reference_node TYPE i
+                else_unassign  TYPE abap_bool
+                table          TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+                context        TYPE ty_context
+                statement      TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(ok)      TYPE abap_bool.
+
   PRIVATE SECTION.
     "! The structure Method of the implementation of that method, upper case, below node however deep; 0 for none.
     CLASS-METHODS find_method
@@ -2010,16 +2043,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! MODIFY itab (kind modify): FROM wa INDEX idx [TRANSPORTING ...], TABLE
-    "! itab FROM wa [TRANSPORTING ...] and FROM wa TRANSPORTING ... WHERE cond, and the short form FROM wa
-    "! [TRANSPORTING ...], which works on the current row of the innermost LOOP over the table (option current).
-    CLASS-METHODS modify_statement
-      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
-                node    TYPE i
-                list    TYPE i
-      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
-                context TYPE ty_context.
-
     "! SORT itab [STABLE] [ASCENDING|DESCENDING] [AS TEXT] [BY comp [ASCENDING|DESCENDING] [AS TEXT] ...] (kind sort): option descending for DESCENDING behind the
     "! table, option text for AS TEXT behind it, an argument per component of BY, of kind "ascending path" or
     "! "descending path", "... path offset length" for a subfield, the direction ascending_text or descending_text where
@@ -2834,24 +2857,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! The result ASSIGNING <fs> [ELSE UNASSIGN] (symbol_node) or REFERENCE INTO dref (reference_node) of APPEND,
-    "! INSERT, COLLECT or MODIFY into the rows of table, a row of the tables: the field symbol or the reference as an
-    "! argument of kind result of statement, which points it at the row put in, added to or changed, and the options
-    "! assigning and unassign.
-    "! abap_false where it is not compiled.
-    CLASS-METHODS result_argument
-      IMPORTING dump           TYPE zabap2g_dump=>ty_dump
-                node           TYPE i
-                list           TYPE i
-                symbol_node    TYPE i
-                reference_node TYPE i
-                else_unassign  TYPE abap_bool
-                table          TYPE i
-      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
-                context        TYPE ty_context
-                statement      TYPE zabap2g_ir=>ty_statement
-      RETURNING VALUE(ok)      TYPE abap_bool.
-
     "! COLLECT wa INTO itab (kind collect), wa a work area or an expression.
     CLASS-METHODS collect_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
@@ -2870,21 +2875,6 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
                 kind      TYPE string
                 list      TYPE i
-      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-                row       TYPE zabap2g_ir=>ty_statement
-      RETURNING VALUE(ok) TYPE abap_bool.
-
-    "! The row the work area or expression at node, a Source or a SimpleSource, gives a table of the table type
-    "! table (a row of the tables), set in the statement row: value the work area where it has the Go type of the row,
-    "! a data object; otherwise target a new row and body the move of the work area into it, with the option convert
-    "! for a move of a data object of another type, whose exceptions end the program. False with the findings at the
-    "! statement when it is not compiled.
-    CLASS-METHODS row_value
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-                table     TYPE i
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
                 row       TYPE zabap2g_ir=>ty_statement
@@ -5443,6 +5433,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA read TYPE zabap2g_read_table=>t_self.
     DATA delete TYPE zabap2g_delete_rows=>t_self.
+    DATA modify TYPE zabap2g_modify_rows=>t_self.
     DATA from TYPE i.
 
     from = lines( ir-sources ) + 1.
@@ -5505,7 +5496,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `OpenDataset` OR `ReadDataset` OR `Transfer` OR `CloseDataset`.
         dataset_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ModifyInternal`.
-        modify_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+        modify = zabap2g_modify_rows=>parse( i_dump = dump i_node = node i_list = list ).
+        zabap2g_modify_rows=>lower( EXPORTING i_dump = dump CHANGING c_self = modify c_ir = ir c_context = context ).
       WHEN `DeleteInternal`.
         delete = zabap2g_delete_rows=>parse( i_dump = dump i_node = node i_list = list ).
         zabap2g_delete_rows=>lower( EXPORTING i_dump = dump CHANGING c_self = delete c_ir = ir c_context = context ).
@@ -17494,222 +17486,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       path = path+0(position).
       offset = rest+1.
     ENDIF.
-  ENDMETHOD.
-
-  METHOD modify_statement.
-    DATA children TYPE zabap2g_ir=>ty_ids.
-    DATA child TYPE i.
-    DATA position TYPE i.
-    DATA row TYPE zabap2g_dump=>ty_node.
-    DATA word TYPE string.
-    DATA mode TYPE string.
-    DATA name TYPE string.
-    DATA text TYPE string.
-    DATA message TYPE string.
-    DATA table_node TYPE i.
-    DATA from_node TYPE i.
-    DATA index_node TYPE i.
-    DATA where_node TYPE i.
-    DATA key_node TYPE i.
-    DATA table_word TYPE abap_bool.
-    DATA unsupported TYPE abap_bool.
-    DATA names TYPE ty_strings.
-    DATA statement TYPE zabap2g_ir=>ty_statement.
-    DATA table_source TYPE zabap2g_ir=>ty_source.
-    DATA conversions TYPE i.
-    DATA work TYPE i.
-    DATA current TYPE abap_bool.
-    DATA symbol_node TYPE i.
-    DATA reference_node TYPE i.
-    DATA else_unassign TYPE abap_bool.
-
-    text = zabap2g_tree=>text( i_dump = dump i_node = node ).
-    children = zabap2g_tree=>children( i_dump = dump i_node = node ).
-    " the additions in any order: the words set the mode in which the expressions after them are read
-    LOOP AT children INTO child.
-      position = position + 1.
-      IF position = 1.
-        CONTINUE.
-      ENDIF.
-      READ TABLE dump-nodes INTO row INDEX child.
-      IF row-level = `token`.
-        word = upper_text( dump = dump node = child ).
-        CASE word.
-          WHEN `TABLE`.
-            table_word = abap_true.
-          WHEN `FROM`.
-            mode = `from`.
-          WHEN `INDEX`.
-            mode = `index`.
-          WHEN `TRANSPORTING`.
-            mode = `transporting`.
-          WHEN `WHERE`.
-            mode = `where`.
-          WHEN `USING`.
-            mode = `using`.
-          WHEN `KEY`.
-            IF mode <> `using`.
-              unsupported = abap_true.
-            ENDIF.
-          WHEN `ASSIGNING`.
-            mode = `assigning`.
-          WHEN `REFERENCE`.
-            mode = `reference`.
-          WHEN `INTO`.
-            IF mode <> `reference`.
-              unsupported = abap_true.
-            ENDIF.
-          WHEN `ELSE`.
-          WHEN `UNASSIGN`.
-            else_unassign = abap_true.
-          WHEN `.`.
-          WHEN OTHERS.
-            unsupported = abap_true.
-        ENDCASE.
-        CONTINUE.
-      ENDIF.
-      CASE row-kind.
-        WHEN `Target`.
-          IF table_node = 0 AND mode IS INITIAL.
-            table_node = child.
-          ELSEIF mode = `reference` AND reference_node = 0.
-            reference_node = child.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN `FSTarget`.
-          IF mode = `assigning` AND symbol_node = 0.
-            symbol_node = child.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN `Source`.
-          IF mode = `from`.
-            from_node = child.
-          ELSEIF mode = `index`.
-            index_node = child.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN `SimpleName`.
-          IF mode = `using`.
-            key_node = child.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN `ComponentChainSimple`.
-          IF mode = `transporting`.
-            name = zabap2g_tree=>text( i_dump = dump i_node = child ).
-            APPEND name TO names.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN `ComponentCond`.
-          IF mode = `where`.
-            where_node = child.
-          ELSE.
-            unsupported = abap_true.
-          ENDIF.
-        WHEN OTHERS.
-          unsupported = abap_true.
-      ENDCASE.
-    ENDLOOP.
-    IF table_node = 0 OR from_node = 0.
-      unsupported = abap_true.
-    ELSEIF table_word = abap_true AND ( index_node <> 0 OR where_node <> 0 ).
-      unsupported = abap_true.
-    ELSEIF where_node <> 0 AND ( index_node <> 0 OR names IS INITIAL ).
-      unsupported = abap_true.
-    ELSEIF where_node <> 0 AND ( symbol_node <> 0 OR reference_node <> 0 ).
-      " the result additions with a single row only
-      unsupported = abap_true.
-    ELSEIF table_word = abap_false AND index_node = 0 AND where_node = 0.
-      " the short form: the current row of the innermost LOOP over the table
-      current = abap_true.
-    ENDIF.
-    IF unsupported = abap_true.
-      message = |{ text }: only MODIFY itab FROM wa [INDEX idx], MODIFY TABLE itab FROM wa, each with ASSIGNING or |
-          && |REFERENCE INTO, and MODIFY itab FROM wa TRANSPORTING ... WHERE ... are compiled yet|.
-      zabap2g_context=>not_compiled( EXPORTING i_dump = dump i_node = node i_message = message CHANGING c_self = context ).
-      RETURN.
-    ENDIF.
-
-    statement-kind = `modify`.
-    statement-variable = table_operand( EXPORTING dump = dump statement = node node = table_node
-                                        CHANGING ir = ir context = context ).
-    IF statement-variable <> 0 AND key_node <> 0.
-      statement-variable = by_key( EXPORTING dump = dump statement = node id = statement-variable node = key_node
-                                   CHANGING ir = ir context = context ).
-    ENDIF.
-    IF statement-variable = 0.
-      RETURN.
-    ENDIF.
-    READ TABLE ir-sources INTO table_source INDEX statement-variable.
-    " the row: its line number, the key of the work area or the condition
-    IF index_node <> 0.
-      statement-options = ` index`.
-      conversions = statement-otherwise.
-      statement-index = position_operand( EXPORTING dump = dump statement = node node = index_node list = list
-                                          CHANGING ir = ir context = context conversions = conversions ).
-      statement-otherwise = conversions.
-      IF statement-index = 0.
-        RETURN.
-      ENDIF.
-    ELSEIF current = abap_true.
-      statement-options = ` index current`.
-    ELSEIF table_word = abap_true.
-      statement-options = ` table`.
-    ELSE.
-      statement-options = ` where`.
-    ENDIF.
-    " the work area: a whole row by its line number converted where the row exists, or calculated before; otherwise
-    " compatible with the row type
-    IF ( index_node <> 0 OR current = abap_true ) AND names IS INITIAL.
-      context-place = `operand`.
-      IF row_value( EXPORTING dump = dump statement = node node = from_node table = table_source-table
-                    CHANGING ir = ir context = context row = statement ) = abap_false.
-        RETURN.
-      ENDIF.
-    ELSE.
-      statement-value = row_operand( EXPORTING dump = dump statement = node node = from_node
-                                               table = table_source-table
-                                     CHANGING ir = ir context = context ).
-      IF statement-value = 0.
-        RETURN.
-      ENDIF.
-    ENDIF.
-    IF names IS NOT INITIAL.
-      statement-options = statement-options && ` transporting`.
-      work = statement-value.
-      IF component_arguments( EXPORTING dump = dump statement = node names = names kind = `transport`
-                                        table = table_source-table source = work
-                              CHANGING ir = ir context = context row = statement ) = abap_false.
-        RETURN.
-      ENDIF.
-    ENDIF.
-    IF where_node <> 0.
-      IF where_condition( EXPORTING dump = dump statement = node node = where_node table = table_source-table
-                          CHANGING ir = ir context = context row = statement ) = abap_false.
-        RETURN.
-      ENDIF.
-      conversions = statement-body.
-      freeze_condition( EXPORTING dump = dump statement = node id = statement-condition row = statement-label
-                                  list = list
-                        CHANGING ir = ir moves = conversions ).
-      where_key( EXPORTING table = table_source-table list = list
-                 CHANGING ir = ir statement = statement moves = conversions ).
-      statement-body = conversions.
-    ENDIF.
-    " ASSIGNING <fs> and REFERENCE INTO dref: the field symbol or the reference points at the row changed
-    IF symbol_node <> 0 OR reference_node <> 0.
-      IF result_argument( EXPORTING dump = dump node = node list = list symbol_node = symbol_node
-                                    reference_node = reference_node else_unassign = else_unassign
-                                    table = table_source-table
-                          CHANGING ir = ir context = context statement = statement ) = abap_false.
-        RETURN.
-      ENDIF.
-    ENDIF.
-    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD taken_once.
