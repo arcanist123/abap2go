@@ -449,21 +449,11 @@ CLASS zabap2g_group_key IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD operand_reason.
-    CASE i_value-type.
-    WHEN `table`.
-      r_result = `a table is no key of a group`.
-    WHEN `ref`.
+    IF i_value-type = `ref`.
       r_result = `an object reference is not compiled as the key of a group yet`.
-    WHEN `structure`.
-      DATA(l_structure) = i_value-structure.
-      IF zabap2g_ir=>has_tables( ir = i_ir structure = l_structure ) = abap_true.
-        r_result = `a structure that holds a table is no key of a group`.
-      ENDIF.
-    WHEN OTHERS.
-      IF zabap2g_group_key=>has_static_length( i_ir = i_ir i_value = i_value ) = abap_false.
-        r_result = `a subfield whose length is not static is no key of a group`.
-      ENDIF.
-    ENDCASE.
+    ELSEIF zabap2g_group_key=>has_static_length( i_ir = i_ir i_value = i_value ) = abap_false.
+      r_result = `a subfield whose length is not static is not compiled as the key of a group yet`.
+    ENDIF.
   ENDMETHOD.
 
   METHOD has_static_length.
