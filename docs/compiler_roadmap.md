@@ -247,6 +247,12 @@ Decided 2026-12-30. The source is still written in the subset it was bootstrappe
     - [x] the Go of the loops (2027-01-01): `LOOP AT` and `FOR` (`zabap2g_loop_at_go`), the members of a group (`zabap2g_members_go`) and the
       loop over groups (`zabap2g_group_loop_go`, its variables in `zabap2g_grouping_go`), with what they share in `zabap2g_rows_loop_go`
     - [x] `AT` and `SUM` (2027-01-01): the lowering (`zabap2g_control_level`) and the Go (`zabap2g_control_level_go`)
+  - [ ] the statements that change the rows of a table
+    - [x] the lowering of `DELETE` (`zabap2g_delete_rows`) (2027-01-02)
+    - [ ] the lowering of `MODIFY`
+    - [ ] the lowering of `INSERT`, `APPEND` and `COLLECT`
+    - [ ] their Go
+  - [ ] `SORT`
 - [x] a row of a table expression passed to a parameter, `f( lines[ 1 ] )`, gives the tables of its type rows that never move only where the
   procedure, or one it calls, may change such a table or keeps a reference to the parameter (`zabap2g_passed_rows`) (2027-01-01)
 - [ ] references to rows that stay in their method and are only read as plain Go pointers (compiler_style.md, "Speed")
